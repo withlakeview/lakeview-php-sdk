@@ -14,6 +14,7 @@ use Lakeview\Sdk\Resources\ExportsResource;
 use Lakeview\Sdk\Resources\FieldSchemasResource;
 use Lakeview\Sdk\Resources\FoldersResource;
 use Lakeview\Sdk\Resources\ImportsResource;
+use Lakeview\Sdk\Resources\LiveEventsResource;
 use Lakeview\Sdk\Resources\LiveStreamsResource;
 use Lakeview\Sdk\Resources\OperationsResource;
 use Lakeview\Sdk\Resources\RenditionsResource;
@@ -34,6 +35,7 @@ use Lakeview\Sdk\Resources\WebhookEndpointsResource;
  * @method static OperationsResource operations()
  * @method static ExportsResource exports()
  * @method static LiveStreamsResource liveStreams()
+ * @method static LiveEventsResource liveEvents()
  * @method static ScreeningsResource screenings()
  * @method static WebhookEndpointsResource webhookEndpoints()
  * @method static TeamResource team()

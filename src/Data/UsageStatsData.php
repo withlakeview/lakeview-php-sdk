@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 /**
- * `liveStreaming` is the only entitlement flag the server declares.
+ * `liveStreaming` is the only entitlement flag the server declares. `live` holds the Live
+ * plan's levels, and is null on a plan without webinars.
  */
 final readonly class UsageStatsData
 {
@@ -19,6 +20,7 @@ final readonly class UsageStatsData
         public array $meters,
         public UsageBudgetData $budget,
         public bool $liveStreaming,
+        public ?UsageLiveLevelsData $live = null,
     ) {}
 
     /** @param  array<string, mixed>  $data */
@@ -33,6 +35,7 @@ final readonly class UsageStatsData
             meters: array_map(UsageMeterData::fromArray(...), array_values($attrs->array('meters'))),
             budget: UsageBudgetData::fromArray($attrs->array('budget')),
             liveStreaming: $entitlements->bool('live_streaming'),
+            live: $attrs->nullableInto('live', UsageLiveLevelsData::fromArray(...)),
         );
     }
 }

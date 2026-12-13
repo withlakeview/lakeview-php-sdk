@@ -20,9 +20,8 @@ use Saloon\Http\Response;
  * The Idempotency-Key stops a retried create from making a second stream. A caller that
  * can retry across requests (a queued job, a second page load) sets its own stable key, one
  * per reserve attempt, so the second request names the first one's stream.
- * `latency_tier` can be `realtime` here only with `source: studio`, a Shorelive Studio
- * stream, which only a Team's Shorelive key may reserve. A Studio reserve must send
- * `dvr_mode: false`, or it gets a 422. Meeting-bridged streams are `realtime` too.
+ * `latency_tier` can only be `normal` here, and `source: studio` is refused: Studio streams
+ * start from the Studio, which Lakeview runs itself. Meeting-bridged streams are `realtime`.
  *
  * @implements ProducesDto<LiveStreamData>
  */
