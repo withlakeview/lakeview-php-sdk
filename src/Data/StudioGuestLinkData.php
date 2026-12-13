@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use SensitiveParameter;
+
 /**
  * The link a guest opens in a browser, with no account, to join a Studio event backstage.
  * An event has one link that works at a time. `$expiresAt` is a day after the event's
@@ -15,7 +17,7 @@ final readonly class StudioGuestLinkData
 
     public function __construct(
         public string $id,
-        public string $url,
+        #[SensitiveParameter] public string $url,
         public ?string $expiresAt,
     ) {}
 

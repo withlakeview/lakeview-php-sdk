@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use SensitiveParameter;
+
 /**
  * One person registered for a Live Event, with their attendance. The names and email are
  * null once the person's details are erased, after the event's registration retention
@@ -27,7 +29,7 @@ final readonly class LiveEventRegistrationData
         public bool $attended,
         public ?string $firstJoinedAt,
         public float $minutesWatched,
-        public ?string $joinUrl = null,
+        #[SensitiveParameter] public ?string $joinUrl = null,
     ) {}
 
     /** @param  array<string, mixed>  $data */

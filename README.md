@@ -117,26 +117,30 @@ Lakeview::liveStreams()->end($stream->id);
 
 ### Run a webinar
 
-A Live Event is a webinar with its own registration page. Create it, sign people up, and send each their own join link; only the answer to `createRegistration()` carries it.
+A Live Event is a webinar with its own page, where people sign up with a form. Create it, add people yourself if they signed up elsewhere, and see afterwards who watched.
 
 ```php
 $event = Lakeview::liveEvents()->create([
     'source' => 'encoder',
     'title' => 'Product launch',
-    'scheduled_start_at' => '2026-12-20T15:00:00Z',
-    'timezone' => 'Europe/Amsterdam',
+    'scheduled_start_at' => '2027-01-20T15:00:00Z',
 ]);
 echo $event->pageUrl.PHP_EOL;
+// An encoder event comes with its server address and stream key, in this answer only.
+echo $event->ingestServerUrl.' '.$event->ingestStreamKey.PHP_EOL;
 
+// Each person gets their own join link, shown only in the answer that adds them.
+// Lakeview emails it to them unless you pass notify: false.
 $registration = Lakeview::liveEvents()->createRegistration($event->id, 'Ada', 'Lovelace', 'ada@example.com');
 echo $registration->joinUrl.PHP_EOL;
 
-// Go live from your encoder with $event->ingestServerUrl and $event->ingestStreamKey,
-// then follow the event with get(), or call it off before it airs:
-Lakeview::liveEvents()->cancel($event->id);
+// After the event, each registration says who attended and for how long.
+foreach (Lakeview::liveEvents()->registrations($event->id) as $person) {
+    echo $person->email.' '.($person->attended ? 'yes' : 'no').' '.$person->minutesWatched.PHP_EOL;
+}
 ```
 
-Lakeview emails the confirmation and reminders unless you pass `notify: false`. The `WebhookEvent::LIVE_EVENT_*` and `WebhookEvent::REGISTRATION_CREATED` webhooks follow the event.
+`update()`, `reschedule()` and `cancel()` change a scheduled event. A `studio` event takes guest speakers backstage through `createGuestLink()`, and `revokeGuestLink()` turns the link off. The `WebhookEvent::LIVE_EVENT_*` and `WebhookEvent::REGISTRATION_CREATED` webhooks tell you when an event is scheduled, starts, ends, is cancelled or has its replay ready, and when someone signs up.
 
 ### Download an export
 
