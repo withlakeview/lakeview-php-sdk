@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.0...v0.15.1) (2026-12-13)
+
+
+### Features
+
+* live events, registrations, Studio guest links and webhook kinds ([#262](https://github.com/withlakeview/lakeview-php-sdk/issues/262)) ([#263](https://github.com/withlakeview/lakeview-php-sdk/issues/263)) ([8e4808c](https://github.com/withlakeview/lakeview-php-sdk/commit/8e4808cdf00178c448014764763cf2b8dc2b4159))
+
+
+### Bug Fixes
+
+* join links and Studio guest links stay out of stack traces ([#264](https://github.com/withlakeview/lakeview-php-sdk/issues/264)) ([e102ab1](https://github.com/withlakeview/lakeview-php-sdk/commit/e102ab1307e5372be1eab3ccd6c528246c4c0eea))
+
 ## [0.15.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.14.15...v0.15.0) (2026-12-12)
 
 
