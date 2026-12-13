@@ -8,6 +8,7 @@ use Closure;
 use FilesystemIterator;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Lakeview\Sdk\Data\LiveEventRegistrationData;
 use Lakeview\Sdk\Data\OperationData;
 use Lakeview\Sdk\Data\UploadProgress;
 use Lakeview\Sdk\Data\UploadResult;
@@ -109,6 +110,12 @@ final class ConformanceCall
         return ['id' => $operation->id, 'status' => $operation->status->value];
     }
 
+    /** @return array{id: string, join_url: ?string} */
+    private function registration(LiveEventRegistrationData $registration): array
+    {
+        return ['id' => $registration->id, 'join_url' => $registration->joinUrl];
+    }
+
     /** @return array{complete: bool, session_id: string, video_id: ?string} */
     private function upload(UploadResult $result): array
     {
@@ -205,6 +212,14 @@ final class ConformanceCall
             'videos.renditions' => $this->ids($lakeview->videos()->renditions($args['video_id'])),
             'videos.list' => $this->ids($lakeview->videos()->list()),
             'stats.dailyRows' => $this->ids($lakeview->stats()->dailyRows()),
+            'liveEvents.list' => $this->ids($lakeview->liveEvents()->list()),
+            'liveEvents.createRegistration' => $this->registration($lakeview->liveEvents()->createRegistration(
+                $args['live_event_id'],
+                $args['first_name'],
+                $args['last_name'],
+                $args['email'],
+                $args['notify'] ?? null,
+            )),
             'operations.wait' => $this->operation($lakeview->operations()->track($args['operation_id'])->wait(...$this->given(['maxPolls' => $args['max_polls'] ?? null]))),
             // A missing file makes PHP warn before the SDK refuses it, and the suite fails on warnings.
             'uploads.start' => $this->upload(@$lakeview->uploads()->start(

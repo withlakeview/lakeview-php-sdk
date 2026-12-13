@@ -42,6 +42,7 @@ Lakeview::uploads()          // UploadsResource
 Lakeview::operations()       // OperationsResource
 Lakeview::exports()          // ExportsResource
 Lakeview::liveStreams()       // LiveStreamsResource
+Lakeview::liveEvents()       // LiveEventsResource
 Lakeview::screenings()       // ScreeningsResource
 Lakeview::webhookEndpoints() // WebhookEndpointsResource
 Lakeview::team()             // TeamResource
@@ -68,6 +69,9 @@ Every response shape is a typed DTO. Most nested objects and list items are DTOs
 - `AssetData` — a human-authored or derived Asset attached to a Video.
 - `OperationData` — an async Operation handle (`status`, `statusReason`, `progressPercentage`, `progressStages`, `result`, `pollAfterSeconds`). An export's Operation also carries `teamId` and `createdBy`.
 - `UploadSessionData` — a multipart Upload Session.
+- `LiveEventData` — a Live Event (a webinar): `source`, `state`, `scheduledStartAt`, `timezone`, `pageUrl`, `liveStreamId`, `replayVideoId`. Only the answer to creating an `encoder` event carries `ingestServerUrl` and `ingestStreamKey`.
+- `LiveEventRegistrationData` — one person signed up for a Live Event, with their attendance (`attended`, `firstJoinedAt`, `minutesWatched`). Only the answer to `createRegistration()` carries `joinUrl`.
+- `StudioGuestLinkData` — the link a guest opens to join a Studio event backstage: `url`, `expiresAt`.
 - `UploadResult` — the outcome of `uploads()->start()` or `resume()`: carries the `UploadSessionData` and, when not paused, the finalized `VideoData`.
 - `CreatedByData` — the Maker of a resource: `type` (`user` for a person, `api_key` for an API Token) and `id`. Videos, folders, upload sessions, live streams, imports, tags, watch links, public links and folder share links carry it as `createdBy`, next to `teamId` (the Team they belong to, always set). `createdBy` is null once the Maker has been deleted.
 - `CostEnvelopeData` — the cost/quota verdict from a dry-run preview.
@@ -382,7 +386,7 @@ $found = Lakeview::search()->query('pricing', ['folder_id' => 7, 'language' => '
 
 An encoder stream goes `reserve()`, then the encoder connects with the ingest credentials, then `goLive()`, then `end()`.
 
-A reserve is on the `normal` tier (HLS). Only a Shorelive Studio stream may be `realtime`: `source: 'studio'` with `latency_tier: 'realtime'`, sent with a Team's Shorelive key; any other key gets a 422. A Studio reserve must also send `dvr_mode: false` (its replay comes from the Studio's own recording); leaving it out or sending `true` gets a 422.
+A reserve is on the `normal` tier (HLS), and `source: 'studio'` is refused: Studio streams start from the Studio, which Lakeview runs itself, and may be `realtime` like meeting streams.
 
 ```php
 $stream = Lakeview::liveStreams()->reserve(['title' => 'Town hall', 'dvr_mode' => true]); // LiveStreamData; an optional future `scheduled_start_at` shows viewers a countdown (a promise, not a trigger), and `planned_minutes` (default 60, at least 15) how long the booking holds live-server room; plannedMinutes reads it back, null without a scheduled start
@@ -405,6 +409,27 @@ $stream = Lakeview::liveStreams()->meeting([
     'title' => 'Board call', 'meeting_url' => $meetingUrl, 'layout' => 'speaker', 'start' => 'now', 'in_english' => true,
 ]);                                                       // LiveStreamData; ->bridge is a LiveBridgeData with the bot's status
 ```
+
+## Live events (quick reference)
+
+A Live Event is a webinar: a broadcast at a set time with a registration page (`pageUrl`) and a room. It goes live from your encoder, a meeting, the Studio or a ready Video, and shows in Live like one made in the app. A plan without webinars gets 402 `feature_not_on_plan`. Go live and end an `encoder` event with `liveStreams()` and its `liveStreamId`. Webhooks: `WebhookEvent::LIVE_EVENT_SCHEDULED`, `LIVE_EVENT_STARTED`, `LIVE_EVENT_ENDED`, `LIVE_EVENT_CANCELLED`, `LIVE_EVENT_REPLAY_READY` and `REGISTRATION_CREATED`.
+
+```php
+$event = Lakeview::liveEvents()->create(['source' => 'encoder', 'title' => 'Product launch', 'scheduled_start_at' => '2026-12-20T15:00:00Z', 'timezone' => 'Europe/Amsterdam']); // LiveEventData; ingestServerUrl and ingestStreamKey only on this answer
+$events = Lakeview::liveEvents()->list(state: 'scheduled', from: '2026-12-01', to: '2026-12-31'); // list<LiveEventData>, latest start first; every cursor page
+$event = Lakeview::liveEvents()->get($event->id);           // poll this to follow the state
+$event = Lakeview::liveEvents()->update($event->id, ['registration_mode' => 'form', 'room_features' => ['qa' => true]]); // scheduled events only; how people register is fixed once someone has
+$event = Lakeview::liveEvents()->reschedule($event->id, '2026-12-21T15:00:00Z', 'Europe/Amsterdam'); // liveStreamId can change: read it from the answer
+$reg = Lakeview::liveEvents()->createRegistration($event->id, 'Ada', 'Lovelace', 'ada@example.com', notify: false); // LiveEventRegistrationData; joinUrl only here; an email already signed up comes back as it is
+$regs = Lakeview::liveEvents()->registrations($event->id);  // list<LiveEventRegistrationData>, oldest first, with attendance
+$reg = Lakeview::liveEvents()->getRegistration($event->id, $reg->id);
+Lakeview::liveEvents()->deleteRegistration($event->id, $reg->id); // 409 once the person has opened the room
+$link = Lakeview::liveEvents()->createGuestLink($studioEventId);   // StudioGuestLinkData; turns off the link before it; 409 unless a Studio event
+Lakeview::liveEvents()->revokeGuestLink($studioEventId);
+$event = Lakeview::liveEvents()->cancel($event->id);        // before it airs; then `cancelled`
+```
+
+`team()->usage()->live` holds the Live plan's levels (`guestsOnStage`, `roomLevel`, `webinarEmails`), or null on a plan without webinars.
 
 ## Screenings (quick reference)
 

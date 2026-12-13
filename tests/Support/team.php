@@ -34,6 +34,7 @@ function usageEnvelope(array $attributes = []): array
                     'live_streaming' => true,
                 ],
                 'budget' => ['budget_cents' => 5000, 'projected_overage_cents' => 1200, 'headroom_cents' => 3800, 'state' => 'under'],
+                'live' => ['guests_on_stage' => 4, 'room_level' => 2000, 'webinar_emails' => ['month' => '2026-12', 'sent' => 1250, 'level' => 100_000]],
             ], $attributes),
         ],
     ];

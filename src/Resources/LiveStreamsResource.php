@@ -65,9 +65,8 @@ class LiveStreamsResource extends BaseResource
     /**
      * Only this response carries the ingest credentials (`ingestServerUrl`,
      * `ingestStreamKey`); store them now. A reserve accepts only `normal` for `latency_tier`,
-     * except for a Shorelive Studio stream: `source: studio` with `latency_tier: realtime`, which
-     * only a Team's Shorelive key may send. A Studio reserve must send `dvr_mode: false`, or it
-     * gets a 422. Reads also return `realtime` for meeting streams.
+     * and refuses `source: studio`: Studio streams start from the Studio, which Lakeview runs
+     * itself. Reads also return `realtime` for meeting and Studio streams.
      * `custom_fields` holds values by field key and must fit the field schema: `field_schema_id`,
      * or your Team's default schema without it. Send `custom_fields` whenever you send `field_schema_id`.
      *
@@ -117,8 +116,8 @@ class LiveStreamsResource extends BaseResource
     }
 
     /**
-     * Makes an uploaded Video the recording of an ended stream without DVR, such as a Shorelive
-     * Studio stream, so the stream's live viewing counts under that Video. A stream keeps the
+     * Makes an uploaded Video the recording of an ended stream without DVR, such as a Studio
+     * stream, so the stream's live viewing counts under that Video. A stream keeps the
      * first recording it was given, and sending the same Video again changes nothing. The
      * server refuses a stream that has not ended with a 409.
      */
@@ -128,7 +127,7 @@ class LiveStreamsResource extends BaseResource
     }
 
     /**
-     * Says an ended stream without DVR, such as a Shorelive Studio stream, gets no recording, so
+     * Says an ended stream without DVR, such as a Studio stream, gets no recording, so
      * Lakeview's library shows No recording at once instead of waiting for one. Saying it again
      * changes nothing, and a recording linked later still counts. The server refuses a stream
      * that has not ended with a 409.

@@ -115,6 +115,29 @@ echo Lakeview::liveStreams()->playback($stream->id)->masterUrl.PHP_EOL;
 Lakeview::liveStreams()->end($stream->id);
 ```
 
+### Run a webinar
+
+A Live Event is a webinar with its own registration page. Create it, sign people up, and send each their own join link; only the answer to `createRegistration()` carries it.
+
+```php
+$event = Lakeview::liveEvents()->create([
+    'source' => 'encoder',
+    'title' => 'Product launch',
+    'scheduled_start_at' => '2026-12-20T15:00:00Z',
+    'timezone' => 'Europe/Amsterdam',
+]);
+echo $event->pageUrl.PHP_EOL;
+
+$registration = Lakeview::liveEvents()->createRegistration($event->id, 'Ada', 'Lovelace', 'ada@example.com');
+echo $registration->joinUrl.PHP_EOL;
+
+// Go live from your encoder with $event->ingestServerUrl and $event->ingestStreamKey,
+// then follow the event with get(), or call it off before it airs:
+Lakeview::liveEvents()->cancel($event->id);
+```
+
+Lakeview emails the confirmation and reminders unless you pass `notify: false`. The `WebhookEvent::LIVE_EVENT_*` and `WebhookEvent::REGISTRATION_CREATED` webhooks follow the event.
+
 ### Download an export
 
 `library()` asks for an export of the whole library, waits for it and downloads every file into the folder. `video()` does the same for one video.

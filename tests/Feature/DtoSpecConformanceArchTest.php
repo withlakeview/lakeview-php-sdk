@@ -26,6 +26,8 @@ use Lakeview\Sdk\Data\HlsLinkData;
 use Lakeview\Sdk\Data\ImportData;
 use Lakeview\Sdk\Data\ImportFailureData;
 use Lakeview\Sdk\Data\LiveBridgeData;
+use Lakeview\Sdk\Data\LiveEventData;
+use Lakeview\Sdk\Data\LiveEventRegistrationData;
 use Lakeview\Sdk\Data\LiveHostPreviewGrantData;
 use Lakeview\Sdk\Data\LivePlaybackData;
 use Lakeview\Sdk\Data\LiveRowData;
@@ -44,6 +46,7 @@ use Lakeview\Sdk\Data\ScreeningData;
 use Lakeview\Sdk\Data\ScreeningPlaybackData;
 use Lakeview\Sdk\Data\SearchResultData;
 use Lakeview\Sdk\Data\StorageStatsData;
+use Lakeview\Sdk\Data\StudioGuestLinkData;
 use Lakeview\Sdk\Data\TagData;
 use Lakeview\Sdk\Data\TeamEmbedOriginsData;
 use Lakeview\Sdk\Data\TeamOverageBudgetData;
@@ -56,6 +59,7 @@ use Lakeview\Sdk\Data\UploadProgress;
 use Lakeview\Sdk\Data\UploadResult;
 use Lakeview\Sdk\Data\UploadSessionData;
 use Lakeview\Sdk\Data\UsageBudgetData;
+use Lakeview\Sdk\Data\UsageLiveLevelsData;
 use Lakeview\Sdk\Data\UsageMeterData;
 use Lakeview\Sdk\Data\UsageStatsData;
 use Lakeview\Sdk\Data\VideoData;
@@ -68,6 +72,7 @@ use Lakeview\Sdk\Data\WebhookDeadLetterData;
 use Lakeview\Sdk\Data\WebhookDeliveryAttemptData;
 use Lakeview\Sdk\Data\WebhookEndpointData;
 use Lakeview\Sdk\Data\WebhookSecretData;
+use Lakeview\Sdk\Data\WebinarEmailsData;
 use Lakeview\Sdk\Data\WireAttributes;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use PHPUnit\Framework\Assert;
@@ -388,6 +393,41 @@ function dtoSchemaMappings(): array
             'path' => [...$componentsBase, 'RestreamDestinationResource'],
             'aliases' => [],
         ],
+        'LiveEventData' => [
+            'dto' => LiveEventData::class,
+            'label' => 'LiveEventResource',
+            'mode' => 'jsonapi',
+            'path' => [...$componentsBase, 'LiveEventResource'],
+            'aliases' => [],
+        ],
+        'LiveEventRegistrationData' => [
+            'dto' => LiveEventRegistrationData::class,
+            'label' => 'AddedLiveEventRegistrationResource',
+            'mode' => 'jsonapi',
+            'path' => [...$componentsBase, 'AddedLiveEventRegistrationResource'],
+            'aliases' => [],
+        ],
+        'StudioGuestLinkData' => [
+            'dto' => StudioGuestLinkData::class,
+            'label' => 'StudioGuestLinkResource',
+            'mode' => 'jsonapi',
+            'path' => [...$componentsBase, 'StudioGuestLinkResource'],
+            'aliases' => [],
+        ],
+        'UsageLiveLevelsData' => [
+            'dto' => UsageLiveLevelsData::class,
+            'label' => 'TeamUsageResource.live',
+            'mode' => 'flat',
+            'path' => [...$componentsBase, 'TeamUsageResource', 'properties', 'attributes', 'properties', 'live'],
+            'aliases' => [],
+        ],
+        'WebinarEmailsData' => [
+            'dto' => WebinarEmailsData::class,
+            'label' => 'TeamUsageResource.live.webinar_emails',
+            'mode' => 'flat',
+            'path' => [...$componentsBase, 'TeamUsageResource', 'properties', 'attributes', 'properties', 'live', 'properties', 'webinar_emails'],
+            'aliases' => [],
+        ],
         'UsageStatsData' => [
             'dto' => UsageStatsData::class,
             'label' => 'TeamUsageResource',
@@ -624,6 +664,10 @@ const DTO_DERIVED_PARAMETERS = [
         'ingestStreamKey' => 'Flattened from LiveStreamCredentialResource.attributes.ingest.stream_key; disclosed once on reserve.',
         'availableActions' => 'Action slugs from data.meta.available_actions.',
     ],
+    'LiveEventData' => [
+        'ingestServerUrl' => 'From the create response\'s document meta.ingest.server_url; only an `encoder` event\'s create answer carries it.',
+        'ingestStreamKey' => 'From the create response\'s document meta.ingest.stream_key; disclosed once, on create.',
+    ],
     'ImportData' => [
         'rollupLanded' => 'Flattened from attributes.rollup.landed (sibling of the rollup->rollupTotal alias).',
         'rollupFailed' => 'Flattened from attributes.rollup.failed.',
@@ -643,6 +687,9 @@ const DTO_NULLABILITY_EXCEPTIONS = [
     ],
     'WatchLinkData' => [
         'url' => 'Required only on the created link; a listed link reads through the same DTO and has no `url`.',
+    ],
+    'LiveEventRegistrationData' => [
+        'join_url' => 'Required only on the added registration; a read or a list reads through the same DTO and has no `join_url`.',
     ],
     'FolderShareLinkData' => [
         'url' => 'Required only on the created link; a listed link reads through the same DTO and has no `url`.',

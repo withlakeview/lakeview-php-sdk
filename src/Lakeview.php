@@ -12,6 +12,7 @@ use Lakeview\Sdk\Resources\ExportsResource;
 use Lakeview\Sdk\Resources\FieldSchemasResource;
 use Lakeview\Sdk\Resources\FoldersResource;
 use Lakeview\Sdk\Resources\ImportsResource;
+use Lakeview\Sdk\Resources\LiveEventsResource;
 use Lakeview\Sdk\Resources\LiveStreamsResource;
 use Lakeview\Sdk\Resources\OperationsResource;
 use Lakeview\Sdk\Resources\RenditionsResource;
@@ -68,6 +69,11 @@ class Lakeview
     public function liveStreams(): LiveStreamsResource
     {
         return new LiveStreamsResource($this->connector());
+    }
+
+    public function liveEvents(): LiveEventsResource
+    {
+        return new LiveEventsResource($this->connector());
     }
 
     public function screenings(): ScreeningsResource

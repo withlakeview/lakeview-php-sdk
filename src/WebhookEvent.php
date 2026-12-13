@@ -71,6 +71,18 @@ final class WebhookEvent
 
     public const string SCREENING_ENDED = 'screening.ended';
 
+    public const string LIVE_EVENT_SCHEDULED = 'live_event.scheduled';
+
+    public const string LIVE_EVENT_STARTED = 'live_event.started';
+
+    public const string LIVE_EVENT_ENDED = 'live_event.ended';
+
+    public const string LIVE_EVENT_CANCELLED = 'live_event.cancelled';
+
+    public const string LIVE_EVENT_REPLAY_READY = 'live_event.replay_ready';
+
+    public const string REGISTRATION_CREATED = 'registration.created';
+
     public const string OPERATION_SUCCEEDED = 'operation.succeeded';
 
     public const string OPERATION_FAILED = 'operation.failed';
