@@ -72,5 +72,6 @@ function capabilitiesEnvelope(): array
                 ],
             ],
         ],
+        'meta' => ['plan' => ['webinars' => true, 'studio' => true]],
     ];
 }
