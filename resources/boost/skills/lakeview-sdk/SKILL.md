@@ -64,7 +64,7 @@ Lakeview::connector()        // LakeviewConnector (raw Saloon connector)
 
 Every response shape is a typed DTO. Most nested objects and list items are DTOs of their own (`LiveBridgeData`, `UsageMeterData`, `CaptionData`, ...); `SearchResultData::$items`, `OperationData::$result`, `OperationProgressData::$stages`, `LiveStreamData::$restreamDestinations` and `WebhookDeadLetterData::$errorHistory` stay arrays. A Data class has the fields the API spec gives its model, under the same names in camelCase. A related resource (`VideoData::$renditions`, `$assets`, `$audioTracks`, `$latestProcessingJob`, `$folder`; `FolderData::$parent`, `$subfolders`, `$videos`) is null unless the request asked for it with `include`. What an answer carries beside its model is in `$meta`, an array with the API's own keys. The relevant classes live under `Lakeview\Sdk\Data\`:
 
-- `VideoData` — a single Video resource.
+- `VideoData` — a single Video resource. `availableActions` lists the actions the Video can take now, each named by the `id` of a capability.
 - `RenditionData` — an encoded Rendition.
 - `AssetData` — a human-authored or derived Asset attached to a Video.
 - `OperationData` — an async Operation handle (`status`, `statusReason`, `progress?->percentage`, `progress?->stages`, `result`, `error?->class`, `error?->reason`, `pollAfterSeconds`). `status` is a string; `OperationStatus::of($operation)` gives the enum, with `isTerminal()`. An export's Operation also carries `teamId`, `createdBy`, and `rollup->videos` and `rollup->objects` (how many Videos and stored files it holds; 0 until it has been built).
@@ -341,8 +341,8 @@ $folders = Lakeview::folders()->list();         // list<FolderData>, every folde
 $folders = Lakeview::folders()->topLevel();     // top-level folders only
 $folders = Lakeview::folders()->inside($id);    // folders directly inside that folder
 $folder  = Lakeview::folders()->get($id, include: ['subfolders', 'videos']); // FolderData
-$folder->meta['videos_count'];     // videos directly in the folder; meta is set by get() only
-$folder->meta['subfolders_count'];
+$folder->videosCount;              // videos directly in the folder; set by list() and get(), null on a folder from a write or an include
+$folder->meta['subfolders_count']; // meta is set by get() only
 $folder->subfolders;               // list<FolderData>; null unless included, and so is videos
 $folder  = Lakeview::folders()->create(['name' => 'Drafts', 'parent_id' => '7']); // returns the existing folder if the name is taken there
 $folder  = Lakeview::folders()->update($id, ['name' => 'Renamed']);

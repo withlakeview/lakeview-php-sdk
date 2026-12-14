@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 use Lakeview\Sdk\Concerns\PreviewsCost;
 use Lakeview\Sdk\Data\CapabilitiesData;
+use Lakeview\Sdk\Data\FolderData;
 use Lakeview\Sdk\Data\SearchResultData;
 use Lakeview\Sdk\Data\UploadPlan;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Facades\Lakeview;
 use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Requests\Folders\ListFoldersRequest;
+use Lakeview\Sdk\Requests\Videos\GetVideoRequest;
+use Lakeview\Sdk\Requests\Videos\ListVideosRequest;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Lakeview\Sdk\Tests\Support\RequestClasses;
 use Saloon\Contracts\Body\HasBody;
@@ -230,4 +234,24 @@ it('reads every attribute of a model in a Data class written by hand: without on
 
     ksort($checked);
     expect(array_keys($checked))->toBe([CapabilitiesData::class, SearchResultData::class, UploadPlan::class]);
+});
+
+it("reads the fields of a resource's own meta from the spec's answer", function (): void {
+    OpenApiSpec::fake();
+    $connector = fakeConnector();
+    $read = fn (string $class): mixed => ($request = requestWithNumberedArguments($class))->createDtoFromResponse($connector->send($request));
+
+    // The fake fills every field the spec describes, so each value comes from the resource's
+    // own `meta` in the answer.
+    expect($read(GetVideoRequest::class)->availableActions)->not->toBeEmpty()->each->toBeString()
+        ->and($read(ListVideosRequest::class)[0]->availableActions)->not->toBeEmpty()
+        ->and($read(ListFoldersRequest::class)[0]->videosCount)->toBeInt();
+});
+
+it('reads a Folder without a meta of its own as one with no count', function (): void {
+    $folder = FolderData::fromJsonApi(['id' => '7', 'type' => 'folders', 'attributes' => [
+        'team_id' => '3', 'name' => 'Launch', 'parent_id' => null, 'created_at' => '2026-01-15T10:30:00.000000Z', 'updated_at' => '2026-01-16T08:00:00.000000Z',
+    ]]);
+
+    expect($folder->videosCount)->toBeNull();
 });
