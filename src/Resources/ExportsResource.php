@@ -12,6 +12,7 @@ use Lakeview\Sdk\Data\ExportManifestData;
 use Lakeview\Sdk\Data\OperationData;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Exceptions\MissingFieldException;
+use Lakeview\Sdk\Exceptions\MissingWireFieldException;
 use Lakeview\Sdk\Exceptions\OperationFailedException;
 use Lakeview\Sdk\Exceptions\OperationTimedOutException;
 use Lakeview\Sdk\Export\ExportDownloader;
@@ -128,6 +129,15 @@ class ExportsResource extends BaseResource
         });
         $manifest = $latest?->meta['manifest'] ?? null;
 
-        return is_array($manifest) ? ExportManifestData::fromArray($manifest) : throw new ExportManifestMissingException($exportId);
+        if (! is_array($manifest)) {
+            throw new ExportManifestMissingException($exportId);
+        }
+
+        // A manifest that leaves out a field cannot be downloaded from, so it counts as missing.
+        try {
+            return ExportManifestData::fromArray($manifest);
+        } catch (MissingWireFieldException) {
+            throw new ExportManifestMissingException($exportId);
+        }
     }
 }
