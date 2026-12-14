@@ -6,10 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class ScreeningData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $title  The Screening's name, shown on its page and embed.
      * @param  ?string  $label  The words shown where a live stream shows its LIVE pill, or null for "Pre-recorded".
@@ -17,23 +18,27 @@ final readonly class ScreeningData
      * @param  string  $startsAt  When the first Video starts, in UTC.
      * @param  ?string  $endedAt  When the Screening ended, or null.
      * @param  bool  $loops  True for a 24/7 channel, which starts its list again after its last Video.
-     * @param  list<ScreeningItemData>  $items  The Videos the Screening plays, in order, each with the duration the clock uses. A Video that cannot play now (deleted, taken down, not ready) is left out. Empty when none can play.
+     * @param  list<ScreeningItemsData>  $items  The Videos the Screening plays, in order, each with the duration the clock uses. A Video that cannot play now (deleted, taken down, not ready) is left out. Empty when none can play.
      * @param  bool  $clock  False for a playlist, which each viewer plays from its first Video, with no clock. A playlist is `playing` from the moment it is made, until it is cancelled.
      */
     public function __construct(
-        public string $id,
-        public string $title,
-        public ?string $label,
-        public string $status,
-        public string $startsAt,
-        public ?string $endedAt,
-        public bool $loops,
-        public array $items,
-        public bool $clock,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $title,
+        #[SensitiveParameter] public ?string $label,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public string $startsAt,
+        #[SensitiveParameter] public ?string $endedAt,
+        #[SensitiveParameter] public bool $loops,
+        #[SensitiveParameter] public array $items,
+        #[SensitiveParameter] public bool $clock,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -45,7 +50,7 @@ final readonly class ScreeningData
             startsAt: $attrs->string('starts_at'),
             endedAt: $attrs->nullableString('ended_at'),
             loops: $attrs->bool('loops'),
-            items: array_map(ScreeningItemData::fromArray(...), array_values($attrs->array('items'))),
+            items: $attrs->list('items', ScreeningItemsData::fromArray(...)),
             clock: $attrs->bool('clock'),
         );
     }

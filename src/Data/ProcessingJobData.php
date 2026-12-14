@@ -6,24 +6,29 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class ProcessingJobData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $kind  What the job does: `media.transcode_hls` encodes the Source into Renditions and Assets, `media.extract_audio` prepares an audio track for transcription, and `media.encode_audio_track` encodes an uploaded Audio Track.
      * @param  string  $status  Where the job is: `queued`, `processing`, `completed`, `partial` (finished, but some stages failed), `failed`, `cancelled`, or `rejected` (the Source broke a Plan limit, so encoding never ran).
      * @param  array<string, string>  $stages  Each stage the job runs, mapped to that stage's status: `queued`, `running`, `completed` or `failed`. A transcode's stages are its Renditions (such as `rendition_1080p`), `poster`, `thumbnail` and `storyboard`. An audio job has one stage for its track.
      */
     public function __construct(
-        public string $id,
-        public string $kind,
-        public string $status,
-        public array $stages,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $kind,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public array $stages,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

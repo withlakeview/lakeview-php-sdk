@@ -6,24 +6,29 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class LiveHostPreviewGrantData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $grant  A Playback Token for the stream with `preview: true`. POST it as `{"token": "<grant>"}` to `pass_url` from a browser page on one of the stream's allowed sites. It works once only.
      * @param  int  $exp  When the grant stops working, in Unix seconds: 120 seconds after it was made. Ask for a new grant for each swap.
      * @param  string  $passUrl  The viewing domain's URL that swaps the grant for a live pass.
      */
     public function __construct(
-        public string $id,
-        public string $grant,
-        public int $exp,
-        public string $passUrl,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $grant,
+        #[SensitiveParameter] public int $exp,
+        #[SensitiveParameter] public string $passUrl,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

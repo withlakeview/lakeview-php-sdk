@@ -2,40 +2,19 @@
 
 declare(strict_types=1);
 
-use Lakeview\Sdk\Concerns\PreviewsCost;
-use Lakeview\Sdk\Data\CapabilitiesData;
 use Lakeview\Sdk\Data\FolderData;
-use Lakeview\Sdk\Data\SearchResultData;
-use Lakeview\Sdk\Data\UploadPlan;
-use Lakeview\Sdk\Exceptions\LakeviewRequestException;
-use Lakeview\Sdk\Facades\Lakeview;
-use Lakeview\Sdk\Http\ProducesDto;
-use Lakeview\Sdk\Requests\Folders\ListFoldersRequest;
-use Lakeview\Sdk\Requests\Videos\GetVideoRequest;
-use Lakeview\Sdk\Requests\Videos\ListVideosRequest;
+use Lakeview\Sdk\Http\ApiRequest;
+use Lakeview\Sdk\Lakeview;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
-use Lakeview\Sdk\Tests\Support\RequestClasses;
 use Saloon\Contracts\Body\HasBody;
-use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
-use Saloon\Http\Request;
+use Saloon\Laravel\Facades\Saloon;
 
 /**
- * api.json is the SDK hub's reading of the API spec. scripts/generate.php writes most
- * request, Data and resource code from it and a little is written by hand. These tests hold
- * all of it to the spec: every request is sent and the spec's own answer is read back, so
- * a hand-written class cannot drift from the spec either.
+ * api.json is the SDK hub's reading of the API spec, and scripts/generate.php writes every
+ * request, Data class and resource method from it. These tests hold what it wrote to the
+ * spec: every request is sent and the spec's own answer is read back.
  */
-
-/**
- * @return list<array{operation_id: string, http_method: string, path: string, dry_run: bool, query: list<array{name: string}>, body?: array<string, mixed>}>
- */
-function specOperations(): array
-{
-    $api = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/api.json'), true, flags: JSON_THROW_ON_ERROR);
-
-    return $api['operations'];
-}
 
 /**
  * The method and path of an operation, with `arg0`, `arg1` for its path parameters in order.
@@ -51,28 +30,57 @@ function numberedSignature(string $method, string $path): string
 }
 
 /**
- * Builds a request with `arg0`, `arg1` for its string arguments in order, so the endpoint
- * shows which argument lands in which place of the path, and every optional string
- * filter is sent.
+ * Gives `arg0`, `arg1` to the string arguments in order, so the endpoint shows which
+ * argument lands in which place of the path, and every optional string filter is sent.
  *
- * @param  class-string<Request>  $class
+ * @return list<mixed>
  */
-function requestWithNumberedArguments(string $class): Request
+function numberedArguments(?ReflectionMethod $method): array
 {
     $arguments = [];
 
-    foreach (new ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $index => $parameter) {
+    foreach ($method?->getParameters() ?? [] as $index => $parameter) {
         $type = $parameter->getType();
 
         $arguments[] = match (true) {
             $type instanceof ReflectionNamedType && $type->getName() === 'string' => 'arg'.$index,
             $parameter->isDefaultValueAvailable() => $parameter->getDefaultValue(),
-            $type instanceof ReflectionNamedType && $type->getName() === 'array' => [],
-            default => null,
+            default => [],
         };
     }
 
-    return new $class(...$arguments);
+    return $arguments;
+}
+
+/**
+ * The request of an operation, or of its dry run.
+ *
+ * @param  array<string, mixed>  $operation
+ * @return ApiRequest<mixed>
+ */
+function requestOf(array $operation, bool $dryRun = false): ApiRequest
+{
+    $class = 'Lakeview\\Sdk\\Requests\\'.ucfirst((string) $operation['resource']).'\\'.ucfirst((string) $operation['method']).($dryRun ? 'DryRun' : '').'Request';
+
+    return new $class(...numberedArguments(new ReflectionClass($class)->getConstructor()));
+}
+
+/**
+ * Every request the spec has: one per operation, and one more for each dry run.
+ *
+ * @return array<string, array{ApiRequest<mixed>, array<string, mixed>, bool}> The request, its operation, and whether it is the dry run.
+ */
+function specRequests(): array
+{
+    $requests = [];
+    foreach (OpenApiSpec::operations() as $id => $operation) {
+        $requests[$id] = [requestOf($operation), $operation, false];
+        if ($operation['dry_run']) {
+            $requests[$id.' as a dry run'] = [requestOf($operation, true), $operation, true];
+        }
+    }
+
+    return $requests;
 }
 
 it('writes the generated request and Data classes as api.json gives them', function (): void {
@@ -98,39 +106,23 @@ it('names a generated file api.json no longer produces', function (): void {
 });
 
 it('sends every operation of the spec with its method and path, and each dry run beside it', function (): void {
-    $expected = [];
-    foreach (specOperations() as $operation) {
-        $expected[numberedSignature($operation['http_method'], $operation['path'])] = $operation['dry_run'] ? ['dry run', 'request'] : ['request'];
+    $connector = fakeConnector();
+
+    foreach (specRequests() as $name => [$request, $operation, $dryRun]) {
+        $pending = $connector->createPendingRequest($request);
+
+        expect($request->getMethod()->value.' '.$request->resolveEndpoint())->toBe(numberedSignature($operation['http_method'], $operation['path']), $name)
+            ->and($pending->headers()->get('Prefer'))->toBe($dryRun ? 'dry-run' : null, $name);
     }
-
-    $sent = [];
-    foreach (RequestClasses::all() as $class => $method) {
-        $signature = $method->value.' '.requestWithNumberedArguments($class)->resolveEndpoint();
-        $sent[$signature][] = in_array(PreviewsCost::class, class_uses($class), true) ? 'dry run' : 'request';
-        sort($sent[$signature]);
-    }
-
-    ksort($expected);
-    ksort($sent);
-
-    expect($sent)->toBe($expected);
 });
 
 it('sends a body only where the spec takes one, and only query parameters the spec names', function (): void {
-    $operations = [];
-    foreach (specOperations() as $operation) {
-        $operations[numberedSignature($operation['http_method'], $operation['path'])] = $operation;
-    }
+    foreach (specRequests() as $name => [$request, $operation]) {
+        expect($request instanceof HasBody)->toBe(isset($operation['body']), "the body of {$name}");
 
-    foreach (array_keys(RequestClasses::all()) as $class) {
-        $request = requestWithNumberedArguments($class);
-        $operation = $operations[$request->getMethod()->value.' '.$request->resolveEndpoint()];
-
-        expect($request instanceof HasBody)->toBe(isset($operation['body']), "{$class} and the body of {$operation['operation_id']}");
-
-        // `include` is described only in the spec's introduction, so no operation lists it.
-        $named = [...array_column($operation['query'], 'name'), 'include'];
-        expect(array_diff(array_keys($request->query()->all()), $named))->toBe([], "{$class} sends a query parameter {$operation['operation_id']} does not have");
+        // The spec does not list `include` as a query parameter of any operation.
+        $named = [...array_map(fn (string $wire): string => str_replace('[]', '', $wire), array_column($operation['query'], 'name')), 'include'];
+        expect(array_diff(array_keys($request->query()->all()), $named))->toBe([], "{$name} sends a query parameter the spec does not have");
     }
 });
 
@@ -138,114 +130,90 @@ it("sends every request and reads the spec's answer for it", function (): void {
     OpenApiSpec::fake();
     $connector = fakeConnector();
 
-    foreach (array_keys(RequestClasses::all()) as $class) {
-        $request = requestWithNumberedArguments($class);
-        $response = $connector->send($request);
+    foreach (specRequests() as $name => [$request, $operation, $dryRun]) {
+        $read = $connector->ask($request);
+        $answer = $operation[$dryRun ? 'dry_run_answer' : 'answer'] ?? null;
 
-        expect($response->successful())->toBeTrue($class);
-        if (! $request instanceof ProducesDto) {
+        if ($answer === null) {
+            expect($read)->toBeNull($name);
+
             continue;
         }
 
-        $read = $request->createDtoFromResponse($response);
-        if (is_array($read)) {
-            expect($read)->not->toBeEmpty($class);
+        $model = 'Lakeview\\Sdk\\Data\\'.preg_replace('/Resource$/', '', (string) $answer['model']).'Data';
+        if ($answer['form'] === 'one') {
+            expect($read)->toBeInstanceOf($model, $name);
+
+            continue;
         }
-        foreach (is_array($read) ? $read : [$read] as $item) {
-            expect($item)->toBeObject($class);
-        }
+        expect($read)->not->toBeEmpty($name)->each->toBeInstanceOf($model);
     }
 });
 
-it('has a method for every name in names.json, and each generated method sends its operation', function (): void {
+/**
+ * `names.json` is what keeps one operation under one name in every SDK, so each row has
+ * to name a method that exists here and sends that operation.
+ */
+it('has a method for every name in names.json, and each method sends its operation', function (): void {
     $mock = OpenApiSpec::fake();
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
+    $rows = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/names.json'), true, flags: JSON_THROW_ON_ERROR);
 
-    foreach (OpenApiSpec::operations() as $id => $operation) {
-        foreach ([$operation['resource'].'.'.$operation['method'], ...$operation['also']] as $name) {
-            [$resource, $method] = explode('.', $name);
-            expect(method_exists(Lakeview::{$resource}(), $method))->toBeTrue("Lakeview::{$resource}()->{$method}() of {$id} is missing");
+    $specOperations = [];
+    foreach (OpenApiSpec::spec()['paths'] as $methods) {
+        $specOperations = [...$specOperations, ...array_column(array_filter($methods, is_array(...)), 'operationId')];
+    }
+    sort($specOperations);
+    $named = array_column($rows, 'operation_id');
+    sort($named);
+    expect($named)->toBe($specOperations);
+
+    foreach ($rows as $row) {
+        $name = "{$row['resource']}()->{$row['method']}()";
+        expect(method_exists($lakeview, $row['resource']) && method_exists($lakeview->{$row['resource']}(), $row['method']))->toBeTrue("{$name} of {$row['operation_id']} is missing");
+
+        $methods = [$row['method'], ...(OpenApiSpec::operations()[$row['operation_id']]['dry_run'] ? [$row['method'].'DryRun'] : [])];
+        foreach ($methods as $method) {
+            $resource = $lakeview->{$row['resource']}();
+            $resource->{$method}(...numberedArguments(new ReflectionMethod($resource, $method)));
+
+            $sent = $mock->getLastPendingRequest();
+            $path = (string) preg_replace('#^.*?/api/v1#', '', (string) parse_url((string) $sent?->getUrl(), PHP_URL_PATH));
+            expect(OpenApiSpec::operationAt((string) $sent?->getMethod()->value, $path))->toBe($row['operation_id'], $name)
+                ->and($sent?->headers()->get('Prefer'))->toBe($method === $row['method'] ? null : 'dry-run', $name);
         }
-
-        $method = new ReflectionMethod(Lakeview::{$operation['resource']}(), $operation['method']);
-        if (! str_contains((string) $method->getFileName(), '/Resources/Generated/')) {
-            continue;
-        }
-
-        $arguments = [];
-        foreach ($method->getParameters() as $index => $parameter) {
-            $arguments[] = match (true) {
-                $parameter->isDefaultValueAvailable() => $parameter->getDefaultValue(),
-                (string) $parameter->getType() === 'array' => [],
-                default => 'id-'.$index,
-            };
-        }
-        $method->invokeArgs(Lakeview::{$operation['resource']}(), $arguments);
-
-        $sent = $mock->getLastPendingRequest();
-        $path = (string) preg_replace('#^.*?/api/v1#', '', (string) parse_url((string) $sent?->getUrl(), PHP_URL_PATH));
-        expect(OpenApiSpec::operationAt((string) $sent?->getMethod()->value, $path))->toBe($id);
     }
 });
 
-it('reads every attribute of a model in a Data class written by hand: without one, the read differs or throws', function (): void {
-    $connector = fakeConnector();
-    $checked = [];
+it('pages only reads, so a write is never sent again by a pager', function (): void {
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
+    $paging = [];
 
-    foreach (array_keys(RequestClasses::all()) as $class) {
-        $request = requestWithNumberedArguments($class);
-        if (! $request instanceof ProducesDto || in_array(PreviewsCost::class, class_uses($class), true)) {
+    foreach (OpenApiSpec::operations() as $operation) {
+        if ($operation['http_method'] === 'GET') {
             continue;
         }
-
-        [$status, $body] = OpenApiSpec::answer(OpenApiSpec::operationAt($request->getMethod()->value, $request->resolveEndpoint()));
-        if (! isset($body['data'])) {
-            continue;
-        }
-        $read = function (array $body) use ($connector, $request, $status): string {
-            $connector->withMockClient(new MockClient([MockResponse::make($body, $status)]));
-            try {
-                return serialize($request->createDtoFromResponse($connector->send($request)));
-            } catch (LakeviewRequestException $exception) {
-                return $exception::class;
+        foreach ([$operation['method'], ...($operation['dry_run'] ? [$operation['method'].'DryRun'] : [])] as $name) {
+            $method = new ReflectionMethod($lakeview->{$operation['resource']}(), $name);
+            $body = implode('', array_slice((array) file((string) $method->getFileName()), $method->getStartLine(), $method->getEndLine() - $method->getStartLine()));
+            if (preg_match('/->(pages|cursorPages)\(/', $body) === 1) {
+                $paging[] = "{$operation['resource']}()->{$name}()";
             }
-        };
-
-        $whole = $request->createDtoFromResponse($connector->withMockClient(new MockClient([MockResponse::make($body, $status)]))->send($request));
-        $item = is_array($whole) ? $whole[0] : $whole;
-        $generated = str_contains((string) file_get_contents((string) new ReflectionClass($item)->getFileName()), "\n// Generated by ");
-        if ($generated) {
-            continue;
-        }
-
-        $one = array_is_list($body['data']) ? ['data', 0] : ['data'];
-        $one = is_array(data_get($body, [...$one, 'attributes'])) ? [...$one, 'attributes'] : $one;
-        foreach (array_keys(data_get($body, $one)) as $attribute) {
-            $without = $body;
-            data_forget($without, [...$one, $attribute]);
-            data_forget($without, ['meta', $attribute]);
-            $asNull = $body;
-            data_set($asNull, [...$one, $attribute], null);
-
-            expect($read($without) !== $read($body) || $read($asNull) !== $read($body))
-                ->toBeTrue($item::class." does not read `{$attribute}` in the answer to {$class}");
-            $checked[$item::class] = true;
         }
     }
 
-    ksort($checked);
-    expect(array_keys($checked))->toBe([CapabilitiesData::class, SearchResultData::class, UploadPlan::class]);
+    expect($paging)->toBe([]);
 });
 
 it("reads the fields of a resource's own meta from the spec's answer", function (): void {
     OpenApiSpec::fake();
-    $connector = fakeConnector();
-    $read = fn (string $class): mixed => ($request = requestWithNumberedArguments($class))->createDtoFromResponse($connector->send($request));
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
 
     // The fake fills every field the spec describes, so each value comes from the resource's
     // own `meta` in the answer.
-    expect($read(GetVideoRequest::class)->availableActions)->not->toBeEmpty()->each->toBeString()
-        ->and($read(ListVideosRequest::class)[0]->availableActions)->not->toBeEmpty()
-        ->and($read(ListFoldersRequest::class)[0]->videosCount)->toBeInt();
+    expect($lakeview->videos()->get('vid-1')->availableActions)->not->toBeEmpty()->each->toBeString()
+        ->and($lakeview->videos()->list()[0]->availableActions)->not->toBeEmpty()
+        ->and($lakeview->folders()->list()[0]->videosCount)->toBeInt();
 });
 
 it('reads a Folder without a meta of its own as one with no count', function (): void {
@@ -254,4 +222,35 @@ it('reads a Folder without a meta of its own as one with no count', function ():
     ]]);
 
     expect($folder->videosCount)->toBeNull();
+});
+
+it('reads the resources a relationship names from the included ones of the answer', function (): void {
+    $answer = function (string $operationId, array $changes): void {
+        [$status, $body] = OpenApiSpec::answer($operationId);
+        foreach ($changes as $key => $value) {
+            data_set($body, $key, $value);
+        }
+        Saloon::fake(['*' => MockResponse::make($body, $status)]);
+    };
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
+
+    $rendition = OpenApiSpec::answer('v1.videos.renditions.index')[1]['data'][0];
+    $answer('v1.videos.show', [
+        'data.relationships.renditions.data' => [['type' => 'renditions', 'id' => $rendition['id']], ['type' => 'renditions', 'id' => 'not-included']],
+        'included' => [$rendition, ['type' => 'webhook-endpoints', 'id' => $rendition['id']]],
+    ]);
+    $video = $lakeview->videos()->get('vid-1');
+    expect($video->renditions)->toHaveCount(1)
+        ->and($video->renditions[0]->id)->toBe($rendition['id']);
+
+    $subfolder = OpenApiSpec::answer('v1.folders.show')[1]['data'];
+    $subfolder['id'] = 'fol-2';
+    $inFolder = OpenApiSpec::answer('v1.videos.show')[1]['data'];
+    $answer('v1.folders.show', [
+        'data.relationships' => ['subfolders' => ['data' => [['type' => 'folders', 'id' => 'fol-2']]], 'videos' => ['data' => [['type' => 'videos', 'id' => $inFolder['id']]]]],
+        'included' => [$subfolder, $inFolder],
+    ]);
+    $folder = $lakeview->folders()->get('fol-1');
+    expect(array_column($folder->subfolders, 'id'))->toBe(['fol-2'])
+        ->and(array_column($folder->videos, 'id'))->toBe([$inFolder['id']]);
 });

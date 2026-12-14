@@ -6,24 +6,27 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
 use SensitiveParameter;
 
 final readonly class StudioGuestLinkData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $url  The address to send the guest. It opens in a browser with no account and lets the guest join backstage.
      * @param  ?string  $expiresAt  When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too.
      */
     public function __construct(
-        public string $id,
+        #[SensitiveParameter] public string $id,
         #[SensitiveParameter] public string $url,
-        public ?string $expiresAt,
+        #[SensitiveParameter] public ?string $expiresAt,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

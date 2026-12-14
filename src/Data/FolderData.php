@@ -6,62 +6,64 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class FolderData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?FolderCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $name  The Folder's name, shown in the library.
      * @param  ?string  $parentId  The Folder this one is inside, or null at the top level of the library.
      * @param  string  $createdAt  When the Folder was created.
      * @param  string  $updatedAt  When the Folder was last changed.
-     * @param  ?self  $parent  Null unless the request asked for it with `include`.
-     * @param  ?list<FolderData>  $subfolders  Only the Folders directly inside this one. Null unless the request asked for it with `include`.
-     * @param  ?list<VideoData>  $videos  Only the Videos directly in this Folder, not in Folders inside it. Null unless the request asked for it with `include`.
+     * @param  ?self  $parent  Only what the answer carries in `included`.
+     * @param  list<FolderData>  $subfolders  Only the Folders directly inside this one. Only what the answer carries in `included`.
+     * @param  list<VideoData>  $videos  Only the Videos directly in this Folder, not in Folders inside it. Only what the answer carries in `included`.
      * @param  ?int  $videosCount  How many Videos are directly in this Folder. Videos in Folders inside it are not counted.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`. Null when the answer has none.
+     * @param  ?int  $subfoldersCount  How many Folders are directly in this Folder. Sent only in the Folder read.
      */
     public function __construct(
-        public string $id,
-        public string $teamId,
-        public ?CreatedByData $createdBy,
-        public string $name,
-        public ?string $parentId,
-        public string $createdAt,
-        public string $updatedAt,
-        public ?self $parent,
-        public ?array $subfolders,
-        public ?array $videos,
-        public ?int $videosCount,
-        public ?array $meta,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $teamId,
+        #[SensitiveParameter] public ?FolderCreatedByData $createdBy,
+        #[SensitiveParameter] public string $name,
+        #[SensitiveParameter] public ?string $parentId,
+        #[SensitiveParameter] public string $createdAt,
+        #[SensitiveParameter] public string $updatedAt,
+        #[SensitiveParameter] public ?self $parent,
+        #[SensitiveParameter] public array $subfolders,
+        #[SensitiveParameter] public array $videos,
+        #[SensitiveParameter] public ?int $videosCount,
+        #[SensitiveParameter] public ?int $subfoldersCount,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
-     * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`, where it has one.
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     * @param  array<int, array<string, mixed>>  $included  The answer's `included`.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(array $data, ?array $included = null, ?array $meta = null): self
+    public static function fromJsonApi(#[SensitiveParameter] array $data, #[SensitiveParameter] array $included = []): self
     {
         $attrs = WireAttributes::ofResource($data);
-        $related = $included === null ? null : new RelatedResources($data, $included);
+        $related = new RelatedResources($data, $included);
         $own = new WireAttributes((array) ($data['meta'] ?? []));
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', FolderCreatedByData::fromArray(...)),
             name: $attrs->string('name'),
             parentId: $attrs->nullableString('parent_id'),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
-            parent: $related?->one('parent', self::fromJsonApi(...)),
-            subfolders: $related?->many('subfolders', self::fromJsonApi(...)),
-            videos: $related?->many('videos', VideoData::fromJsonApi(...)),
+            parent: $related->one('parent', self::fromJsonApi(...)),
+            subfolders: $related->many('subfolders', self::fromJsonApi(...)),
+            videos: $related->many('videos', VideoData::fromJsonApi(...)),
             videosCount: $own->nullableInt('videos_count'),
-            meta: $meta,
+            subfoldersCount: $own->nullableInt('subfolders_count'),
         );
     }
 }

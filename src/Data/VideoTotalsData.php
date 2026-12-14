@@ -6,32 +6,37 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class VideoTotalsData
 {
-    use SerializesToArray;
-
     /**
-     * @param  ViewingTotalsData  $whole  Live and on demand together. `viewers` counts a `viewer_ref` that watched both once. The two percents are over the sessions of both parts; while the live part's are null they are the on-demand part's alone.
-     * @param  LiveViewingTotalsData  $live  The viewing of the Live Stream the Video was recorded from. `completion_rate` and `average_percent_watched` are measured against the live's length, so they are null until the first nightly count after the live has ended. For a Video that was not recorded from a live the counts are 0 and the two percents are null.
-     * @param  ViewingTotalsData  $onDemand  The viewing of the Video itself. `viewers` is each distinct `viewer_ref` that played it, plus the anonymous viewers of each day, counted by the edge's daily Viewer Hash, or one for each Play that has neither. `minutes_watched` counts a part played again each time. `completion_rate` is the share of sessions that watched to the end and `average_percent_watched` the mean share of the Video a session watched, both from 0 to 1.
+     * @param  VideoTotalsWholeData  $whole  Live and on demand together. `viewers` counts a `viewer_ref` that watched both once. The two percents are over the sessions of both parts; while the live part's are null they are the on-demand part's alone.
+     * @param  VideoTotalsLiveData  $live  The viewing of the Live Stream the Video was recorded from. `completion_rate` and `average_percent_watched` are measured against the live's length, so they are null until the first nightly count after the live has ended. For a Video that was not recorded from a live the counts are 0 and the two percents are null.
+     * @param  VideoTotalsOnDemandData  $onDemand  The viewing of the Video itself. `viewers` is each distinct `viewer_ref` that played it, plus the anonymous viewers of each day, counted by the edge's daily Viewer Hash, or one for each Play that has neither. `minutes_watched` counts a part played again each time. `completion_rate` is the share of sessions that watched to the end and `average_percent_watched` the mean share of the Video a session watched, both from 0 to 1.
      */
     public function __construct(
-        public string $id,
-        public ViewingTotalsData $whole,
-        public LiveViewingTotalsData $live,
-        public ViewingTotalsData $onDemand,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public VideoTotalsWholeData $whole,
+        #[SensitiveParameter] public VideoTotalsLiveData $live,
+        #[SensitiveParameter] public VideoTotalsOnDemandData $onDemand,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
-            whole: ViewingTotalsData::fromArray($attrs->array('whole')),
-            live: LiveViewingTotalsData::fromArray($attrs->array('live')),
-            onDemand: ViewingTotalsData::fromArray($attrs->array('on_demand')),
+            whole: VideoTotalsWholeData::fromArray($attrs->array('whole')),
+            live: VideoTotalsLiveData::fromArray($attrs->array('live')),
+            onDemand: VideoTotalsOnDemandData::fromArray($attrs->array('on_demand')),
         );
     }
 }

@@ -6,12 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
 use SensitiveParameter;
 
 final readonly class LiveEventData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $title  The event's name, shown on its page.
      * @param  string  $source  How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a meeting the Meeting Bot joins and sends on, `studio` for the Studio in the browser, or `video` for a ready Video played at the start time.
@@ -23,29 +22,29 @@ final readonly class LiveEventData
      * @param  ?string  $pageUrl  The page you send people to: the sign-up page while people can register, otherwise the watch page. It is on your Team's own address when you have one. Null for a `failed` event, which has no page.
      * @param  ?string  $liveStreamId  The Live Stream the event goes live on; go live and end with its calls. Null for a `video` event, which needs none, and for a `studio` event until the Studio first opens.
      * @param  ?string  $replayVideoId  The Video viewers watch as the replay: once the event is `replay_ready`, or for a `video` event, the Video it played once it has ended. Null before then, and again once the replay is deleted.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`. Null when the answer has none.
+     * @param  ?LiveEventIngestData  $ingest  Where your encoder sends: the server address and the stream key. Set only on the answer that creates an `encoder` event, and shown once: store the stream key then. Null on every other answer.
      */
     public function __construct(
-        public string $id,
-        public string $title,
-        public string $source,
-        public string $state,
-        public string $scheduledStartAt,
-        public string $timezone,
-        public ?string $wentLiveAt,
-        public ?string $endedAt,
-        public ?string $pageUrl,
-        public ?string $liveStreamId,
-        public ?string $replayVideoId,
-        #[SensitiveParameter] public ?array $meta,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $title,
+        #[SensitiveParameter] public string $source,
+        #[SensitiveParameter] public string $state,
+        #[SensitiveParameter] public string $scheduledStartAt,
+        #[SensitiveParameter] public string $timezone,
+        #[SensitiveParameter] public ?string $wentLiveAt,
+        #[SensitiveParameter] public ?string $endedAt,
+        #[SensitiveParameter] public ?string $pageUrl,
+        #[SensitiveParameter] public ?string $liveStreamId,
+        #[SensitiveParameter] public ?string $replayVideoId,
+        #[SensitiveParameter] public ?LiveEventIngestData $ingest,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
-     * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`, where it has one.
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(array $data, ?array $included = null, #[SensitiveParameter] ?array $meta = null): self
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -61,7 +60,7 @@ final readonly class LiveEventData
             pageUrl: $attrs->nullableString('page_url'),
             liveStreamId: $attrs->nullableString('live_stream_id'),
             replayVideoId: $attrs->nullableString('replay_video_id'),
-            meta: $meta,
+            ingest: $attrs->nullableInto('ingest', LiveEventIngestData::fromArray(...)),
         );
     }
 }

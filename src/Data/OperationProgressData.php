@@ -6,21 +6,26 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class OperationProgressData
 {
-    use SerializesToArray;
-
     /**
      * @param  int  $percentage  The overall progress from 0 to 100: the average of the stage percentages, rounded. 0 until the stages are known.
      * @param  array<string, array{status: string, percentage: int}>  $stages  Each stage of the work by name, such as `rendition_720p` or `poster`, with its status and percentage. An empty object until the stages are known.
      */
     public function __construct(
-        public int $percentage,
-        public array $stages,
+        #[SensitiveParameter] public int $percentage,
+        #[SensitiveParameter] public array $stages,
     ) {}
 
-    /** @param  array<array-key, mixed>  $data */
-    public static function fromArray(array $data): self
+    /**
+     * @param  array<array-key, mixed>  $data
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromArray(#[SensitiveParameter] array $data): self
     {
         $attrs = new WireAttributes($data);
 

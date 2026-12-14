@@ -6,10 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class RestreamDestinationData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $label  The name the host gave the destination.
      * @param  string  $platform  The platform: `linkedin`, `youtube`, `facebook` or `other`.
@@ -19,17 +20,21 @@ final readonly class RestreamDestinationData
      * @param  string  $stateChangedAt  When `state` last changed.
      */
     public function __construct(
-        public string $id,
-        public string $label,
-        public string $platform,
-        public string $url,
-        public string $state,
-        public ?string $failureReason,
-        public string $stateChangedAt,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $label,
+        #[SensitiveParameter] public string $platform,
+        #[SensitiveParameter] public string $url,
+        #[SensitiveParameter] public string $state,
+        #[SensitiveParameter] public ?string $failureReason,
+        #[SensitiveParameter] public string $stateChangedAt,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

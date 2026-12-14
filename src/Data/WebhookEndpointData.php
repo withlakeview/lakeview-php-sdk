@@ -6,12 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
 use SensitiveParameter;
 
 final readonly class WebhookEndpointData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $url  The HTTPS address Lakeview sends events to.
      * @param  list<string>  $subscriptions  The events this endpoint receives: event names such as `processing.completed`, a family wildcard such as `livestream.*`, or `*` for every lifecycle event. `*` leaves out `operation.succeeded` and `operation.failed`: add `operation.*` or name the one you want.
@@ -22,18 +21,22 @@ final readonly class WebhookEndpointData
      * @param  ?string  $signingSecret  The secret Lakeview signs each delivery with, so you can check a request really came from Lakeview. It is returned only when the endpoint is created and when its secret is rotated, so store it then.
      */
     public function __construct(
-        public string $id,
-        public string $url,
-        public array $subscriptions,
-        public string $status,
-        public bool $isDefault,
-        public string $createdAt,
-        public string $updatedAt,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $url,
+        #[SensitiveParameter] public array $subscriptions,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public bool $isDefault,
+        #[SensitiveParameter] public string $createdAt,
+        #[SensitiveParameter] public string $updatedAt,
         #[SensitiveParameter] public ?string $signingSecret,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

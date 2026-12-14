@@ -6,48 +6,47 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\Screenings;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Concerns\HydratesData;
 use Lakeview\Sdk\Data\HlsLinkData;
-use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
+use SensitiveParameter;
 
-/** @implements ProducesDto<HlsLinkData> */
-final class CreateHlsLinkRequest extends Request implements HasBody, ProducesDto
+/**
+ * `POST /screenings/{screening}/hls-links`: Create an HLS link.
+ *
+ * @extends ApiRequest<HlsLinkData>
+ */
+final class CreateHlsLinkRequest extends ApiRequest implements HasBody
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
     use HasJsonBody;
-    use HydratesData;
 
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{label?: ?string, expiry: string}  $attributes */
+    /** @param  array{label?: ?string, expiry: string}  $payload */
     public function __construct(
         private readonly string $screeningId,
-        private readonly array $attributes,
+        #[SensitiveParameter] private readonly array $payload,
+        protected ?string $idempotencyKey = null,
     ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/screenings/{$this->encodePathParameter($this->screeningId)}/hls-links";
+        return "/screenings/{$this->id($this->screeningId)}/hls-links";
     }
 
-    public function createDtoFromResponse(Response $response): HlsLinkData
+    public function read(Response $response): HlsLinkData
     {
-        return $this->oneFrom($response, HlsLinkData::fromJsonApi(...));
+        return $this->one($response, HlsLinkData::fromJsonApi(...));
     }
 
     /** @return array<string, mixed> */
     protected function defaultBody(): array
     {
-        return $this->attributes;
+        return $this->payload;
     }
 }

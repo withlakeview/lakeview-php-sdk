@@ -6,10 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class AudioTrackData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $key  The track's number within the Video. For a track that came in the Source file it is the stream's index there; an uploaded track takes the lowest number no track uses yet.
      * @param  ?string  $label  The name shown in the player's audio menu, or null if none was given.
@@ -18,16 +19,20 @@ final readonly class AudioTrackData
      * @param  bool  $isPlayable  Whether the track can be played yet. It turns true once its audio Rendition is ready.
      */
     public function __construct(
-        public string $id,
-        public string $key,
-        public ?string $label,
-        public ?string $language,
-        public bool $isPrimary,
-        public bool $isPlayable,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $key,
+        #[SensitiveParameter] public ?string $label,
+        #[SensitiveParameter] public ?string $language,
+        #[SensitiveParameter] public bool $isPrimary,
+        #[SensitiveParameter] public bool $isPlayable,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

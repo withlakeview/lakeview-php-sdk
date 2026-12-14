@@ -6,26 +6,23 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\LiveStreams;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Concerns\HydratesData;
-use Lakeview\Sdk\Concerns\SendsPayload;
 use Lakeview\Sdk\Data\RestreamDestinationData;
-use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
 use Saloon\Http\Response;
+use Saloon\Traits\Body\HasJsonBody;
 use SensitiveParameter;
 
-/** @implements ProducesDto<RestreamDestinationData> */
-final class ChangeRestreamDestinationRequest extends Request implements HasBody, ProducesDto
+/**
+ * `PATCH /live-streams/{liveStream}/restream-destinations/{restreamDestination}`: Change a restream destination.
+ *
+ * @extends ApiRequest<RestreamDestinationData>
+ */
+final class ChangeRestreamDestinationRequest extends ApiRequest implements HasBody
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
-    use HydratesData;
-    use SendsPayload;
+    use HasJsonBody;
 
     #[Override]
     protected Method $method = Method::PATCH;
@@ -35,15 +32,22 @@ final class ChangeRestreamDestinationRequest extends Request implements HasBody,
         private readonly string $liveStreamId,
         private readonly string $restreamDestinationId,
         #[SensitiveParameter] private readonly array $payload = [],
+        protected ?string $idempotencyKey = null,
     ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/live-streams/{$this->encodePathParameter($this->liveStreamId)}/restream-destinations/{$this->encodePathParameter($this->restreamDestinationId)}";
+        return "/live-streams/{$this->id($this->liveStreamId)}/restream-destinations/{$this->id($this->restreamDestinationId)}";
     }
 
-    public function createDtoFromResponse(Response $response): RestreamDestinationData
+    public function read(Response $response): RestreamDestinationData
     {
-        return $this->oneFrom($response, RestreamDestinationData::fromJsonApi(...));
+        return $this->one($response, RestreamDestinationData::fromJsonApi(...));
+    }
+
+    /** @return array<string, mixed> */
+    protected function defaultBody(): array
+    {
+        return $this->payload;
     }
 }

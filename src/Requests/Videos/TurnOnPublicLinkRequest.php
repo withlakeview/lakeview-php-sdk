@@ -6,35 +6,34 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\Videos;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Concerns\HydratesData;
 use Lakeview\Sdk\Data\PublicLinkData;
-use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
 use Saloon\Http\Response;
 
-/** @implements ProducesDto<PublicLinkData> */
-final class TurnOnPublicLinkRequest extends Request implements ProducesDto
+/**
+ * `PUT /videos/{video}/public-link`: Turn on a Video's public link.
+ *
+ * @extends ApiRequest<PublicLinkData>
+ */
+final class TurnOnPublicLinkRequest extends ApiRequest
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
-    use HydratesData;
-
     #[Override]
     protected Method $method = Method::PUT;
 
-    public function __construct(private readonly string $videoId) {}
+    public function __construct(
+        private readonly string $videoId,
+        protected ?string $idempotencyKey = null,
+    ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/videos/{$this->encodePathParameter($this->videoId)}/public-link";
+        return "/videos/{$this->id($this->videoId)}/public-link";
     }
 
-    public function createDtoFromResponse(Response $response): PublicLinkData
+    public function read(Response $response): PublicLinkData
     {
-        return $this->oneFrom($response, PublicLinkData::fromJsonApi(...));
+        return $this->one($response, PublicLinkData::fromJsonApi(...));
     }
 }

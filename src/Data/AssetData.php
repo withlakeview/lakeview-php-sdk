@@ -6,34 +6,39 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class AssetData
 {
-    use SerializesToArray;
-
     /**
-     * @param  string  $assetType  What the Asset is, such as a poster image, a Caption file or a transcript.
+     * @param  string  $type  What the Asset is, such as a poster image, a Caption file or a transcript.
      * @param  ?string  $language  The language of a text Asset, such as a Caption or transcript. Null when the Asset has no language.
      * @param  ?int  $ordinal  Numbers the alternate thumbnails from 1, so you can tell them apart. Null for every other type.
      * @param  string  $status  `pending` while the Asset is made, `ready` once its file can be used, `failed` if making it failed.
      * @param  string  $origin  `auto` when Lakeview generated the Asset, `manual` when a person wrote it. Null when it doesn't apply.
      */
     public function __construct(
-        public string $id,
-        public string $assetType,
-        public ?string $language,
-        public ?int $ordinal,
-        public string $status,
-        public string $origin,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $type,
+        #[SensitiveParameter] public ?string $language,
+        #[SensitiveParameter] public ?int $ordinal,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public string $origin,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
-            assetType: $attrs->string('type'),
+            type: $attrs->string('type'),
             language: $attrs->nullableString('language'),
             ordinal: $attrs->nullableInt('ordinal'),
             status: $attrs->string('status'),

@@ -6,24 +6,29 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class ChaptersData
 {
-    use SerializesToArray;
-
-    /** @param  list<ChapterData>  $chapters  The chapters in time order, with times in seconds. Empty when the Video has none. */
+    /** @param  list<ChaptersChaptersData>  $chapters  The chapters in time order, with times in seconds. Empty when the Video has none. */
     public function __construct(
-        public string $id,
-        public array $chapters,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public array $chapters,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
-            chapters: array_map(ChapterData::fromArray(...), array_values($attrs->array('chapters'))),
+            chapters: $attrs->list('chapters', ChaptersChaptersData::fromArray(...)),
         );
     }
 }

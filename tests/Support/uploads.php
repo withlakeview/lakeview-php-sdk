@@ -9,9 +9,9 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Stubs every presigned storage URL. A PUT answers with the next ETag (`put-etag-1`, `put-etag-2`, ...);
- * a GET answers with `content-for:{url}`. A URL listed in `$failuresByUrl` fails that many
- * times first, with `$failureStatus`, or as a refused connection when it is null.
+ * Stubs every presigned storage URL: a PUT answers with the next ETag (`put-etag-1`,
+ * `put-etag-2`, ...). A URL listed in `$failuresByUrl` fails that many times first, with
+ * `$failureStatus`, or as a refused connection when it is null.
  *
  * @param  array<string, int>  $failuresByUrl
  */
@@ -35,11 +35,7 @@ function fakeStorage(array $failuresByUrl = [], ?int $failureStatus = 503): void
             return Http::response('', $failureStatus);
         }
 
-        if ($request->method() === 'PUT') {
-            return Http::response('', 200, ['ETag' => 'put-etag-'.(++$etags)]);
-        }
-
-        return Http::response("content-for:{$url}", 200);
+        return Http::response('', 200, ['ETag' => 'put-etag-'.(++$etags)]);
     }]);
 }
 
@@ -68,7 +64,7 @@ function storageAttempts(): int
  */
 function storageCalls(): array
 {
-    return Http::recorded(static fn (Request $request, Response $response): bool => $response->successful())
+    return Http::recorded(static fn (Request $request, ?Response $response): bool => $response?->successful() === true)
         ->map(static function (array $pair): array {
             [$request] = $pair;
             $body = $request->toPsrRequest()->getBody();
@@ -98,50 +94,37 @@ function tempUploadFile(string $content = '0123456789', string $suffix = '.mp4')
 }
 
 /**
- * A bare resource object, with no `data` wrapper.
+ * The answer that starts or resumes an Upload Session for the 10-byte file: the session, with
+ * an upload URL for each part still to send and the parts the server already has.
  *
- * @return array<string, mixed>
- */
-function uploadSessionResource(array $attrOverrides = []): array
-{
-    return [
-        'id' => 'u-1',
-        'type' => 'upload-sessions',
-        'attributes' => array_merge([
-            'purpose' => 'video',
-            'target_video_id' => null,
-            'file_name' => 'clip.mp4',
-            'content_type' => 'video/mp4',
-            'file_size' => 10,
-            'part_size' => 4,
-            'total_parts' => 3,
-            'status' => 'uploading',
-            'video_id' => null,
-            'team_id' => 42,
-            'created_by' => ['type' => 'api_key', 'id' => 7],
-            'created_at' => '2025-01-01T00:00:00Z',
-            'updated_at' => '2025-01-01T00:00:00Z',
-        ], $attrOverrides),
-    ];
-}
-
-/**
  * @param  list<int>  $presignedPartNumbers
  * @param  list<array{part_number: int, etag: string}>  $completedParts
  * @return array<string, mixed>
  */
-function uploadPlanEnvelope(array $presignedPartNumbers, array $completedParts = [], int $partSize = 4, int $totalParts = 3): array
+function uploadSessionEnvelope(array $presignedPartNumbers, array $completedParts = [], int $partSize = 4, int $totalParts = 3, string $purpose = 'video'): array
 {
-    return [
-        'data' => uploadSessionResource(['part_size' => $partSize, 'total_parts' => $totalParts]),
-        'meta' => [
+    return ['data' => [
+        'id' => 'u-1',
+        'type' => 'upload-sessions',
+        'attributes' => [
+            'purpose' => $purpose,
+            'target_video_id' => null,
+            'file_name' => 'clip.mp4',
+            'content_type' => 'video/mp4',
+            'file_size' => 10,
             'part_size' => $partSize,
             'total_parts' => $totalParts,
+            'status' => 'uploading',
+            'video_id' => null,
+            'team_id' => '42',
+            'created_by' => ['type' => 'api_key', 'id' => '7'],
             'presigned_urls' => array_map(static fn (int $n): array => [
                 'part_number' => $n,
                 'url' => "https://storage.test/uploads/u-1/parts/{$n}",
             ], $presignedPartNumbers),
             'completed_parts' => $completedParts,
+            'created_at' => '2025-01-01T00:00:00Z',
+            'updated_at' => '2025-01-01T00:00:00Z',
         ],
-    ];
+    ]];
 }

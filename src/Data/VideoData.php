@@ -6,13 +6,14 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class VideoData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?VideoCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $title  The Video's title.
      * @param  ?string  $description  A longer description of the Video, or null if none was given.
      * @param  list<string>  $tags  The Video's tags in the form Lakeview saved them: lowercase words joined by hyphens, so "Product Demo" becomes `product-demo`. Sorted by name, and an empty list when the Video has none.
@@ -37,63 +38,65 @@ final readonly class VideoData
      * @param  ?array<string, string>  $processingStages  Stage statuses keyed by name, from the latest transcode and all jobs that follow it. If there is no transcode, includes all jobs. Renditions-only re-encodes are excluded. If several jobs report the same stage, the newest one wins. Returns null when no jobs qualify and an empty object when the jobs have no stages.
      * @param  string  $createdAt  When the Video was created.
      * @param  string  $updatedAt  When the Video was last changed.
-     * @param  ?list<RenditionData>  $renditions  Null unless the request asked for it with `include`.
-     * @param  ?list<AssetData>  $assets  Null unless the request asked for it with `include`.
-     * @param  ?list<AudioTrackData>  $audioTracks  The Video's audio tracks, each with whether it can play. Null unless the request asked for it with `include`.
-     * @param  ?ProcessingJobData  $latestProcessingJob  Null unless the request asked for it with `include`.
-     * @param  ?FolderData  $folder  The Folder the Video is filed in. Null unless the request asked for it with `include`.
-     * @param  list<string>  $availableActions  The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
+     * @param  list<RenditionData>  $renditions  Only what the answer carries in `included`.
+     * @param  list<AssetData>  $assets  Only what the answer carries in `included`.
+     * @param  list<AudioTrackData>  $audioTracks  The Video's audio tracks, each with whether it can play. Only what the answer carries in `included`.
+     * @param  ?ProcessingJobData  $latestProcessingJob  Only what the answer carries in `included`.
+     * @param  ?FolderData  $folder  The Folder the Video is filed in. Only what the answer carries in `included`.
+     * @param  list<string>  $availableActions  The actions you can run on this Video in its current state, each named by the `name` of an action from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
      */
     public function __construct(
-        public string $id,
-        public string $teamId,
-        public ?CreatedByData $createdBy,
-        public string $title,
-        public ?string $description,
-        public array $tags,
-        public array $customFields,
-        public ?string $fieldSchemaId,
-        public array $notMatchingFields,
-        public string $status,
-        public string $origin,
-        public ?string $liveStreamId,
-        public ?string $archivedAt,
-        public ?string $archivedReason,
-        public ?string $replacedAt,
-        public ?string $orientation,
-        public ?int $duration,
-        public ?string $thumbnailUrl,
-        public ?int $resolutionWidth,
-        public ?int $resolutionHeight,
-        public ?int $fileSize,
-        public ?string $mimeType,
-        public ?string $folderId,
-        public ?string $processingStatus,
-        public ?array $processingStages,
-        public string $createdAt,
-        public string $updatedAt,
-        public ?array $renditions,
-        public ?array $assets,
-        public ?array $audioTracks,
-        public ?ProcessingJobData $latestProcessingJob,
-        public ?FolderData $folder,
-        public array $availableActions,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $teamId,
+        #[SensitiveParameter] public ?VideoCreatedByData $createdBy,
+        #[SensitiveParameter] public string $title,
+        #[SensitiveParameter] public ?string $description,
+        #[SensitiveParameter] public array $tags,
+        #[SensitiveParameter] public array $customFields,
+        #[SensitiveParameter] public ?string $fieldSchemaId,
+        #[SensitiveParameter] public array $notMatchingFields,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public string $origin,
+        #[SensitiveParameter] public ?string $liveStreamId,
+        #[SensitiveParameter] public ?string $archivedAt,
+        #[SensitiveParameter] public ?string $archivedReason,
+        #[SensitiveParameter] public ?string $replacedAt,
+        #[SensitiveParameter] public ?string $orientation,
+        #[SensitiveParameter] public ?int $duration,
+        #[SensitiveParameter] public ?string $thumbnailUrl,
+        #[SensitiveParameter] public ?int $resolutionWidth,
+        #[SensitiveParameter] public ?int $resolutionHeight,
+        #[SensitiveParameter] public ?int $fileSize,
+        #[SensitiveParameter] public ?string $mimeType,
+        #[SensitiveParameter] public ?string $folderId,
+        #[SensitiveParameter] public ?string $processingStatus,
+        #[SensitiveParameter] public ?array $processingStages,
+        #[SensitiveParameter] public string $createdAt,
+        #[SensitiveParameter] public string $updatedAt,
+        #[SensitiveParameter] public array $renditions,
+        #[SensitiveParameter] public array $assets,
+        #[SensitiveParameter] public array $audioTracks,
+        #[SensitiveParameter] public ?ProcessingJobData $latestProcessingJob,
+        #[SensitiveParameter] public ?FolderData $folder,
+        #[SensitiveParameter] public array $availableActions,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
-     * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     * @param  array<int, array<string, mixed>>  $included  The answer's `included`.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(array $data, ?array $included = null): self
+    public static function fromJsonApi(#[SensitiveParameter] array $data, #[SensitiveParameter] array $included = []): self
     {
         $attrs = WireAttributes::ofResource($data);
-        $related = $included === null ? null : new RelatedResources($data, $included);
+        $related = new RelatedResources($data, $included);
         $own = new WireAttributes((array) ($data['meta'] ?? []));
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', VideoCreatedByData::fromArray(...)),
             title: $attrs->string('title'),
             description: $attrs->nullableString('description'),
             tags: $attrs->stringList('tags'),
@@ -118,11 +121,11 @@ final readonly class VideoData
             processingStages: $attrs->nullableArray('processing_stages'),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
-            renditions: $related?->many('renditions', RenditionData::fromJsonApi(...)),
-            assets: $related?->many('assets', AssetData::fromJsonApi(...)),
-            audioTracks: $related?->many('audio_tracks', AudioTrackData::fromJsonApi(...)),
-            latestProcessingJob: $related?->one('latest_processing_job', ProcessingJobData::fromJsonApi(...)),
-            folder: $related?->one('folder', FolderData::fromJsonApi(...)),
+            renditions: $related->many('renditions', RenditionData::fromJsonApi(...)),
+            assets: $related->many('assets', AssetData::fromJsonApi(...)),
+            audioTracks: $related->many('audio_tracks', AudioTrackData::fromJsonApi(...)),
+            latestProcessingJob: $related->one('latest_processing_job', ProcessingJobData::fromJsonApi(...)),
+            folder: $related->one('folder', FolderData::fromJsonApi(...)),
             availableActions: $own->stringList('available_actions'),
         );
     }

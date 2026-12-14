@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-use Lakeview\Sdk\Requests\GetCapabilitiesRequest;
-use Lakeview\Sdk\Requests\Uploads\CreateUploadSessionRequest;
+use Lakeview\Sdk\Lakeview;
+use Lakeview\Sdk\Requests\Capabilities\ListRequest;
+use Lakeview\Sdk\Requests\Uploads\CreateSessionRequest;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Laravel\Facades\Saloon;
@@ -20,26 +21,17 @@ function idempotencyCreateBody(): array
 }
 
 it('stamps an Idempotency-Key on a mutating request', function (): void {
-    $mock = Saloon::fake([
-        CreateUploadSessionRequest::class => MockResponse::make(uploadPlanEnvelope([]), 201),
-    ]);
+    $mock = OpenApiSpec::fake();
 
-    $connector = fakeConnector();
-    $connector->send(new CreateUploadSessionRequest(idempotencyCreateBody()));
+    fakeConnector()->send(new CreateSessionRequest(idempotencyCreateBody()));
 
-    $key = $mock->getLastPendingRequest()->headers()->get('Idempotency-Key');
-
-    expect($key)->toBeString()
-        ->and($key)->toMatch(UUID_PATTERN);
+    expect($mock->getLastPendingRequest()->headers()->get('Idempotency-Key'))->toMatch(UUID_PATTERN);
 });
 
 it('does not stamp an Idempotency-Key on a read request', function (): void {
-    $mock = Saloon::fake([
-        GetCapabilitiesRequest::class => MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200),
-    ]);
+    $mock = OpenApiSpec::fake();
 
-    $connector = fakeConnector();
-    $connector->send(new GetCapabilitiesRequest);
+    fakeConnector()->send(new ListRequest);
 
     expect($mock->getLastPendingRequest()->headers()->get('Idempotency-Key'))->toBeNull();
 });
@@ -47,12 +39,12 @@ it('does not stamp an Idempotency-Key on a read request', function (): void {
 it('resends the same Idempotency-Key when a mutating request is retried', function (): void {
     $mock = Saloon::fake([
         MockResponse::make(['errors' => []], 503),
-        MockResponse::make(uploadPlanEnvelope([]), 201),
+        MockResponse::make(OpenApiSpec::answer('v1.uploads.store')[1], 201),
     ]);
 
     // tries: 2 so the 503 retries once and the 201 succeeds.
     $connector = fakeConnector(tries: 2, retryInterval: 0);
-    $connector->send(new CreateUploadSessionRequest(idempotencyCreateBody()));
+    $connector->send(new CreateSessionRequest(idempotencyCreateBody()));
 
     $recorded = $mock->getRecordedResponses();
 
@@ -66,10 +58,27 @@ it('resends the same Idempotency-Key when a mutating request is retried', functi
 });
 
 it('mints a distinct Idempotency-Key per request instance', function (): void {
-    $first = new CreateUploadSessionRequest(idempotencyCreateBody());
-    $second = new CreateUploadSessionRequest(idempotencyCreateBody());
+    $mock = OpenApiSpec::fake();
+    $connector = fakeConnector();
 
-    expect($first->idempotencyKey())->toMatch(UUID_PATTERN)
-        ->and($second->idempotencyKey())->toMatch(UUID_PATTERN)
-        ->and($first->idempotencyKey())->not->toBe($second->idempotencyKey());
+    $connector->send(new CreateSessionRequest(idempotencyCreateBody()));
+    $first = $mock->getLastPendingRequest()->headers()->get('Idempotency-Key');
+    $connector->send(new CreateSessionRequest(idempotencyCreateBody()));
+    $second = $mock->getLastPendingRequest()->headers()->get('Idempotency-Key');
+
+    expect($first)->toMatch(UUID_PATTERN)
+        ->and($second)->toMatch(UUID_PATTERN)
+        ->and($first)->not->toBe($second);
+});
+
+it('sends the Idempotency-Key the caller sets', function (): void {
+    $mock = OpenApiSpec::fake();
+
+    new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->createRegistration(
+        'le-1',
+        ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.com'],
+        idempotencyKey: 'key-1',
+    );
+
+    expect($mock->getLastPendingRequest()->headers()->get('Idempotency-Key'))->toBe('key-1');
 });

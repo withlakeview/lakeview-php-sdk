@@ -6,12 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
 use SensitiveParameter;
 
 final readonly class LiveEventRegistrationData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $liveEventId  The live event the person registered for.
      * @param  ?string  $firstName  The person's first name. Null once their details are erased, after the event's registration retention window.
@@ -21,23 +20,25 @@ final readonly class LiveEventRegistrationData
      * @param  bool  $attended  Whether the person was in the room while the event was live, as the event's attended list counts it.
      * @param  ?string  $firstJoinedAt  When the person first opened the room. Null until they do.
      * @param  float  $minutesWatched  How long the person was in the room while the event was live, in minutes, to one decimal.
-     * @param  ?string  $joinUrl  The person's own link into the event's room. It lets them in as this person, so send it to them alone. It is shown only in this response: keep it if you send your own emails.
      */
     public function __construct(
-        public string $id,
-        public string $liveEventId,
-        public ?string $firstName,
-        public ?string $lastName,
-        public ?string $email,
-        public string $registeredAt,
-        public bool $attended,
-        public ?string $firstJoinedAt,
-        public float $minutesWatched,
-        #[SensitiveParameter] public ?string $joinUrl,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $liveEventId,
+        #[SensitiveParameter] public ?string $firstName,
+        #[SensitiveParameter] public ?string $lastName,
+        #[SensitiveParameter] public ?string $email,
+        #[SensitiveParameter] public string $registeredAt,
+        #[SensitiveParameter] public bool $attended,
+        #[SensitiveParameter] public ?string $firstJoinedAt,
+        #[SensitiveParameter] public float $minutesWatched,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -51,7 +52,6 @@ final readonly class LiveEventRegistrationData
             attended: $attrs->bool('attended'),
             firstJoinedAt: $attrs->nullableString('first_joined_at'),
             minutesWatched: $attrs->float('minutes_watched'),
-            joinUrl: $attrs->nullableString('join_url'),
         );
     }
 }

@@ -7,9 +7,7 @@ use Lakeview\Sdk\Tests\TestCase;
 
 uses(TestCase::class)->in('Feature');
 
-require_once __DIR__.'/Support/exports.php';
 require_once __DIR__.'/Support/uploads.php';
-require_once __DIR__.'/Support/operations.php';
 
 function fakeConnector(?int $tries = null, ?int $retryInterval = null): LakeviewConnector
 {

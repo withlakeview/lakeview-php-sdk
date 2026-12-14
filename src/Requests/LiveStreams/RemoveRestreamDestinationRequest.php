@@ -6,27 +6,34 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\LiveStreams;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
+use Saloon\Http\Response;
 
-final class RemoveRestreamDestinationRequest extends Request
+/**
+ * `DELETE /live-streams/{liveStream}/restream-destinations/{restreamDestination}`: Remove a restream destination.
+ *
+ * @extends ApiRequest<null>
+ */
+final class RemoveRestreamDestinationRequest extends ApiRequest
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
-
     #[Override]
     protected Method $method = Method::DELETE;
 
     public function __construct(
         private readonly string $liveStreamId,
         private readonly string $restreamDestinationId,
+        protected ?string $idempotencyKey = null,
     ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/live-streams/{$this->encodePathParameter($this->liveStreamId)}/restream-destinations/{$this->encodePathParameter($this->restreamDestinationId)}";
+        return "/live-streams/{$this->id($this->liveStreamId)}/restream-destinations/{$this->id($this->restreamDestinationId)}";
+    }
+
+    public function read(Response $response): null
+    {
+        return null;
     }
 }

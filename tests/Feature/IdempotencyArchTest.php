@@ -2,34 +2,27 @@
 
 declare(strict_types=1);
 
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Tests\Support\RequestClasses;
-use PHPUnit\Framework\Assert;
 use Saloon\Enums\Method;
 
-dataset('mutatingRequests', fn (): array => RequestClasses::dataset([Method::POST, Method::PUT, Method::PATCH, Method::DELETE]));
-dataset('readRequests', fn (): array => RequestClasses::dataset([Method::GET]));
+/**
+ * A caller who retries a write on its own passes the key it used before, so the server
+ * applies the write once. A read has no key to pass.
+ */
+it('lets the caller set the Idempotency-Key of every write request, and of no read', function (): void {
+    $wrong = [];
 
-it('guards that every mutating request carries an idempotency key', function (string $fqcn): void {
-    Assert::assertContains(
-        HasIdempotencyKey::class,
-        class_uses_recursive($fqcn),
-        "{$fqcn} is a mutating request but does not use the HasIdempotencyKey trait. ".
-        'Every POST/PUT/PATCH/DELETE request must stamp an Idempotency-Key.'
-    );
-})->with('mutatingRequests');
+    foreach (sourceFiles('src/Requests') as $path) {
+        $class = 'Lakeview\\Sdk\\'.str_replace('/', '\\', substr($path, strlen('src/'), -strlen('.php')));
+        $reflection = new ReflectionClass($class);
+        $parameters = array_map(
+            static fn (ReflectionParameter $parameter): string => $parameter->getName(),
+            $reflection->getConstructor()?->getParameters() ?? [],
+        );
 
-it('keeps read requests free of the idempotency key trait', function (string $fqcn): void {
-    Assert::assertNotContains(
-        HasIdempotencyKey::class,
-        class_uses_recursive($fqcn),
-        "{$fqcn} is a GET request and must not carry the HasIdempotencyKey trait."
-    );
-})->with('readRequests');
+        if (in_array('idempotencyKey', $parameters, true) === ($reflection->getDefaultProperties()['method'] === Method::GET)) {
+            $wrong[] = $class;
+        }
+    }
 
-it('classifies every request as either mutating or read', function (): void {
-    $classified = count(RequestClasses::dataset([Method::POST, Method::PUT, Method::PATCH, Method::DELETE]))
-        + count(RequestClasses::dataset([Method::GET]));
-
-    expect($classified)->toBe(count(RequestClasses::all()));
+    expect($wrong)->toBe([]);
 });

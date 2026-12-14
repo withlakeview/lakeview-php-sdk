@@ -6,34 +6,39 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class PlaybackData
 {
-    use SerializesToArray;
-
     /**
      * @param  bool  $playable  Whether the Video can play now. While it is false, the playlist URL is null.
      * @param  ?string  $playlistUrl  The HLS playlist to give your player. Null while the Video can't play.
      * @param  ?string  $storyboardUrl  A WebVTT file of preview thumbnails for the seek bar, or null if the Video has none.
      * @param  ?string  $chaptersUrl  The Video's chapters as WebVTT, or null if it has none.
      * @param  ?string  $chaptersJsonUrl  The same chapters as JSON, or null if the Video has none.
-     * @param  list<CaptionData>  $captions  One WebVTT Caption file per language.
-     * @param  list<PlaybackAudioTrackData>  $audioTracks  The Video's Audio Tracks. The one with `is_default` plays first.
+     * @param  list<PlaybackCaptionsData>  $captions  One WebVTT Caption file per language.
+     * @param  list<PlaybackAudioTracksData>  $audioTracks  The Video's Audio Tracks. The one with `is_default` plays first.
      * @param  string  $token  The Playback Token in all of the URLs above. It expires after 20 minutes by default, so ask for playback again to get fresh URLs.
      */
     public function __construct(
-        public string $id,
-        public bool $playable,
-        public ?string $playlistUrl,
-        public ?string $storyboardUrl,
-        public ?string $chaptersUrl,
-        public ?string $chaptersJsonUrl,
-        public array $captions,
-        public array $audioTracks,
-        public string $token,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public bool $playable,
+        #[SensitiveParameter] public ?string $playlistUrl,
+        #[SensitiveParameter] public ?string $storyboardUrl,
+        #[SensitiveParameter] public ?string $chaptersUrl,
+        #[SensitiveParameter] public ?string $chaptersJsonUrl,
+        #[SensitiveParameter] public array $captions,
+        #[SensitiveParameter] public array $audioTracks,
+        #[SensitiveParameter] public string $token,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -44,8 +49,8 @@ final readonly class PlaybackData
             storyboardUrl: $attrs->nullableString('storyboard_url'),
             chaptersUrl: $attrs->nullableString('chapters_url'),
             chaptersJsonUrl: $attrs->nullableString('chapters_json_url'),
-            captions: array_map(CaptionData::fromArray(...), array_values($attrs->array('captions'))),
-            audioTracks: array_map(PlaybackAudioTrackData::fromArray(...), array_values($attrs->array('audio_tracks'))),
+            captions: $attrs->list('captions', PlaybackCaptionsData::fromArray(...)),
+            audioTracks: $attrs->list('audio_tracks', PlaybackAudioTracksData::fromArray(...)),
             token: $attrs->string('token'),
         );
     }
