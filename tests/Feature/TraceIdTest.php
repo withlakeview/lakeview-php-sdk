@@ -12,6 +12,7 @@ use Lakeview\Sdk\Requests\GetCapabilitiesRequest;
 use Lakeview\Sdk\Requests\Imports\CreateImportRequest;
 use Lakeview\Sdk\Requests\Team\GetTeamStorageRequest;
 use Lakeview\Sdk\Requests\Videos\GetVideoRequest;
+use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Laravel\Facades\Saloon;
 
@@ -26,17 +27,17 @@ it('sends the Trace Id from Context unchanged', function (string $requestClass, 
 
     expect($mock->getLastPendingRequest()->headers()->get('X-Trace-Id'))->toBe(CALLER_TRACE_ID);
 })->with([
-    'capabilities' => [GetCapabilitiesRequest::class, capabilitiesEnvelope(), fn (): mixed => Lakeview::capabilities()->list()],
-    'team storage' => [GetTeamStorageRequest::class, storageEnvelope(), fn (): mixed => Lakeview::team()->storage()],
-    'video' => [GetVideoRequest::class, videoEnvelope(), fn (): mixed => Lakeview::videos()->get('vid-1')],
-    'folder list' => [ListFoldersRequest::class, folderListPage([]), fn (): mixed => Lakeview::folders()->list()],
-    'import create' => [CreateImportRequest::class, importEnvelope('queued', ['total' => 1, 'landed' => 0, 'failed' => 0, 'skipped' => 0]), fn (): mixed => Lakeview::imports()->createFromUrl('https://cdn.example.com/master.mp4')],
+    'capabilities' => [GetCapabilitiesRequest::class, OpenApiSpec::answer('v1.capabilities.index')[1], fn (): mixed => Lakeview::capabilities()->list()],
+    'team storage' => [GetTeamStorageRequest::class, OpenApiSpec::answer('v1.team.storage')[1], fn (): mixed => Lakeview::team()->storage()],
+    'video' => [GetVideoRequest::class, OpenApiSpec::answer('v1.videos.show')[1], fn (): mixed => Lakeview::videos()->get('vid-1')],
+    'folder list' => [ListFoldersRequest::class, OpenApiSpec::answer('v1.folders.index')[1], fn (): mixed => Lakeview::folders()->list()],
+    'import create' => [CreateImportRequest::class, OpenApiSpec::answer('v1.imports.store')[1], fn (): mixed => Lakeview::imports()->createFromUrl('https://cdn.example.com/master.mp4')],
 ]);
 
 it('sends a fresh ULID when the Context Trace Id is not a ULID, and leaves Context as the app set it', function (string $appTraceId): void {
     $mock = Saloon::fake([
         MockResponse::make(['errors' => []], 503),
-        MockResponse::make(capabilitiesEnvelope(), 200),
+        MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200),
     ]);
     Context::add('trace_id', $appTraceId);
 
@@ -56,7 +57,7 @@ it('sends a fresh ULID when the Context Trace Id is not a ULID, and leaves Conte
 ]);
 
 it('mints a ULID Trace Id when Context has no usable one, and stores it in Context', function (Closure $arrangeContext): void {
-    $mock = Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make(capabilitiesEnvelope(), 200)]);
+    $mock = Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200)]);
 
     $arrangeContext();
 
@@ -76,7 +77,7 @@ it('mints a ULID Trace Id when Context has no usable one, and stores it in Conte
 ]);
 
 it('reads the Trace Id when each request goes out, not when the connector is built', function (): void {
-    $mock = Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make(capabilitiesEnvelope(), 200)]);
+    $mock = Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200)]);
     $connector = fakeConnector();
 
     Context::add('trace_id', '01JFTRACE00000000000000002');
@@ -91,7 +92,7 @@ it('reads the Trace Id when each request goes out, not when the connector is bui
 it('resends the same Trace Id when a request is retried', function (): void {
     $mock = Saloon::fake([
         MockResponse::make(['errors' => []], 503),
-        MockResponse::make(capabilitiesEnvelope(), 200),
+        MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200),
     ]);
 
     // Context starts empty, so the retry must reuse the id the first attempt minted.
@@ -109,7 +110,7 @@ it('resends the same Trace Id when a request is retried', function (): void {
 });
 
 it('sends the Context Trace Id even when the request sets its own X-Trace-Id header', function (): void {
-    $mock = Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make(capabilitiesEnvelope(), 200)]);
+    $mock = Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200)]);
     Context::add('trace_id', CALLER_TRACE_ID);
 
     $request = new GetCapabilitiesRequest;

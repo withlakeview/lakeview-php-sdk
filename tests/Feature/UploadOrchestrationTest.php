@@ -35,7 +35,10 @@ function uploadsResource(array $failuresByUrl = [], ?int $failureStatus = 503): 
  */
 function finalizedVideoEnvelope(): array
 {
-    return videoEnvelope(['title' => 'clip.mp4', 'status' => 'queued']);
+    $body = OpenApiSpec::answer('v1.uploads.finalize')[1];
+    $body['data']['id'] = 'vid-1';
+
+    return $body;
 }
 
 it('runs the full multipart flow from a file path and returns the created Video', function (): void {

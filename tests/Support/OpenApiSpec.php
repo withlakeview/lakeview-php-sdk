@@ -4,72 +4,31 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Tests\Support;
 
-use Opis\JsonSchema\ValidationResult;
-use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\Assert;
 use RuntimeException;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+use Saloon\Http\PendingRequest;
+use Saloon\Laravel\Facades\Saloon;
 
 /**
- * Checks that a test's fake response body is one the real API could send. The whole
- * spec is loaded as one document so its internal `$ref`s resolve.
+ * The API spec as the tests read it: `openapi/v1.json` itself, the hub's reading of it in
+ * `api.json`, and an example of the answer the spec gives each operation.
  */
 final class OpenApiSpec
 {
-    private const string URI = 'https://lakeview.test/openapi/v1.json';
-
-    private static ?Validator $validator = null;
-
     /** @var array<string, mixed>|null */
     private static ?array $spec = null;
 
-    /**
-     * @param  array<string, mixed>  $body
-     */
-    public static function validateResponse(array $body, string $method, string $path, int $status): ValidationResult
-    {
-        /** @var array<string, mixed> $content */
-        $content = self::spec()['paths'][$path][$method]['responses'][(string) $status]['content']
-            ?? throw new RuntimeException("No response content for {$method} {$path} {$status}.");
-
-        // JSON:API operations answer in application/vnd.api+json and search in
-        // application/json, so the media type is read rather than assumed.
-        $mediaType = (string) array_key_first($content);
-
-        $segments = ['paths', $path, $method, 'responses', (string) $status, 'content', $mediaType, 'schema'];
-
-        return self::validate($body, '/'.implode('/', array_map(self::pointerToken(...), $segments)));
-    }
-
-    /**
-     * @param  array<string, mixed>  $body
-     */
-    public static function validateComponent(array $body, string $schema): ValidationResult
-    {
-        return self::validate($body, '/components/schemas/'.self::pointerToken($schema));
-    }
-
-    public static function explain(ValidationResult $result): string
-    {
-        $error = $result->error();
-
-        if (! $error instanceof \Opis\JsonSchema\Errors\ValidationError) {
-            return '(valid)';
-        }
-
-        $lines = [$error->message()];
-        foreach ($error->subErrors() as $sub) {
-            $lines[] = '  at /'.implode('/', $sub->data()->fullPath()).': '.$sub->message();
-        }
-
-        return implode("\n", $lines);
-    }
+    /** @var array<string, array<string, mixed>>|null */
+    private static ?array $operations = null;
 
     /**
      * @return array<string, mixed>
      */
     public static function spec(): array
     {
-        return self::$spec ??= json_decode(self::json(), true);
+        return self::$spec ??= self::read('openapi/v1.json');
     }
 
     /**
@@ -100,37 +59,152 @@ final class OpenApiSpec
     }
 
     /**
-     * @param  array<string, mixed>  $body
+     * The operations of api.json by their id.
+     *
+     * @return array<string, array<string, mixed>>
      */
-    private static function validate(array $body, string $pointer): ValidationResult
+    public static function operations(): array
     {
-        // opis reads JSON objects as stdClass, so the body is re-decoded as one.
-        $data = json_decode((string) json_encode($body), false);
-
-        return self::validator()->validate($data, self::URI.'#'.$pointer);
+        return self::$operations ??= array_column(self::read('api.json')['operations'], null, 'operation_id');
     }
 
     /**
-     * Escape one JSON-pointer token, then percent-encode the braces of path
-     * templates, which are illegal in a URI fragment.
+     * An answer the spec allows for an operation, with every property present, so a read
+     * of it exercises every field: the status and the body, null for an answer without one.
+     * A dry run has its own answer, with the cost and no `data`.
+     *
+     * @return array{int, array<string, mixed>|null}
      */
-    private static function pointerToken(string $token): string
+    public static function answer(string $operationId, bool $dryRun = false): array
     {
-        return strtr(str_replace(['~', '/'], ['~0', '~1'], $token), ['{' => '%7B', '}' => '%7D']);
-    }
+        $operation = self::operations()[$operationId];
+        $responses = self::spec()['paths']['/v1'.$operation['path']][strtolower((string) $operation['http_method'])]['responses'];
 
-    private static function validator(): Validator
-    {
-        if (! self::$validator instanceof Validator) {
-            self::$validator = new Validator;
-            self::$validator->resolver()->registerRaw(json_decode(self::json(), false), self::URI);
+        foreach ($responses as $status => $response) {
+            $schema = self::fullest(array_first($response['content'] ?? [])['schema'] ?? null);
+            $hasData = isset($schema['properties']['data']);
+            $wanted = str_starts_with((string) $status, '2') && match (true) {
+                $dryRun => $schema !== null && ! $hasData && isset($schema['properties']['meta']['properties']['cost']),
+                isset($operation['answer']) => (string) $status === $operation['answer']['status'],
+                default => true,
+            };
+            if (! $wanted) {
+                continue;
+            }
+
+            $body = self::valueFor($schema);
+            if (is_array($body) && array_key_exists('next_cursor', $body['meta'] ?? [])) {
+                $body['meta']['next_cursor'] = null;
+            }
+
+            return [(int) $status, $body];
         }
 
-        return self::$validator;
+        throw new RuntimeException("The spec has no answer for {$operationId}.");
     }
 
-    private static function json(): string
+    /**
+     * Makes every request get the spec's answer for its operation, whichever it is.
+     */
+    public static function fake(): MockClient
     {
-        return (string) file_get_contents(dirname(__DIR__, 2).'/openapi/v1.json');
+        return Saloon::fake(['*' => function (PendingRequest $pending): MockResponse {
+            $path = (string) preg_replace('#^.*?/api/v1#', '', (string) parse_url($pending->getUrl(), PHP_URL_PATH));
+            [$status, $body] = self::answer(
+                self::operationAt($pending->getMethod()->value, $path),
+                $pending->headers()->get('Prefer') === 'dry-run',
+            );
+
+            return MockResponse::make($body ?? '', $status);
+        }]);
+    }
+
+    /**
+     * The id of the operation a method and a path with real ids belong to. A path that
+     * fits two operations is the one with fewer parameters: `/videos/tags` is not a Video.
+     */
+    public static function operationAt(string $method, string $path): string
+    {
+        $found = null;
+        foreach (self::operations() as $id => $operation) {
+            $pattern = '#^'.preg_replace('/\\\\\{\w+\\\\\}/', '[^/]+', preg_quote((string) $operation['path'], '#')).'$#';
+            if ($operation['http_method'] === $method && preg_match($pattern, $path) === 1
+                && ($found === null || count($operation['path_params']) < count(self::operations()[$found]['path_params']))) {
+                $found = $id;
+            }
+        }
+
+        return $found ?? throw new RuntimeException("The spec has no operation for {$method} {$path}.");
+    }
+
+    /**
+     * Of an answer that comes in several forms, the one with the most keys, so its `meta` is read too.
+     *
+     * @param  array<string, mixed>|null  $schema
+     * @return array<string, mixed>|null
+     */
+    private static function fullest(?array $schema): ?array
+    {
+        if (! isset($schema['anyOf'])) {
+            return $schema;
+        }
+
+        $forms = $schema['anyOf'];
+        usort($forms, fn (array $a, array $b): int => count($b['properties'] ?? []) <=> count($a['properties'] ?? []));
+
+        return $forms[0];
+    }
+
+    /**
+     * A value that fits a schema, with every property present.
+     *
+     * @param  array<string, mixed>|null  $schema
+     */
+    private static function valueFor(?array $schema): mixed
+    {
+        if ($schema === null) {
+            return null;
+        }
+        if (isset($schema['$ref'])) {
+            return self::valueFor(self::spec()['components']['schemas'][basename((string) $schema['$ref'])]);
+        }
+        if (isset($schema['anyOf'])) {
+            return self::valueFor($schema['anyOf'][0]);
+        }
+        if (array_key_exists('const', $schema)) {
+            return $schema['const'];
+        }
+        if (isset($schema['enum'])) {
+            return array_first(array_filter($schema['enum'], fn (mixed $value): bool => $value !== null));
+        }
+
+        $type = array_first(array_diff((array) ($schema['type'] ?? []), ['null'])) ?? null;
+
+        // An object or a list the spec does not spell out takes the spec's own example.
+        $open = fn (array $schema): bool => ! isset($schema['properties']) && ! isset($schema['\$ref']) && ! isset($schema['anyOf']);
+        if (isset($schema['examples'][0]) && ($type === 'object' && $open($schema) || $type === 'array' && $open($schema['items'] ?? []) && ($schema['items']['type'] ?? 'object') === 'object')) {
+            return $schema['examples'][0];
+        }
+
+        return match ($type) {
+            'string' => match ($schema['format'] ?? null) {
+                'date-time' => '2026-01-01T00:00:00Z',
+                'date' => '2026-01-01',
+                default => 'text',
+            },
+            'integer', 'number' => 1,
+            'boolean' => true,
+            'array' => ($schema['items'] ?? []) === [] ? [] : [self::valueFor($schema['items'])],
+            'object' => array_map(self::valueFor(...), $schema['properties'] ?? []),
+            default => null,
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function read(string $file): array
+    {
+        return json_decode((string) file_get_contents(dirname(__DIR__, 2).'/'.$file), true, flags: JSON_THROW_ON_ERROR);
     }
 }
