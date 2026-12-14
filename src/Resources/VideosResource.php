@@ -87,6 +87,10 @@ class VideosResource extends BaseResource
      */
     public function replaceSource(string $videoId, string $uploadSessionId, array $parts, array $sourceMetadata = []): OperationData
     {
-        return $this->sendFor(new ReplaceVideoSourceRequest($videoId, $uploadSessionId, $parts, $sourceMetadata));
+        return $this->sendFor(new ReplaceVideoSourceRequest($videoId, [
+            'upload_session_id' => $uploadSessionId,
+            'parts' => $parts,
+            ...($sourceMetadata === [] ? [] : ['source_metadata' => $sourceMetadata]),
+        ]));
     }
 }

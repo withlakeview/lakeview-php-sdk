@@ -107,7 +107,7 @@ final class ConformanceCall
     /** @return array{id: string, status: string} */
     private function operation(OperationData $operation): array
     {
-        return ['id' => $operation->id, 'status' => $operation->status->value];
+        return ['id' => $operation->id, 'status' => $operation->status];
     }
 
     /** @return array{id: string, join_url: ?string} */

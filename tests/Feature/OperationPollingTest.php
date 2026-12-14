@@ -32,8 +32,8 @@ it('polls until terminal, sleeping each poll_after_seconds, then returns the suc
     // succeeded poll.
     expect($this->pauses())->toBe([1000, 2000]);
 
-    expect($result->status)->toBe(OperationStatus::Succeeded)
-        ->and($result->isSuccessful())->toBeTrue()
+    expect($result->status)->toBe('succeeded')
+        ->and(OperationStatus::of($result))->toBe(OperationStatus::Succeeded)
         ->and($result->result)->toBe([
             'partial' => false,
             'renditions' => 3,
@@ -168,18 +168,18 @@ it('raises from an already-terminal failed handle without an opening network pol
     Saloon::assertSentCount(0);
 });
 
-it('flattens the operations envelope and prefers the attribute poll hint over meta', function (): void {
+it('reads the Operation as the spec writes it, with the answer meta beside the attribute poll hint', function (): void {
     $data = OperationData::fromJsonApi(
         data: operationEnvelope('running', pollAfter: 3, metaPollAfter: 9)['data'],
-        documentMeta: ['poll_after_seconds' => 9],
+        meta: ['poll_after_seconds' => 9],
     );
 
     expect($data->id)->toBe('op-1')
         ->and($data->type)->toBe('media.transcode')
-        ->and($data->status)->toBe(OperationStatus::Running)
+        ->and($data->status)->toBe('running')
         ->and($data->pollAfterSeconds)->toBe(3)
-        ->and($data->isTerminal())->toBeFalse()
-        ->and($data->isSuccessful())->toBeFalse();
+        ->and($data->meta)->toBe(['poll_after_seconds' => 9])
+        ->and(OperationStatus::of($data)->isTerminal())->toBeFalse();
 });
 
 it('carries why a queued Operation is waiting', function (): void {
@@ -191,9 +191,9 @@ it('carries why a queued Operation is waiting', function (): void {
 });
 
 it('marks succeeded, failed, and cancelled as terminal but queued and running as not', function (): void {
-    $terminal = fn (string $status): bool => OperationData::fromJsonApi(
+    $terminal = fn (string $status): bool => OperationStatus::of(OperationData::fromJsonApi(
         operationEnvelope($status)['data'],
-    )->isTerminal();
+    ))->isTerminal();
 
     expect($terminal('succeeded'))->toBeTrue()
         ->and($terminal('failed'))->toBeTrue()
@@ -213,7 +213,7 @@ it('builds a handle from an async mutation snapshot ready to wait', function ():
     expect($handle->id)->toBe('op-7')
         ->and($handle->latest())->toBe($snapshot);
 
-    expect($handle->wait()->status)->toBe(OperationStatus::Succeeded);
+    expect($handle->wait()->status)->toBe('succeeded');
 });
 
 it('Lakeview::operations() returns a resource that waits an Operation to a terminal status', function (): void {
@@ -223,7 +223,7 @@ it('Lakeview::operations() returns a resource that waits an Operation to a termi
 
     $result = Lakeview::operations()->wait('op-1');
 
-    expect($result->status)->toBe(OperationStatus::Succeeded)
+    expect($result->status)->toBe('succeeded')
         ->and($result->result)->toBe(['renditions' => 1]);
 
     Saloon::assertSent(GetOperationRequest::class);

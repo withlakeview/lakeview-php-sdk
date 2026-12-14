@@ -25,11 +25,12 @@ final readonly class UploadPlan
 
     /**
      * @param  array<string, mixed>  $data
-     * @param  array<string, mixed>  $meta
+     * @param  ?array<int, array<string, mixed>>  $included
+     * @param  ?array<string, mixed>  $meta  The answer's `meta`, which holds the parts.
      */
-    public static function fromResponse(array $data, array $meta): self
+    public static function fromJsonApi(array $data, ?array $included = null, ?array $meta = null): self
     {
-        $wire = new WireAttributes($meta);
+        $wire = new WireAttributes($meta ?? []);
 
         $session = UploadSessionData::fromJsonApi($data);
 

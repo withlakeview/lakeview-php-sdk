@@ -149,26 +149,32 @@ const PREVIEWS = [
     'v1.videos.retranscribe' => 'Videos\\PreviewRetranscribeVideoRequest',
 ];
 
-// Operations whose request is written by hand in src/Requests.
+// Operations whose request is written by hand in src/Requests: each sends a file as a
+// multipart body, which api.json does not describe.
 const HAND_WRITTEN = [
-    'v1.test-accounts.store',
-    'v1.uploads.store',
-    'v1.uploads.resume',
-    'v1.videos.audio-track-uploads.store',
-    'v1.imports.store',
-    'v1.exports.show',
-    'v1.exports.store',
-    'v1.videos.replaceSource',
-    'v1.videos.index',
-    'v1.folders.index',
-    'v1.team.embed-origins.store',
-    'v1.webhook-endpoints.secret.rotate',
     'v1.videos.assets.store',
     'v1.assets.update',
-    'v1.videos.export',
-    'v1.search',
-    'v1.capabilities.index',
 ];
+
+// Answers read by a class written by hand, each with the method that reads it. A whole
+// answer (one with no `data` around it) goes to the method as one array; any other is
+// handed over as its `data`, `included` and `meta`.
+const HAND_READ_ANSWERS = [
+    'v1.capabilities.index' => 'CapabilitiesData::fromDocument',
+    'v1.search' => 'SearchResultData::fromResponse',
+    'v1.uploads.resume' => 'UploadPlan::fromJsonApi',
+    'v1.uploads.store' => 'UploadPlan::fromJsonApi',
+    'v1.videos.audio-track-uploads.store' => 'UploadPlan::fromJsonApi',
+    'v1.videos.export' => 'ExportManifestData::fromArray',
+];
+
+// Requests sent without a token, and once only: the server keys no idempotency on a
+// call without a token, so a retry after a lost answer would do the work twice.
+const WITHOUT_TOKEN = ['v1.test-accounts.store'];
+
+// The spec types these query parameters as one string. The API reads each as a
+// comma-separated list, so the request takes an array.
+const COMMA_LISTS = ['filter[tags]', 'filter[origin]', 'filter[custom_fields_missing]', 'tiers'];
 
 // A path parameter whose constructor argument is not its own name with `Id` added.
 const PATH_IDS = [
@@ -199,29 +205,6 @@ const SENSITIVE_BODIES = [
 // take it are named here.
 const TAKES_INCLUDE = ['v1.videos.show', 'v1.folders.show'];
 
-// Answers whose top-level `meta` the Data class reads too.
-const READS_DOCUMENT_META = [
-    'v1.live-events.store',
-    'v1.imports.show',
-    'v1.imports.retry',
-    'v1.operations.cancel',
-    'v1.operations.show',
-    'v1.videos.reprocess',
-    'v1.videos.retryFailed',
-];
-
-// Answers whose Data class is given `data` alone, without `included` and `meta`.
-const READS_ONLY_DATA = [
-    'v1.live-events.reschedule',
-    'v1.live-events.show',
-    'v1.live-events.cancel',
-    'v1.live-events.update',
-    'v1.videos.folder.update',
-    'v1.folders.update',
-    'v1.folders.parent.update',
-    'v1.folders.store',
-];
-
 // The Data class that reads a model, where it is not the model's name with
 // `Data` in place of `Resource`.
 const DATA_CLASSES = [
@@ -235,38 +218,34 @@ const DATA_CLASSES = [
     'TeamUsageResource' => 'UsageStatsData',
 ];
 
-// Data classes written by hand in src/Data: each reads its answer in a way the
-// spec does not say, such as one object spread over several properties.
-const HAND_WRITTEN_DATA = [
-    'CapabilityData',
-    'FolderData',
-    'ImportData',
-    'LiveEventData',
-    'LiveStreamData',
-    'OperationData',
-    'ScreeningData',
-    'ScreeningPlaybackData',
-    'UsageStatsData',
-    'VideoData',
-];
-
 // The Data class of an object the spec writes inside a model, by the model and
 // the path of the field. `created_by` is the same object in every model. An
 // object with no name here is read as a plain array.
 const INLINE_DATA = [
     'created_by' => 'CreatedByData',
+    'CapabilityResource.cost_model' => 'CapabilityCostModelData',
+    'CapabilityResource.cost_model.meters' => 'CapabilityMeterData',
+    'CapabilityResource.operation' => 'CapabilityOperationData',
     'ChaptersResource.chapters' => 'ChapterData',
     'DuplicateContentResource.video' => 'DuplicateVideoData',
+    'ExportOperationResource.error' => 'OperationErrorData',
+    'ExportOperationResource.rollup' => 'ExportRollupData',
     'FieldSchemaResource.fields' => 'SchemaFieldData',
     'ImportOperationResource.failures' => 'ImportFailureData',
+    'ImportOperationResource.rollup' => 'ImportRollupData',
     'LivePlaybackResource.transcript' => 'LiveTranscriptData',
     'LivePlaybackResource.transcript.connection' => 'LiveTranscriptConnectionData',
     'LiveStreamCredentialResource.bridge' => 'LiveBridgeData',
+    'LiveStreamCredentialResource.ingest' => 'LiveIngestData',
     'LiveStreamResource.bridge' => 'LiveBridgeData',
+    'OperationResource.error' => 'OperationErrorData',
+    'OperationResource.progress' => 'OperationProgressData',
     'PlaybackResource.captions' => 'CaptionData',
     'PlaybackResource.audio_tracks' => 'PlaybackAudioTrackData',
+    'ScreeningResource.items' => 'ScreeningItemData',
     'TeamUsageResource.meters' => 'UsageMeterData',
     'TeamUsageResource.budget' => 'UsageBudgetData',
+    'TeamUsageResource.entitlements' => 'UsageEntitlementsData',
     'TeamUsageResource.live' => 'UsageLiveLevelsData',
     'TeamUsageResource.live.webinar_emails' => 'WebinarEmailsData',
     'TranscriptResource.segments' => 'TranscriptSegmentData',
@@ -284,6 +263,8 @@ const PROPERTY_NAMES = [
 const SENSITIVE_FIELDS = [
     'FolderShareLinkData' => ['url'],
     'HlsLinkData' => ['url'],
+    'LiveEventData' => ['meta'],
+    'LiveIngestData' => ['stream_key'],
     'LiveEventRegistrationData' => ['join_url'],
     'PublicLinkData' => ['url'],
     'StudioGuestLinkData' => ['url'],
@@ -293,9 +274,18 @@ const SENSITIVE_FIELDS = [
 ];
 
 // Resource methods written by hand in src/Resources, as `resource.method` of api.json:
-// each takes other arguments than its request, or does more than send it. The methods
-// of a request under HAND_WRITTEN are written by hand too.
+// each takes other arguments than its request, or does more than send it.
 const HAND_WRITTEN_METHODS = [
+    'assets.attach',
+    'assets.update',
+    'exports.library',
+    'exports.manifestForVideo',
+    'folders.list',
+    'imports.createFromUrl',
+    'team.addEmbedOrigin',
+    'uploads.resume',
+    'videos.list',
+    'videos.replaceSource',
     'audioTracks.upload',
     'folders.move',
     'liveEvents.createRegistration',
@@ -344,7 +334,42 @@ function pathId(string $name): string
 /** The constructor argument of a query parameter: `filter[viewer_ref]` is `$viewerRef`. */
 function queryArgument(string $wire): string
 {
-    return camel(preg_replace('/^filter\[(.*)\]$/', '$1', $wire));
+    return camel(preg_replace(['/^filter\[(.*)\]$/', '/\.<key>$/', '/\[\]$/'], ['$1', '', ''], $wire));
+}
+
+/**
+ * The query parameters of an operation, each with its constructor argument (PHP type,
+ * name, default, PHPDoc type) and the PHP that gives the value to send, or null to
+ * leave it out. A `map` parameter stands for one filter per key the caller names.
+ *
+ * @param  array<string, mixed>  $operation
+ * @return list<array{wire: string, name: string, type: string, default: ?string, doc: ?string, value: string, map: bool, required: bool}>
+ */
+function queryParameters(array $operation): array
+{
+    $parameters = [];
+    foreach ($operation['query'] as $parameter) {
+        $wire = $parameter['name'];
+        $name = queryArgument($wire);
+        $get = '$this->'.$name;
+        $required = $parameter['required'];
+        [$type, $default, $doc, $value] = match (true) {
+            str_contains($wire, '<key>') => ['array', '[]', 'array<string, string|int|float|bool|list<string>>', $get],
+            in_array($wire, COMMA_LISTS, true) => ['array', '[]', 'list<string>', "{$get} === [] ? null : implode(',', {$get})"],
+            $parameter['kind'] === 'array' => ['array', '[]', 'list<string>', "{$get} === [] ? null : {$get}"],
+            // The server reads the word `null` as "the ones with none"; false leaves the filter out.
+            $parameter['null_word'] ?? false => ['string|false|null', 'false', null, "{$get} === false ? null : ({$get} ?? 'null')"],
+            ($parameter['enum'] ?? []) === ['true'] => ['bool', 'false', null, "{$get} ? 'true' : null"],
+            $parameter['kind'] === 'boolean' && ($parameter['nullable'] ?? false) => ['bool', 'false', null, "{$get} ? '1' : null"],
+            $parameter['kind'] === 'boolean' => ['bool', 'false', null, "{$get} ? 'true' : null"],
+            $parameter['kind'] === 'integer' => ['?int', 'null', null, "{$get} === null ? null : (string) {$get}"],
+            in_array($parameter['kind'], ['string', 'ref'], true) => $required ? ['string', null, null, $get] : ['?string', 'null', null, $get],
+            default => throw new RuntimeException("generate: no rule for the {$parameter['kind']} query parameter {$wire} of {$operation['operation_id']}"),
+        };
+        $parameters[] = ['wire' => str_replace('[]', '', $wire), 'name' => $name, 'type' => $type, 'default' => $default, 'doc' => $doc, 'value' => $value, 'map' => str_contains($wire, '<key>'), 'required' => $required];
+    }
+
+    return $parameters;
 }
 
 /**
@@ -444,12 +469,19 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
 
     // Each query parameter with the PHP that gives its value, or null to leave it out.
     $query = [];
-    foreach ($preview ? [] : $operation['query'] as $parameter) {
-        $argument = queryArgument($parameter['name']);
-        $query[$parameter['name']] = $parameter['kind'] === 'boolean' || ($parameter['enum'] ?? []) === ['true']
-            ? "\$this->{$argument} ? 'true' : null"
-            : "\$this->{$argument}";
+    $maps = '';
+    $lists = false;
+    foreach ($preview ? [] : queryParameters($operation) as $parameter) {
         $allRequired = ($allRequired ?? true) && $parameter['required'];
+        $lists = $lists || $parameter['type'] === 'array' && ! str_contains($parameter['value'], 'implode');
+        if ($parameter['map']) {
+            $maps .= "        foreach ({$parameter['value']} as \$key => \$value) {\n"
+                .'            $query["'.str_replace('<key>', '{$key}', $parameter['wire'])."\"] = match (true) {\n"
+                ."                is_array(\$value) => \$value,\n                is_bool(\$value) => \$value ? 'true' : 'false',\n                default => (string) \$value,\n            };\n        }\n";
+
+            continue;
+        }
+        $query[$parameter['wire']] = $parameter['value'];
     }
     if (! $preview && in_array($id, TAKES_INCLUDE, true)) {
         $query['include'] = "\$this->include === [] ? null : implode(',', \$this->include)";
@@ -473,15 +505,16 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
         $traits[] = 'PreviewsCost';
         $twin = substr(REQUESTS[$id], (int) strrpos(REQUESTS[$id], '\\') + 1);
         $classDoc = "/**\n * The dry run of {$twin}: the same `{$operation['http_method']} {$operation['path']}`, which starts nothing.\n *\n * @implements ProducesDto<CostEnvelopeData>\n */\n";
+    } elseif (isset(HAND_READ_ANSWERS[$id])) {
+        $dto = answerClass($operation);
+        $imports[] = SALOON.'Http\\Response';
+        $traits[] = 'HydratesData';
+        $classDoc = "/** @implements ProducesDto<{$dto}> */\n";
+        $methods[] = "    public function createDtoFromResponse(Response \$response): {$dto}\n    {\n        return \$this->".($answer['form'] === 'whole' ? 'wholeFrom' : 'oneFrom').'($response, '.HAND_READ_ANSWERS[$id]."(...));\n    }\n";
     } elseif ($answer !== null) {
-        $dto = DATA_CLASSES[$answer['model']] ?? str_replace('Resource', 'Data', $answer['model']);
+        $dto = answerClass($operation);
         $imports[] = SALOON.'Http\\Response';
         $reader = "{$dto}::fromJsonApi(...)";
-        if (in_array($id, READS_DOCUMENT_META, true)) {
-            $reader = "fn (array \$data, array \$included, array \$meta): {$dto} => {$dto}::fromJsonApi(\$data, documentMeta: \$meta)";
-        } elseif (in_array($id, READS_ONLY_DATA, true)) {
-            $reader = "fn (array \$data): {$dto} => {$dto}::fromJsonApi(\$data)";
-        }
         if ($answer['form'] === 'one') {
             $traits[] = 'HydratesData';
             $classDoc = "/** @implements ProducesDto<{$dto}> */\n";
@@ -498,16 +531,24 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
         $imports[] = SDK.'Data\\'.$dto;
     }
 
-    if ($query !== []) {
+    if ($query !== [] || $maps !== '') {
         $lines = '';
         foreach ($query as $wire => $value) {
             $lines .= "            '{$wire}' => {$value},\n";
         }
-        $protected[] = "    /** @return array<string, string> */\n    #[Override]\n    protected function defaultQuery(): array\n    {\n"
-            .($allRequired
-                ? "        return [\n{$lines}        ];\n"
-                : "        return array_filter([\n{$lines}        ], static fn (?string \$value): bool => \$value !== null);\n")
+        $lists = $lists || $maps !== '';
+        $filtered = $allRequired
+            ? "[\n{$lines}        ]"
+            : "array_filter([\n{$lines}        ], static fn (".($lists ? 'string|array|null' : '?string').' $value): bool => $value !== null)';
+        $protected[] = '    /** @return array<string, string'.($lists ? '|list<string>' : '')."> */\n    #[Override]\n    protected function defaultQuery(): array\n    {\n"
+            .($maps === '' ? "        return {$filtered};\n" : "        \$query = {$filtered};\n{$maps}\n        return \$query;\n")
             ."    }\n";
+    }
+    if (in_array($id, WITHOUT_TOKEN, true)) {
+        $imports[] = SALOON.'Contracts\\Authenticator';
+        $imports[] = SALOON.'Http\\Auth\\NullAuthenticator';
+        $properties = "    /** Sent once, never retried: a retry after a lost answer would do the work a second time. */\n    #[Override]\n    public ?int \$tries = 1;\n\n";
+        $protected[] = "    /** The call needs no token, and an app's real key must not go out with it. */\n    #[Override]\n    protected function defaultAuth(): Authenticator\n    {\n        return new NullAuthenticator;\n    }\n";
     }
 
     foreach ($traits as $trait) {
@@ -537,6 +578,7 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
         .implode('', array_map(fn (string $import): string => "use {$import};\n", $imports))."\n"
         .$classDoc."final class {$name} extends Request".($interfaces === [] ? '' : ' implements '.implode(', ', $interfaces))."\n{\n"
         .implode('', array_map(fn (string $trait): string => "    use {$trait};\n", $traits))."\n"
+        .($properties ?? '')
         ."    #[Override]\n    protected Method \$method = Method::{$operation['http_method']};\n\n"
         .$constructor
         .implode("\n", [...$methods, ...$protected])."}\n";
@@ -568,16 +610,8 @@ function requestArguments(array $operation, bool $preview, array $schemas): arra
         $arguments[] = $argument('array', $name, $body['required'] ? null : '[]', in_array($id, SENSITIVE_BODIES, true), arrayShape($fields, $schemas), true);
     }
 
-    foreach ($preview ? [] : $operation['query'] as $parameter) {
-        if (! in_array($parameter['kind'], ['string', 'boolean', 'ref'], true)) {
-            throw new RuntimeException("generate: no rule for the {$parameter['kind']} query parameter {$parameter['name']} of {$id}");
-        }
-        $name = queryArgument($parameter['name']);
-        $arguments[] = match (true) {
-            $parameter['kind'] === 'boolean' || ($parameter['enum'] ?? []) === ['true'] => $argument('bool', $name, 'false'),
-            $parameter['required'] => $argument('string', $name),
-            default => $argument('?string', $name, 'null'),
-        };
+    foreach ($preview ? [] : queryParameters($operation) as $parameter) {
+        $arguments[] = $argument($parameter['type'], $parameter['name'], $parameter['default'], doc: $parameter['doc']);
     }
     if (! $preview && in_array($id, TAKES_INCLUDE, true)) {
         $arguments[] = $argument('array', 'include', '[]', doc: 'array<string>');
@@ -637,16 +671,17 @@ function resourceMethod(array $operation, array $schemas, array &$imports): stri
         $returns = 'void';
         $body = "\$this->sendForNoContent({$new});";
     } else {
-        $dto = dataClassOf($answer['model']);
+        $dto = answerClass($operation);
         $imports[] = SDK.'Data\\'.$dto;
-        $returns = $answer['form'] === 'one' ? $dto : 'array';
-        if ($answer['form'] !== 'one') {
+        $one = $answer['form'] === 'one' || isset(HAND_READ_ANSWERS[$id]);
+        $returns = $one ? $dto : 'array';
+        if (! $one) {
             $tags[] = "@return list<{$dto}>";
         }
-        $body = match ($answer['form']) {
+        $body = match ($one ? 'one' : $answer['form']) {
+            'one', 'list' => "return \$this->sendFor({$new});",
             'pages' => "return \$this->sendForAllPages(fn (): {$request} => {$new});",
             'cursor' => "return \$this->sendForAllCursorPages(fn (): {$request} => {$new});",
-            default => "return \$this->sendFor({$new});",
         };
     }
     $walks = match ($answer['form'] ?? null) {
@@ -675,7 +710,7 @@ function resourceTraits(array $api, array $schemas): array
     $imports = [];
     foreach ($api['operations'] as $operation) {
         $resource = $operation['resource'];
-        if (in_array($operation['operation_id'], HAND_WRITTEN, true) || in_array($resource.'.'.$operation['method'], HAND_WRITTEN_METHODS, true)) {
+        if (in_array($resource.'.'.$operation['method'], HAND_WRITTEN_METHODS, true)) {
             continue;
         }
         $imports[$resource] ??= [];
@@ -699,6 +734,21 @@ function resourceTraits(array $api, array $schemas): array
     }
 
     return $files;
+}
+
+/**
+ * The class that reads an operation's answer.
+ *
+ * @param  array<string, mixed>  $operation
+ */
+function answerClass(array $operation): string
+{
+    $hand = HAND_READ_ANSWERS[$operation['operation_id']] ?? null;
+    if ($hand !== null) {
+        return substr($hand, 0, (int) strpos($hand, '::'));
+    }
+
+    return dataClassOf($operation['answer']['model'] ?? throw new RuntimeException("generate: nothing reads the answer of {$operation['operation_id']}; name its reader in HAND_READ_ANSWERS"));
 }
 
 /** The Data class that reads a model. */
@@ -749,7 +799,8 @@ function dataField(array $field, string $class, string $path, bool $optional, ar
         [$type, $doc] = ['array', phpDocType([...$field, 'nullable' => false], $schemas)];
         $code = $nullable ? $read('nullableArray') : "array_values({$read('array')})";
     } elseif ($kind === 'object' || $kind === 'map') {
-        [$type, $doc] = ['array', phpDocType([...$field, 'nullable' => false], $schemas)];
+        // An object with no name in INLINE_DATA is one whose fields vary, so none is promised.
+        [$type, $doc] = ['array', $kind === 'object' ? 'array<string, mixed>' : phpDocType([...$field, 'nullable' => false], $schemas)];
         $code = $read($nullable ? 'nullableArray' : 'array');
     } else {
         [$type, $doc, $nullable] = ['mixed', null, false];
@@ -772,17 +823,34 @@ function dataField(array $field, string $class, string $path, bool $optional, ar
 /**
  * One Data class as PHP source. A model's class has the resource `id` first and reads
  * with `fromJsonApi()`; the class of an object inside a model reads with `fromArray()`.
+ * A model's relationships come after its attributes, and the answer's `meta` last.
  *
- * @param  list<array<string, mixed>>  $fields
- * @param  list<string>  $optional  Fields that not every model of the class sends.
- * @param  array<string, array<string, mixed>>  $schemas
- * @param  array<string, list<array{string, list<array<string, mixed>>}>>  $inline
+ * @param  list<array{name: string, type: string, doc: ?string, read: string, description: ?string, wire: string}>  $properties
+ * @param  list<array{name: string, many: bool, type: string, description?: string}>  $relationships
+ * @param  array<string, string>  $types  The Data class of each JSON:API type.
  */
-function dataClass(string $class, string $path, array $fields, bool $model, array $optional, array $schemas, array &$inline): string
+function dataClass(string $class, array $properties, bool $model, array $relationships = [], bool $meta = false, array $types = []): string
 {
-    $properties = $model ? [['name' => 'id', 'type' => 'string', 'doc' => null, 'read' => '$attrs->id()', 'description' => null, 'wire' => 'id']] : [];
-    foreach ($fields as $field) {
-        $properties[] = dataField($field, $class, $path, in_array($field['name'], $optional, true), $schemas, $inline);
+    if ($model) {
+        array_unshift($properties, ['name' => 'id', 'type' => 'string', 'doc' => null, 'read' => '$attrs->id()', 'description' => null, 'wire' => 'id']);
+    }
+    foreach ($relationships as $relationship) {
+        $related = $types[$relationship['type']] ?? throw new RuntimeException("generate: no Data class reads the `{$relationship['type']}` that {$class} is related to");
+        $related = $related === $class ? 'self' : $related;
+        $properties[] = [
+            'name' => camel($relationship['name']),
+            'type' => $relationship['many'] ? '?array' : '?'.$related,
+            'doc' => $relationship['many'] ? '?list<'.($related === 'self' ? $class : $related).'>' : null,
+            'read' => '$related?->'.($relationship['many'] ? 'many' : 'one')."('{$relationship['name']}', {$related}::fromJsonApi(...))",
+            'description' => trim(($relationship['description'] ?? '').' Null unless the request asked for it with `include`.'),
+            'wire' => $relationship['name'],
+        ];
+    }
+    if ($meta) {
+        $properties[] = ['name' => 'meta', 'type' => '?array', 'doc' => '?array<string, mixed>', 'read' => '$meta', 'description' => "The answer's top-level `meta`. Null when the answer has none.", 'wire' => 'meta'];
+    }
+    if (count(array_unique(array_column($properties, 'name'))) !== count($properties)) {
+        throw new RuntimeException("generate: two fields of {$class} have the same property name");
     }
 
     $docs = [];
@@ -808,33 +876,58 @@ function dataClass(string $class, string $path, array $fields, bool $model, arra
         default => "    /**\n     * ".implode("\n     * ", $docs)."\n     */\n",
     };
 
+    $takesIncluded = $relationships !== [] || $meta;
+    $signature = match (true) {
+        ! $model => "    /** @param  array<array-key, mixed>  \$data */\n    public static function fromArray(array \$data): self\n",
+        ! $takesIncluded => "    /** @param  array<string, mixed>  \$data */\n    public static function fromJsonApi(array \$data): self\n",
+        default => "    /**\n     * @param  array<string, mixed>  \$data\n     * @param  ?array<int, array<string, mixed>>  \$included  The answer's `included`, where it has one.\n"
+            .($meta ? "     * @param  ?array<string, mixed>  \$meta  The answer's top-level `meta`, where it has one.\n" : '')
+            ."     */\n    public static function fromJsonApi(array \$data, ?array \$included = null".($meta ? ', ?array $meta = null' : '')."): self\n",
+    };
+
     return HEADER.'namespace '.SDK."Data;\n\n"
         .($sensitive ? "use SensitiveParameter;\n\n" : '')
         ."final readonly class {$class}\n{\n    use SerializesToArray;\n\n"
         .$constructorDoc
         ."    public function __construct(\n        ".implode(",\n        ", $arguments).",\n    ) {}\n\n"
-        .'    /** @param  array<'.($model ? 'string' : 'array-key').", mixed>  \$data */\n"
-        .'    public static function '.($model ? 'fromJsonApi' : 'fromArray')."(array \$data): self\n    {\n"
-        .'        $attrs = '.($model ? 'WireAttributes::ofResource($data)' : 'new WireAttributes($data)').";\n\n"
-        ."        return new self(\n            ".implode(",\n            ", $reads).",\n        );\n    }\n}\n";
+        .$signature."    {\n"
+        .'        $attrs = '.($model ? 'WireAttributes::ofResource($data)' : 'new WireAttributes($data)').";\n"
+        .($relationships === [] ? '' : "        \$related = \$included === null ? null : new RelatedResources(\$data, \$included);\n")
+        ."\n        return new self(\n            ".implode(",\n            ", $reads).",\n        );\n    }\n}\n";
 }
 
 /**
- * Every generated Data class: one for each model an operation answers with, and one
- * for each object INLINE_DATA names.
+ * Every Data class of a model: one for each model an operation answers with or a
+ * relationship names, and one for each object INLINE_DATA names.
  *
- * @param  array{schemas: list<array<string, mixed>>, operations: list<array<string, mixed>>}  $api
+ * @param  array{resource_types: list<array{type: string, schema: string}>, schemas: list<array<string, mixed>>, operations: list<array<string, mixed>>}  $api
  * @param  array<string, array<string, mixed>>  $schemas
  * @return array<string, string>
  */
 function dataClasses(array $api, array $schemas): array
 {
     $attributes = fn (string $model): array => array_column($schemas[$model]['fields'], null, 'name')['attributes']['fields'];
+    $types = array_map(dataClassOf(...), array_column($api['resource_types'], 'schema', 'type'));
+    $schemaOfType = array_column($api['resource_types'], 'schema', 'type');
 
+    // The models of each class, and whether an answer with one of them has a `meta`.
     $models = [];
+    $meta = [];
     foreach ($api['operations'] as $operation) {
-        if (isset($operation['answer']['model'])) {
-            $models[dataClassOf($operation['answer']['model'])][$operation['answer']['model']] = true;
+        $answer = $operation['answer'] ?? [];
+        if (isset($answer['model'], $schemas[$answer['model']]['resource'])) {
+            $class = dataClassOf($answer['model']);
+            $models[$class][$answer['model']] = true;
+            $meta[$class] = ($meta[$class] ?? false) || $answer['form'] === 'one' && in_array('meta', array_column($answer['fields'], 'name'), true);
+        }
+    }
+    for ($queue = array_merge(...array_values(array_map(array_keys(...), $models))); $queue !== [];) {
+        foreach ($schemas[array_shift($queue)]['resource']['relationships'] as $relationship) {
+            $model = $schemaOfType[$relationship['type']] ?? null;
+            if ($model !== null && ! isset($models[dataClassOf($model)][$model])) {
+                $models[dataClassOf($model)][$model] = true;
+                $queue[] = $model;
+            }
         }
     }
 
@@ -842,24 +935,25 @@ function dataClasses(array $api, array $schemas): array
     $inline = [];
     foreach ($models as $class => $ofClass) {
         $ofClass = array_keys($ofClass);
-        if (in_array($class, HAND_WRITTEN_DATA, true)) {
-            foreach ($ofClass as $model) {
-                dataClass($class, $model, $attributes($model), true, [], $schemas, $inline);
-            }
-
-            continue;
-        }
         usort($ofClass, fn (string $a, string $b): int => count($attributes($b)) <=> count($attributes($a)));
-        $fields = $attributes($ofClass[0]);
-        $optional = [];
-        foreach (array_slice($ofClass, 1) as $smaller) {
-            $sent = array_column($attributes($smaller), 'name');
-            $optional = [...$optional, ...array_diff(array_column($fields, 'name'), $sent)];
-            if (array_diff($sent, array_column($fields, 'name')) !== []) {
-                throw new RuntimeException("generate: {$ofClass[0]} does not hold every field of {$smaller}, so {$class} cannot read both");
+        // A field that not every model of the class sends is read as one that can be left out.
+        $sentByAll = array_intersect(...array_map(fn (string $model): array => array_column($attributes($model), 'name'), [...$ofClass, $ofClass[0]]));
+        $properties = [];
+        $relationships = [];
+        foreach ($ofClass as $model) {
+            foreach ($attributes($model) as $field) {
+                $property = dataField($field, $class, $model, ! in_array($field['name'], $sentByAll, true), $schemas, $inline);
+                $known = $properties[$field['name']] ?? $property;
+                if ([$known['type'], $known['doc'], $known['read']] !== [$property['type'], $property['doc'], $property['read']]) {
+                    throw new RuntimeException("generate: `{$field['name']}` is not the same in every model {$class} reads");
+                }
+                $properties[$field['name']] = $known;
+            }
+            foreach ($schemas[$model]['resource']['relationships'] as $relationship) {
+                $relationships[$relationship['name']] = $relationship;
             }
         }
-        $files[$class] = dataClass($class, $ofClass[0], $fields, true, array_values($optional), $schemas, $inline);
+        $files[$class] = dataClass($class, array_values($properties), true, array_values($relationships), $meta[$class] ?? false, $types);
     }
 
     $used = [];
@@ -867,13 +961,16 @@ function dataClasses(array $api, array $schemas): array
         $class = array_key_first($inline);
         $places = $inline[$class];
         unset($inline[$class]);
-        if (in_array($class, HAND_WRITTEN_DATA, true)) {
-            throw new RuntimeException("generate: INLINE_DATA names {$class}, which is written by hand");
-        }
         foreach ($places as [$path, $fields]) {
             $used[] = $path;
-            $content = dataClass($class, $path, $fields, false, [], $schemas, $inline);
-            if (($files[$class] ??= $content) !== $content) {
+            $properties = [];
+            foreach ($fields as $field) {
+                $properties[] = dataField($field, $class, $path, false, $schemas, $inline);
+            }
+            $content = dataClass($class, $properties, false);
+            // The same object can be described in other words from one model to the next.
+            $shape = fn (string $source): string => (string) preg_replace('/(  \$\w+)  .*$/m', '$1', $source);
+            if ($shape($files[$class] ??= $content) !== $shape($content)) {
                 throw new RuntimeException("generate: {$path} is not the same object as the others named {$class}");
             }
         }
@@ -912,9 +1009,11 @@ $written = ['src/Requests/' => $files, 'src/Data/' => dataClasses($api, $schemas
 
 $check = in_array('--check', $argv, true);
 $stale = false;
+$targets = [];
 foreach ($written as $directory => $classes) {
     foreach ($classes as $class => $content) {
         $target = $root.'/'.$directory.str_replace('\\', '/', $class).'.php';
+        $targets[$target] = true;
         if (! $check) {
             if (! is_dir(dirname($target))) {
                 mkdir(dirname($target));
@@ -924,6 +1023,20 @@ foreach ($written as $directory => $classes) {
             fwrite(STDERR, "generate: {$class} is not what api.json produces; run php scripts/generate.php\n");
             $stale = true;
         }
+    }
+}
+
+// A file with the generated header that api.json does not produce is deleted, or named by --check.
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/src', FilesystemIterator::SKIP_DOTS)) as $file) {
+    $path = (string) $file;
+    if (isset($targets[$path]) || ! str_ends_with($path, '.php') || ! str_starts_with((string) file_get_contents($path), HEADER)) {
+        continue;
+    }
+    if ($check) {
+        fwrite(STDERR, 'generate: '.substr($path, strlen($root) + 1)." is a generated file api.json no longer produces; run php scripts/generate.php\n");
+        $stale = true;
+    } else {
+        unlink($path);
     }
 }
 

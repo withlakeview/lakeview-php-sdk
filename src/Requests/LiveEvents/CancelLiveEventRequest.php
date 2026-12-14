@@ -35,6 +35,6 @@ final class CancelLiveEventRequest extends Request implements ProducesDto
 
     public function createDtoFromResponse(Response $response): LiveEventData
     {
-        return $this->oneFrom($response, fn (array $data): LiveEventData => LiveEventData::fromJsonApi($data));
+        return $this->oneFrom($response, LiveEventData::fromJsonApi(...));
     }
 }

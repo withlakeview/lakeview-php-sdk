@@ -37,6 +37,6 @@ final class CreateFolderRequest extends Request implements HasBody, ProducesDto
 
     public function createDtoFromResponse(Response $response): FolderData
     {
-        return $this->oneFrom($response, fn (array $data): FolderData => FolderData::fromJsonApi($data));
+        return $this->oneFrom($response, FolderData::fromJsonApi(...));
     }
 }

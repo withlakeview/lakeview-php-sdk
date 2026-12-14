@@ -16,6 +16,7 @@ use Lakeview\Sdk\Requests\WebhookEndpoints\ListWebhookDeadLettersRequest;
 use Lakeview\Sdk\Requests\WebhookEndpoints\ListWebhookDeliveryAttemptsRequest;
 use Lakeview\Sdk\Requests\WebhookEndpoints\ListWebhookEndpointsRequest;
 use Lakeview\Sdk\Requests\WebhookEndpoints\ReplayWebhookDeadLetterRequest;
+use Lakeview\Sdk\Requests\WebhookEndpoints\RotateWebhookEndpointSecretRequest;
 use Lakeview\Sdk\Requests\WebhookEndpoints\UpdateWebhookEndpointRequest;
 
 /**
@@ -115,6 +116,18 @@ trait WebhookEndpointsMethods
     public function replayDeadLetter(string $deadLetterId): WebhookDeadLetterData
     {
         return $this->sendFor(new ReplayWebhookDeadLetterRequest($deadLetterId));
+    }
+
+    /**
+     * Rotate the signing secret.
+     *
+     * Replaces the endpoint's signing secret with a new one and returns it this once.
+     * Signatures made with the old secret stop verifying straight away. Other endpoints keep
+     * their secrets.
+     */
+    public function rotateSecret(string $webhookEndpointId): WebhookEndpointData
+    {
+        return $this->sendFor(new RotateWebhookEndpointSecretRequest($webhookEndpointId));
     }
 
     /**

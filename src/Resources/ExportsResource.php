@@ -12,6 +12,7 @@ use Lakeview\Sdk\Data\ExportManifestData;
 use Lakeview\Sdk\Data\OperationData;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Exceptions\MissingFieldException;
+use Lakeview\Sdk\Exceptions\MissingWireFieldException;
 use Lakeview\Sdk\Exceptions\OperationFailedException;
 use Lakeview\Sdk\Exceptions\OperationTimedOutException;
 use Lakeview\Sdk\Export\ExportDownloader;
@@ -102,7 +103,7 @@ class ExportsResource extends BaseResource
     ): ExportDownloadOutcome {
         $this->requireAPoll($maxPolls);
 
-        $exportId = $this->sendFor(new CreateExportRequest($tiers))->id;
+        $exportId = $this->sendFor(new CreateExportRequest($tiers === [] ? [] : ['tiers' => $tiers]))->id;
 
         $manifest = $this->waitForExport($exportId, $maxPolls);
 
@@ -124,11 +125,19 @@ class ExportsResource extends BaseResource
 
         // Only `/exports/{id}` returns the manifest, so each poll keeps the answer it saw.
         $this->pollUntilSucceeded($exportId, $maxPolls, function () use ($exportId, &$latest): OperationData {
-            $latest = $this->sendFor(new GetExportRequest($exportId));
-
-            return $latest->export;
+            return $latest = $this->sendFor(new GetExportRequest($exportId));
         });
+        $manifest = $latest?->meta['manifest'] ?? null;
 
-        return $latest->manifest ?? throw new ExportManifestMissingException($exportId);
+        if (! is_array($manifest)) {
+            throw new ExportManifestMissingException($exportId);
+        }
+
+        // A manifest that leaves out a field cannot be downloaded from, so it counts as missing.
+        try {
+            return ExportManifestData::fromArray($manifest);
+        } catch (MissingWireFieldException) {
+            throw new ExportManifestMissingException($exportId);
+        }
     }
 }

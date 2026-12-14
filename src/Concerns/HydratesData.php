@@ -15,22 +15,37 @@ trait HydratesData
 {
     /**
      * Hydrates the one resource under `data`. The item gets the document's `data`,
-     * `included` and `meta`, in that order. A DTO that takes only `data` can be
-     * passed as `X::fromJsonApi(...)`, because PHP drops the extra arguments. Pass
-     * a closure when the DTO takes a later part under another name, or must not
-     * see one.
+     * `included` and `meta`, in that order, the last two as null when the document
+     * has none. A Data class that takes fewer is passed the same way, because PHP
+     * drops the extra arguments.
      *
      * @template T of object
      *
-     * @param  Closure(array<string, mixed>, array<int, array<string, mixed>>, array<string, mixed>): T  $item
+     * @param  Closure(array<string, mixed>, ?array<int, array<string, mixed>>, ?array<string, mixed>): T  $item
      * @return T
      */
     private function oneFrom(Response $response, Closure $item): object
     {
+        $included = $response->json('included');
+        $meta = $response->json('meta');
+
         return MissingFieldException::whileReading($response, fn (): object => $item(
             (array) $response->json('data'),
-            (array) $response->json('included', []),
-            (array) $response->json('meta', []),
+            is_array($included) ? $included : null,
+            is_array($meta) ? $meta : null,
         ));
+    }
+
+    /**
+     * Hydrates an answer that has no `data` around it: the item gets the whole body.
+     *
+     * @template T of object
+     *
+     * @param  Closure(array<array-key, mixed>): T  $item
+     * @return T
+     */
+    private function wholeFrom(Response $response, Closure $item): object
+    {
+        return MissingFieldException::whileReading($response, fn (): object => $item((array) $response->json()));
     }
 }

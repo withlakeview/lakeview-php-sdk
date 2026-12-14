@@ -35,7 +35,7 @@ class FoldersResource extends BaseResource
      */
     public function list(): array
     {
-        return $this->sendForAllPages(fn (): ListFoldersRequest => new ListFoldersRequest(false));
+        return $this->sendForAllPages(fn (): ListFoldersRequest => new ListFoldersRequest);
     }
 
     /**
@@ -69,7 +69,7 @@ class FoldersResource extends BaseResource
      */
     public function inside(int|string $parentId): array
     {
-        return $this->sendForAllPages(fn (): ListFoldersRequest => new ListFoldersRequest($parentId));
+        return $this->sendForAllPages(fn (): ListFoldersRequest => new ListFoldersRequest((string) $parentId));
     }
 
     /**

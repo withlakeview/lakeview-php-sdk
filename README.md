@@ -106,7 +106,7 @@ Only the answer to `reserve()` carries the address and key for your encoder, so 
 
 ```php
 $stream = Lakeview::liveStreams()->reserve(['title' => 'Town hall']);
-echo $stream->ingestServerUrl.' '.$stream->ingestStreamKey.PHP_EOL;
+echo $stream->ingest?->serverUrl.' '.$stream->ingest?->streamKey.PHP_EOL;
 
 // Once the encoder is sending:
 Lakeview::liveStreams()->goLive($stream->id);
@@ -127,7 +127,7 @@ $event = Lakeview::liveEvents()->create([
 ]);
 echo $event->pageUrl.PHP_EOL;
 // An encoder event comes with its server address and stream key, in this answer only.
-echo $event->ingestServerUrl.' '.$event->ingestStreamKey.PHP_EOL;
+echo $event->meta['ingest']['server_url'].' '.$event->meta['ingest']['stream_key'].PHP_EOL;
 
 // Each person gets their own join link, shown only in the answer that adds them.
 // Lakeview emails it to them unless you pass notify: false.

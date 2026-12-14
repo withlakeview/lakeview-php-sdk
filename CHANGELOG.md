@@ -9,9 +9,25 @@
 * `toArray()` on a generated Data class gives its keys in the spec's order too.
 * `TranscriptSegmentData` reads an answer without `speaker` or `speaker_name` as null and does not throw.
 * `Lakeview::capabilities()->list()` returns a `CapabilitiesData` with the list in `data` and the answer's `meta` (`plan`, `testAccount`) beside it, as the Go and TypeScript SDKs do. Read `->data` where you read the list.
-* `RestreamDestinationData::fromEmbedded()` is gone; `LiveStreamData` reads a stream's destinations itself.
+* `RestreamDestinationData::fromEmbedded()` is gone.
 * Every id is a string, as the API spec now says. `CreatedByData::$id`, `TranscriptSegmentData::$id` and every `$teamId` are `string`, not `int`, and so are `FolderData::$parentId`, `VideoData::$folderId` and the `$fieldSchemaId` of `VideoData` and `LiveStreamData` (`?string`). A payload goes out as you give it: a folder or field schema id in an array must be a string, where a whole-number string used to be sent as an integer. `folders()->move()`, `videos()->moveToFolder()` and the upload methods still take an integer and send it as a string. And `correctTranscript()` takes each segment's `id` as a string.
-* `OperationData` has two more constructor arguments, `rollupVideos` and `rollupObjects`: how many Videos and stored files an export holds. Both are null on every other Operation.
+* Every Data class that reads one model of the API spec is now generated and has the spec's shape. A related resource is null unless the request asked for it with `include`, and what an answer carries beside its model is in `$meta`, an array with the API's keys.
+* `OperationData`: `status` is a string; `OperationStatus::of($operation)` gives the enum. `isTerminal()` and `isSuccessful()` are gone. `progressPercentage` and `progressStages` are `progress?->percentage` and `progress?->stages`; `errorClass` and `errorReason` are `error?->class` and `error?->reason`. An export's counts are `rollup?->videos` and `rollup?->objects`. The answer's `meta` is in `$meta`.
+* `FolderData`: `videosCount` and `subfoldersCount` are gone. `folders()->get()` has them in `meta['videos_count']` and `meta['subfolders_count']`; a Folder in a list no longer has them, because the spec does not describe a `meta` on the resource itself. `parent`, `subfolders` and `videos` are null unless included.
+* `VideoData`: `availableActions`, `renditionIds`, `assetIds` and `latestProcessingJobId` are gone. `renditions`, `assets`, `audioTracks`, `latestProcessingJob` (a new `ProcessingJobData`) and `folder` are null unless included.
+* `ImportData`: `rollupTotal`, `rollupLanded`, `rollupFailed` and `rollupSkipped` are `rollup->total`, `rollup->landed`, `rollup->failed` and `rollup->skipped`. `pollAfterSeconds` is `meta['poll_after_seconds']`.
+* `LiveStreamData`: `ingestServerUrl` and `ingestStreamKey` are `ingest?->serverUrl` and `ingest?->streamKey`. `restreamDestinations` is a list of arrays with the API's keys.
+* `LiveEventData`: `ingestServerUrl` and `ingestStreamKey` are `meta['ingest']['server_url']` and `meta['ingest']['stream_key']`.
+* `CapabilityData`: `costModelMeters`, `operationMethod` and `operationPath` are `costModel->meters` (a list of `CapabilityMeterData`), `operation->method` and `operation->path`.
+* `UsageStatsData`: `liveStreaming` is `entitlements->liveStreaming`.
+* `ScreeningData`: `items` is a list of `ScreeningItemData`.
+* `ScreeningPlaybackData::passRequest()` is gone. Call `Lakeview::screenings()->passRequest($playback, $viewerRef)`.
+* `WebhookSecretData` is gone. `webhookEndpoints()->rotateSecret()` returns the `WebhookEndpointData` with the new `signingSecret`.
+* `Lakeview\Sdk\Export\ExportPoll` is gone. `GetExportRequest` answers with an `OperationData` whose `meta['manifest']` holds the manifest.
+* `UploadPlan::fromResponse()` is now `UploadPlan::fromJsonApi($data, $included, $meta)`.
+* `search()->query()` takes its filters as named arguments (`videoId`, `videoIds`, `folderId`, `language`, `dateFrom`, `dateTo`, `perVideoCap`, `relaxDedup`, `relaxCap`), not an array, and its first argument is named `$q`, not `$query`.
+* `VideoData` and `LiveStreamData` no longer read `availableActions`: the spec does not describe a `meta` on the resource itself. Ask `capabilities()->list()` what the token may do.
+* Request classes that were written by hand are now generated and take what the spec names: `CreateExportRequest`, `CreateImportRequest`, `AddTeamEmbedOriginRequest` and `ReplaceVideoSourceRequest` take the body as an array, and `ListVideosRequest`, `ListFoldersRequest`, `SearchRequest` and `ExportVideoRequest` take one argument per query parameter. The resource methods are unchanged except `search()->query()`.
 
 ## [0.15.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.0...v0.15.1) (2026-12-13)
 

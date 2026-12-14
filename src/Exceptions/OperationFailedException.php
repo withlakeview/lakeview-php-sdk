@@ -33,9 +33,9 @@ final class OperationFailedException extends RuntimeException
         return new self(
             operationId: $operation->id,
             operationType: $operation->type,
-            status: $operation->status,
-            errorClass: $operation->errorClass,
-            errorReason: $operation->errorReason,
+            status: OperationStatus::of($operation),
+            errorClass: $operation->error?->class,
+            errorReason: $operation->error?->reason,
         );
     }
 }

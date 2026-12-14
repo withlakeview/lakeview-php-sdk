@@ -35,6 +35,6 @@ final class RetryImportRequest extends Request implements ProducesDto
 
     public function createDtoFromResponse(Response $response): ImportData
     {
-        return $this->oneFrom($response, fn (array $data, array $included, array $meta): ImportData => ImportData::fromJsonApi($data, documentMeta: $meta));
+        return $this->oneFrom($response, ImportData::fromJsonApi(...));
     }
 }

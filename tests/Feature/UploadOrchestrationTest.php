@@ -421,7 +421,7 @@ it('fails fast on a non-retryable 4xx without exhausting the retry attempts', fu
 it('doubles the backoff between part retries', function (): void {
     fakeStorage(['https://storage.test/uploads/u-1/parts/1' => 2]);
 
-    $plan = UploadPlan::fromResponse(uploadSessionResource(), [
+    $plan = UploadPlan::fromJsonApi(uploadSessionResource(), null, [
         'presigned_urls' => [['part_number' => 1, 'url' => 'https://storage.test/uploads/u-1/parts/1']],
         'completed_parts' => [],
     ]);
@@ -434,7 +434,7 @@ it('doubles the backoff between part retries', function (): void {
 it('refuses a file that is not the size its session was started for, before any part goes up', function (): void {
     fakeStorage();
 
-    $plan = UploadPlan::fromResponse(uploadSessionResource(), [
+    $plan = UploadPlan::fromJsonApi(uploadSessionResource(), null, [
         'presigned_urls' => [['part_number' => 1, 'url' => 'https://storage.test/uploads/u-1/parts/1']],
         'completed_parts' => [],
     ]);
@@ -448,7 +448,7 @@ it('refuses a file that is not the size its session was started for, before any 
 it('refuses a file that went missing after the session started', function (): void {
     fakeStorage();
 
-    $plan = UploadPlan::fromResponse(uploadSessionResource(), ['presigned_urls' => [], 'completed_parts' => []]);
+    $plan = UploadPlan::fromJsonApi(uploadSessionResource(), null, ['presigned_urls' => [], 'completed_parts' => []]);
 
     expect(fn (): ?array => @(new MultipartUploader)->uploadParts('/nonexistent/clip.mp4', $plan))
         ->toThrow(InvalidArgumentException::class, 'missing, unreadable, or empty');

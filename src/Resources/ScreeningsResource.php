@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Resources;
 
 use Lakeview\Sdk\Concerns\SendsTypedRequests;
+use Lakeview\Sdk\Data\ScreeningPlaybackData;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Exceptions\MissingFieldException;
 use Lakeview\Sdk\Requests\Videos\DeleteWatchLinkRequest;
@@ -25,6 +26,20 @@ class ScreeningsResource extends BaseResource
 {
     use ScreeningsMethods;
     use SendsTypedRequests;
+
+    /**
+     * The body to POST to a playback's `passUrl`. `$viewerRef` is your own id for the viewer: 1
+     * to 200 printable ASCII characters other than `"` and `\`. Each one that plays gets its
+     * own Viewer Row on the Video it watched.
+     *
+     * @return array{screening: string, viewer_ref?: string}
+     */
+    public function passRequest(ScreeningPlaybackData $playback, ?string $viewerRef = null): array
+    {
+        return $viewerRef === null
+            ? ['screening' => $playback->screeningId]
+            : ['screening' => $playback->screeningId, 'viewer_ref' => $viewerRef];
+    }
 
     /** The link stops playing within about a minute. Revoking twice is harmless. */
     public function revokeHlsLink(string $hlsLinkId): void

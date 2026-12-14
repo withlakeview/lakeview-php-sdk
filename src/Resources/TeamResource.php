@@ -37,6 +37,6 @@ class TeamResource extends BaseResource
      */
     public function addEmbedOrigin(string $origin): TeamEmbedOriginsData
     {
-        return $this->sendFor(new AddTeamEmbedOriginRequest($origin));
+        return $this->sendFor(new AddTeamEmbedOriginRequest(['origin' => $origin]));
     }
 }

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use Lakeview\Sdk\Concerns\PacesOperationPolls;
 use Lakeview\Sdk\Concerns\SendsTypedRequests;
 use Lakeview\Sdk\Data\OperationData;
+use Lakeview\Sdk\Enums\OperationStatus;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Exceptions\MissingFieldException;
 use Lakeview\Sdk\Exceptions\OperationFailedException;
@@ -62,7 +63,7 @@ final class Operation
     {
         $this->requireAPoll($maxPolls);
 
-        if ($this->latest?->isTerminal()) {
+        if ($this->latest instanceof OperationData && OperationStatus::of($this->latest)->isTerminal()) {
             return $this->succeededOrThrow($this->latest);
         }
 
