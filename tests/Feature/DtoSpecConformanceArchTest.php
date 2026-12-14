@@ -5,6 +5,10 @@ declare(strict_types=1);
 use Lakeview\Sdk\Data\ApiTokenData;
 use Lakeview\Sdk\Data\AssetData;
 use Lakeview\Sdk\Data\AudioTrackData;
+use Lakeview\Sdk\Data\CapabilitiesData;
+use Lakeview\Sdk\Data\CapabilitiesMetaData;
+use Lakeview\Sdk\Data\CapabilitiesPlanData;
+use Lakeview\Sdk\Data\CapabilitiesTestAccountData;
 use Lakeview\Sdk\Data\CapabilityData;
 use Lakeview\Sdk\Data\CaptionData;
 use Lakeview\Sdk\Data\CaptionTranslationData;
@@ -564,6 +568,10 @@ const DTO_GATE_EXCLUSIONS = [
     UploadProgress::class => 'SDK-side upload progress value; not a projection of any response schema.',
     UploadResult::class => 'SDK-side upload result value; not a projection of any response schema.',
     VideoPageData::class => 'SDK-side page of VideoData with the list meta; its items are checked as VideoData.',
+    CapabilitiesData::class => 'Part of the capabilities answer; CapabilitiesFakeTest holds its body to the spec and reads every field.',
+    CapabilitiesMetaData::class => 'Part of the capabilities answer; CapabilitiesFakeTest holds its body to the spec and reads every field.',
+    CapabilitiesPlanData::class => 'Part of the capabilities answer; CapabilitiesFakeTest holds its body to the spec and reads every field.',
+    CapabilitiesTestAccountData::class => 'Part of the capabilities answer; CapabilitiesFakeTest holds its body to the spec and reads every field.',
     WireAttributes::class => 'The internal reader the DTOs read the wire through; not a DTO.',
 
     // The spec describes these too loosely to check, or only inside another resource.

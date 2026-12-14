@@ -23,7 +23,8 @@ it('Lakeview::capabilities()->list() reads each capability into a typed result',
     expect($body)->toMatchResponseSchema('get', '/v1/capabilities', 200);
     Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make($body, 200)]);
 
-    $capabilities = Lakeview::capabilities()->list();
+    $answer = Lakeview::capabilities()->list();
+    $capabilities = $answer->data;
 
     expect(array_map(fn (CapabilityData $capability): string => $capability->id, $capabilities))->toBe(['show_video', 'reprocess_video'])
         ->and($capabilities[1]->toArray())->toBe([
@@ -33,7 +34,8 @@ it('Lakeview::capabilities()->list() reads each capability into a typed result',
             'costModelMeters' => ['processing_seconds' => 'seconds'],
             'operationMethod' => 'post',
             'operationPath' => '/v1/videos/{video}/reprocess',
-        ]);
+        ])
+        ->and($answer->meta->toArray())->toBe(['plan' => ['webinars' => true, 'studio' => true], 'testAccount' => null]);
 
     Saloon::assertSent(GetCapabilitiesRequest::class);
 });
@@ -84,5 +86,17 @@ it('Lakeview::capabilities()->list() reads an action that needs the screenings f
     expect($body)->toMatchResponseSchema('get', '/v1/capabilities', 200);
     Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make($body, 200)]);
 
-    expect(Lakeview::capabilities()->list()[0]->feature)->toBe('screenings');
+    expect(Lakeview::capabilities()->list()->data[0]->feature)->toBe('screenings');
+});
+
+it('Lakeview::capabilities()->list() reads when a test account is deleted and the link that keeps it', function (): void {
+    $body = capabilitiesEnvelope();
+    $body['meta']['test_account'] = ['expires_at' => '2026-12-20T00:00:00Z', 'claim_url' => null];
+    expect($body)->toMatchResponseSchema('get', '/v1/capabilities', 200);
+    Saloon::fake([GetCapabilitiesRequest::class => MockResponse::make($body, 200)]);
+
+    $testAccount = Lakeview::capabilities()->list()->meta->testAccount;
+
+    expect($testAccount?->expiresAt)->toBe('2026-12-20T00:00:00Z')
+        ->and($testAccount?->claimUrl)->toBeNull();
 });
