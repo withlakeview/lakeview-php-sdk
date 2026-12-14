@@ -84,7 +84,7 @@ it('Lakeview::videos()->tags() lists the tags in the order the server sends', fu
 
     expect($tags)->toHaveCount(2)
         ->and($tags[0])->toBeInstanceOf(TagData::class)
-        ->and($tags[0]->toArray())->toBe(['id' => 'onboarding', 'name' => 'onboarding', 'teamId' => 42, 'createdBy' => ['type' => 'api_key', 'id' => 7]])
+        ->and($tags[0]->toArray())->toBe(['id' => 'onboarding', 'teamId' => 42, 'createdBy' => ['type' => 'api_key', 'id' => 7], 'name' => 'onboarding'])
         ->and($tags[1]->name)->toBe('product-demo')
         ->and($tags[1]->createdBy)->toBeNull();
 

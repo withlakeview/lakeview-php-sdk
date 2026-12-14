@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### ⚠ BREAKING CHANGES
+
+* Most classes under `Lakeview\Sdk\Data` are now generated from the API spec, and their constructor arguments follow the spec's order with no defaults. Build one with named arguments and name every argument, or read it with `fromJsonApi()`; positional construction may put a value in the wrong place.
+* `UsageMeterData::$unit` and `WebhookDeliveryAttemptData::$event` are `string`, not `?string`: the API always sends them, and reading an answer without one throws `MissingWireFieldException`.
+* `toArray()` on a generated Data class gives its keys in the spec's order too.
+* `TranscriptSegmentData` reads an answer without `speaker` or `speaker_name` as null and does not throw.
+* `RestreamDestinationData::fromEmbedded()` is gone; `LiveStreamData` reads a stream's destinations itself.
+
 ## [0.15.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.0...v0.15.1) (2026-12-13)
 
 
