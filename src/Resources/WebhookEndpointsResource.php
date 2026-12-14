@@ -41,7 +41,7 @@ class WebhookEndpointsResource extends BaseResource
     /**
      * The returned endpoint carries its `signingSecret`. Store it now: no later read returns it.
      *
-     * @param  array{url: string, subscriptions: array<string>, status?: string}  $payload
+     * @param  array{url: string, subscriptions: list<string>, status?: string}  $payload
      *
      * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
      * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
@@ -63,7 +63,7 @@ class WebhookEndpointsResource extends BaseResource
     /**
      * Replaces the endpoint's settings: send the full state you want, not only the fields that change.
      *
-     * @param  array{url: string, subscriptions: array<string>, status?: string}  $payload
+     * @param  array{url: string, subscriptions: list<string>, status?: string}  $payload
      *
      * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
      * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
