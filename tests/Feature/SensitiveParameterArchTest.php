@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Lakeview\Sdk\Data\CapabilitiesTestAccountData;
 use Lakeview\Sdk\Data\FolderShareLinkData;
 use Lakeview\Sdk\Data\LiveEventData;
 use Lakeview\Sdk\Data\LiveEventRegistrationData;
@@ -38,6 +39,7 @@ it('hides credentials from stack-trace arguments, which error reporters capture'
     'live event ingest key' => [LiveEventData::class, '__construct', 'ingestStreamKey'],
     'registration join URL' => [LiveEventRegistrationData::class, '__construct', 'joinUrl'],
     'Studio guest link URL' => [StudioGuestLinkData::class, '__construct', 'url'],
+    'test account claim URL in capabilities' => [CapabilitiesTestAccountData::class, '__construct', 'claimUrl'],
     'created watch link URL' => [WatchLinkData::class, '__construct', 'url'],
     'public link URL' => [PublicLinkData::class, '__construct', 'url'],
     'created folder share link URL' => [FolderShareLinkData::class, '__construct', 'url'],

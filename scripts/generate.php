@@ -164,6 +164,7 @@ const HAND_WRITTEN = [
     'v1.assets.update',
     'v1.videos.export',
     'v1.search',
+    'v1.capabilities.index',
 ];
 
 // A path parameter whose constructor argument is not its own name with `Id` added.
