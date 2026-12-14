@@ -55,7 +55,13 @@ trait ListsVideos
         bool $notMatchingFields = false,
     ): array {
         return $this->sendForAllPages(
-            fn (): ListVideosRequest => new ListVideosRequest($folderId, $tags, $customFields, $customFieldsMissing, $notMatchingFields));
+            fn (): ListVideosRequest => new ListVideosRequest(
+                folderId: is_int($folderId) ? (string) $folderId : $folderId,
+                tags: $tags,
+                customFieldsMissing: $customFieldsMissing,
+                notMatchingFields: $notMatchingFields,
+                customFields: $customFields,
+            ));
     }
 
     /**
@@ -80,7 +86,14 @@ trait ListsVideos
         string|array|null $origin = null,
         bool $includeSubfolders = false,
     ): VideoPageData {
-        $request = new ListVideosRequest($folderId, search: $search, readyOnly: $readyOnly, origin: $origin, includeSubfolders: $includeSubfolders);
+        $request = new ListVideosRequest(
+            folderId: is_int($folderId) ? (string) $folderId : $folderId,
+            // The server reads the subfolder filter only with a folder id.
+            includeSubfolders: $includeSubfolders && $folderId !== false && $folderId !== null,
+            search: $search,
+            status: $readyOnly ? 'ready' : null,
+            origin: array_values((array) $origin),
+        );
         $request->query()->add('page', $page);
 
         $response = $this->connector->send($request)->throw();

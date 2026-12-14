@@ -33,11 +33,9 @@ dataset('hand-written methods', [
     'liveStreams.updateScheduledStart with a length' => [fn (): mixed => Lakeview::liveStreams()->updateScheduledStart('ls-1', null, 45), 'PUT /live-streams/ls-1/scheduled-start', ['scheduled_start_at' => null, 'planned_minutes' => 45]],
     'liveStreams.linkRecording' => [fn (): mixed => Lakeview::liveStreams()->linkRecording('ls-1', 'vid-1'), 'PUT /live-streams/ls-1/recording', ['video_id' => 'vid-1']],
     'screenings.revokeHlsLink' => [fn (): mixed => Lakeview::screenings()->revokeHlsLink('link-1'), 'DELETE /watch-links/link-1'],
-    'search.query' => [fn (): mixed => Lakeview::search()->query('webinar', ['folder_id' => '7']), 'GET /search', null, ['q' => 'webinar', 'folder_id' => '7']],
     'team.updateOverageBudgetCents' => [fn (): mixed => Lakeview::team()->updateOverageBudgetCents(5000), 'PUT /team/overage-budget', ['budget_cents' => 5000]],
     'team.updateOverageBudgetCents to no budget' => [fn (): mixed => Lakeview::team()->updateOverageBudgetCents(null), 'PUT /team/overage-budget', ['budget_cents' => null]],
     'team.addEmbedOrigin' => [fn (): mixed => Lakeview::team()->addEmbedOrigin('https://example.com'), 'POST /team/embed-origins', ['origin' => 'https://example.com']],
-    'testAccounts.create' => [fn (): mixed => Lakeview::testAccounts()->create(), 'POST /test-accounts'],
     'videos.renameTag' => [fn (): mixed => Lakeview::videos()->renameTag('tag-1', 'Webinars'), 'PATCH /tags/tag-1', ['name' => 'Webinars']],
     'videos.moveToFolder' => [fn (): mixed => Lakeview::videos()->moveToFolder('vid-1', 7), 'PUT /videos/vid-1/folder', ['folder_id' => '7']],
     'videos.moveToFolder out of every folder' => [fn (): mixed => Lakeview::videos()->moveToFolder('vid-1', null), 'PUT /videos/vid-1/folder', ['folder_id' => null]],
@@ -55,9 +53,8 @@ dataset('hand-written methods', [
     'videos.correctTranscript' => [fn (): mixed => Lakeview::videos()->correctTranscript('vid-1', 3, [['id' => '12', 'text' => 'Hi']]), 'PUT /videos/vid-1/transcript', ['version' => 3, 'segments' => [['id' => '12', 'text' => 'Hi']]]],
     'videos.list' => [fn (): mixed => Lakeview::videos()->list(), 'GET /videos'],
     'videos.list in no folder' => [fn (): mixed => Lakeview::videos()->list(folderId: null), 'GET /videos', null, ['filter[folder_id]' => 'null']],
-    'videos.list filtered' => [fn (): mixed => Lakeview::videos()->list(7, ['a', 'b'], ['region' => ['eu', 'us'], 'public' => true], ['owner'], true), 'GET /videos', null, ['filter[folder_id]' => '7', 'filter[tags]' => 'a,b', 'filter[custom_fields.region]' => ['eu', 'us'], 'filter[custom_fields.public]' => 'true', 'filter[custom_fields_missing]' => 'owner', 'filter[not_matching_fields]' => 'true']],
+    'videos.list filtered' => [fn (): mixed => Lakeview::videos()->list(7, ['a', 'b'], ['region' => ['eu', 'us'], 'public' => true], ['owner'], true), 'GET /videos', null, ['filter[folder_id]' => '7', 'filter[tags]' => 'a,b', 'filter[custom_fields_missing]' => 'owner', 'filter[not_matching_fields]' => 'true', 'filter[custom_fields.region]' => ['eu', 'us'], 'filter[custom_fields.public]' => 'true']],
     'videos.page' => [fn (): mixed => Lakeview::videos()->page(2, 7, 'webinar', true, ['live', 'upload'], true), 'GET /videos', null, ['filter[folder_id]' => '7', 'filter[include_subfolders]' => 'true', 'filter[search]' => 'webinar', 'filter[status]' => 'ready', 'filter[origin]' => 'live,upload', 'page' => 2]],
-    'webhookEndpoints.rotateSecret' => [fn (): mixed => Lakeview::webhookEndpoints()->rotateSecret('we-1'), 'POST /webhook-endpoints/we-1/secret'],
 ]);
 
 it('sends what the method says', function (Closure $call, string $operation, ?array $body = null, array $query = []): void {
@@ -159,18 +156,16 @@ it('reads what an answer carries beside the attributes of its model', function (
 
     $answer('v1.live-events.store', ['meta.ingest' => ['server_url' => 'rtmps://ingest.example.test/live', 'stream_key' => 'sk-1']]);
     $liveEvent = Lakeview::liveEvents()->create(['title' => 'Launch']);
-    expect([$liveEvent->ingestServerUrl, $liveEvent->ingestStreamKey])->toBe(['rtmps://ingest.example.test/live', 'sk-1']);
+    expect($liveEvent->meta['ingest'] ?? null)->toBe(['server_url' => 'rtmps://ingest.example.test/live', 'stream_key' => 'sk-1']);
 
     $rendition = OpenApiSpec::answer('v1.videos.renditions.index')[1]['data'][0];
     $answer('v1.videos.show', [
         'data.relationships.renditions.data' => [['type' => 'renditions', 'id' => $rendition['id']], ['type' => 'renditions', 'id' => 'not-included']],
-        'data.meta.available_actions' => ['archive'],
-        'included' => [$rendition, ['type' => 'folders', 'id' => $rendition['id']]],
+        'included' => [$rendition, ['type' => 'webhook-endpoints', 'id' => $rendition['id']]],
     ]);
     $video = Lakeview::videos()->get('vid-1');
     expect($video->renditions)->toHaveCount(1)
-        ->and($video->renditions[0]->id)->toBe($rendition['id'])
-        ->and($video->availableActions)->toBe(['archive']);
+        ->and($video->renditions[0]->id)->toBe($rendition['id']);
 
     $subfolder = OpenApiSpec::answer('v1.folders.show')[1]['data'];
     $subfolder['id'] = 'fol-2';
@@ -185,6 +180,6 @@ it('reads what an answer carries beside the attributes of its model', function (
 
     $answer('v1.screenings.playback.show', ['data.attributes.screening_id' => 'scr-1']);
     $playback = Lakeview::screenings()->playback('scr-1');
-    expect($playback->passRequest('user-42'))->toBe(['screening' => 'scr-1', 'viewer_ref' => 'user-42'])
-        ->and($playback->passRequest())->toBe(['screening' => 'scr-1']);
+    expect(Lakeview::screenings()->passRequest($playback, 'user-42'))->toBe(['screening' => 'scr-1', 'viewer_ref' => 'user-42'])
+        ->and(Lakeview::screenings()->passRequest($playback))->toBe(['screening' => 'scr-1']);
 });

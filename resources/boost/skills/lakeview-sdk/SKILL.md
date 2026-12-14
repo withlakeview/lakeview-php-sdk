@@ -62,14 +62,14 @@ Lakeview::connector()        // LakeviewConnector (raw Saloon connector)
 
 ## Typed DTOs
 
-Every response shape is a typed DTO. Most nested objects and list items are DTOs of their own (`LiveBridgeData`, `UsageMeterData`, `CaptionData`, ...); `SearchResultData::$items`, `OperationData::$result` and `$progressStages`, and `WebhookDeadLetterData::$errorHistory` stay arrays. The relevant classes live under `Lakeview\Sdk\Data\`:
+Every response shape is a typed DTO. Most nested objects and list items are DTOs of their own (`LiveBridgeData`, `UsageMeterData`, `CaptionData`, ...); `SearchResultData::$items`, `OperationData::$result`, `OperationProgressData::$stages`, `LiveStreamData::$restreamDestinations` and `WebhookDeadLetterData::$errorHistory` stay arrays. A Data class has the fields the API spec gives its model, under the same names in camelCase. A related resource (`VideoData::$renditions`, `$assets`, `$audioTracks`, `$latestProcessingJob`, `$folder`; `FolderData::$parent`, `$subfolders`, `$videos`) is null unless the request asked for it with `include`. What an answer carries beside its model is in `$meta`, an array with the API's own keys. The relevant classes live under `Lakeview\Sdk\Data\`:
 
 - `VideoData` — a single Video resource.
 - `RenditionData` — an encoded Rendition.
 - `AssetData` — a human-authored or derived Asset attached to a Video.
-- `OperationData` — an async Operation handle (`status`, `statusReason`, `progressPercentage`, `progressStages`, `result`, `pollAfterSeconds`). An export's Operation also carries `teamId`, `createdBy`, and `rollupVideos` and `rollupObjects` (how many Videos and stored files it holds; 0 until it has been built).
+- `OperationData` — an async Operation handle (`status`, `statusReason`, `progress?->percentage`, `progress?->stages`, `result`, `error?->class`, `error?->reason`, `pollAfterSeconds`). `status` is a string; `OperationStatus::of($operation)` gives the enum, with `isTerminal()`. An export's Operation also carries `teamId`, `createdBy`, and `rollup->videos` and `rollup->objects` (how many Videos and stored files it holds; 0 until it has been built).
 - `UploadSessionData` — a multipart Upload Session.
-- `LiveEventData` — a Live Event (a webinar): `source`, `state`, `scheduledStartAt`, `timezone`, `pageUrl`, `liveStreamId`, `replayVideoId`. Only the answer to creating an `encoder` event carries `ingestServerUrl` and `ingestStreamKey`.
+- `LiveEventData` — a Live Event (a webinar): `source`, `state`, `scheduledStartAt`, `timezone`, `pageUrl`, `liveStreamId`, `replayVideoId`. Only the answer to creating an `encoder` event carries `meta['ingest']` (`server_url`, `stream_key`).
 - `LiveEventRegistrationData` — one person signed up for a Live Event, with their attendance (`attended`, `firstJoinedAt`, `minutesWatched`). Only the answer to `createRegistration()` carries `joinUrl`.
 - `StudioGuestLinkData` — the link a guest opens to join a Studio event backstage: `url`, `expiresAt`.
 - `UploadResult` — the outcome of `uploads()->start()` or `resume()`: carries the `UploadSessionData` and, when not paused, the finalized `VideoData`.
@@ -341,8 +341,9 @@ $folders = Lakeview::folders()->list();         // list<FolderData>, every folde
 $folders = Lakeview::folders()->topLevel();     // top-level folders only
 $folders = Lakeview::folders()->inside($id);    // folders directly inside that folder
 $folder  = Lakeview::folders()->get($id, include: ['subfolders', 'videos']); // FolderData
-$folder->videosCount;     // videos directly in the folder: set by get(), list(), topLevel() and inside(); null on a folder a write returns
-$folder->subfoldersCount; // set by get() only; null on the lists
+$folder->meta['videos_count'];     // videos directly in the folder; meta is set by get() only
+$folder->meta['subfolders_count'];
+$folder->subfolders;               // list<FolderData>; null unless included, and so is videos
 $folder  = Lakeview::folders()->create(['name' => 'Drafts', 'parent_id' => '7']); // returns the existing folder if the name is taken there
 $folder  = Lakeview::folders()->update($id, ['name' => 'Renamed']);
 $folder  = Lakeview::folders()->move($id, 3);   // null moves it to the top level
@@ -365,7 +366,7 @@ $track     = Lakeview::audioTracks()->upload($videoId, '/path/to/dub.mp3', durat
 $track     = Lakeview::audioTracks()->update($audioTrackId, ['label' => 'French dub', 'language' => 'fr']); // AudioTrackData
 $check     = Lakeview::uploads()->checkDuplicate($sha256Hex);   // DuplicateContentData; ->video is ?DuplicateVideoData (id, title)
 $storage   = Lakeview::team()->storage();                    // StorageStatsData: levelBytes, ledgerBytes, driftBytes, inSync, syncedAt
-$usage     = Lakeview::team()->usage();                      // UsageStatsData: meters (list<UsageMeterData>; used and cap in each meter's unit), budget (UsageBudgetData), liveStreaming
+$usage     = Lakeview::team()->usage();                      // UsageStatsData: meters (list<UsageMeterData>; used and cap in each meter's unit), budget (UsageBudgetData), entitlements->liveStreaming
 $asset     = Lakeview::assets()->attach($videoId, 'en', $vtt, 'captions.vtt'); // AssetData; a WebVTT or SRT caption file
 $asset     = Lakeview::assets()->get($assetId);                 // AssetData
              Lakeview::assets()->delete($assetId);              // void; 204
@@ -379,7 +380,7 @@ Adding and removing an Origin Allowlist entry takes an API Token with `origins:w
 ```php
 $tokens = Lakeview::apiTokens()->list();          // list<ApiTokenData>; keys are made in the dashboard, never through the API
           Lakeview::apiTokens()->revoke($tokens[0]->id); // void; 204
-$found = Lakeview::search()->query('pricing', ['folder_id' => 7, 'language' => 'en']); // SearchResultData: items, count, indexStatus
+$found = Lakeview::search()->query('pricing', folderId: '7', language: 'en'); // SearchResultData: items, count, indexStatus
 ```
 
 ## Live streams (quick reference)
@@ -390,7 +391,7 @@ A reserve is on the `normal` tier (HLS), and `source: 'studio'` is refused: Stud
 
 ```php
 $stream = Lakeview::liveStreams()->reserve(['title' => 'Town hall', 'dvr_mode' => true]); // LiveStreamData; an optional future `scheduled_start_at` shows viewers a countdown (a promise, not a trigger), and `planned_minutes` (default 60, at least 15) how long the booking holds live-server room; plannedMinutes reads it back, null without a scheduled start
-$stream->ingestServerUrl; $stream->ingestStreamKey;       // shown only on this response; store them now
+$stream->ingest?->serverUrl; $stream->ingest?->streamKey; // shown only on this response; store them now
 $stream = Lakeview::liveStreams()->get($stream->id);      // LiveStreamData; feedConnected is true once the encoder sends; viewers is how many watch now (sessions whose player signalled in the last two minutes; your green room monitor is not counted), null unless live
 $stream = Lakeview::liveStreams()->updateScheduledStart($stream->id, '2026-01-20T17:00:00Z', plannedMinutes: 90); // the countdown on the watch page; null clears it. plannedMinutes (optional) changes how long the booking holds live-server room; null keeps it. Only an encoder stream that is not live yet can change it; any other gets a 422
 $stream = Lakeview::liveStreams()->linkRecording($stream->id, $videoId); // an uploaded Video becomes an ended non-DVR stream's recording (Studio); its live viewing then counts under that Video. 409 if the stream has not ended
@@ -415,7 +416,7 @@ $stream = Lakeview::liveStreams()->meeting([
 A Live Event is a webinar: a broadcast at a set time with a registration page (`pageUrl`) and a room. It goes live from your encoder, a meeting, the Studio or a ready Video, and shows in Live like one made in the app. A plan without webinars gets 402 `feature_not_on_plan`. Go live and end an `encoder` event with `liveStreams()` and its `liveStreamId`. Webhooks: `WebhookEvent::LIVE_EVENT_SCHEDULED`, `LIVE_EVENT_STARTED`, `LIVE_EVENT_ENDED`, `LIVE_EVENT_CANCELLED`, `LIVE_EVENT_REPLAY_READY` and `REGISTRATION_CREATED`.
 
 ```php
-$event = Lakeview::liveEvents()->create(['source' => 'encoder', 'title' => 'Product launch', 'scheduled_start_at' => '2026-12-20T15:00:00Z', 'timezone' => 'Europe/Amsterdam']); // LiveEventData; ingestServerUrl and ingestStreamKey only on this answer
+$event = Lakeview::liveEvents()->create(['source' => 'encoder', 'title' => 'Product launch', 'scheduled_start_at' => '2026-12-20T15:00:00Z', 'timezone' => 'Europe/Amsterdam']); // LiveEventData; meta['ingest'] (server_url, stream_key) only on this answer
 $events = Lakeview::liveEvents()->list(state: 'scheduled', from: '2026-12-01', to: '2026-12-31'); // list<LiveEventData>, latest start first; every cursor page
 $event = Lakeview::liveEvents()->get($event->id);           // poll this to follow the state
 $event = Lakeview::liveEvents()->update($event->id, ['registration_mode' => 'form', 'room_features' => ['qa' => true]]); // scheduled events only; how people register is fixed once someone has
@@ -440,12 +441,12 @@ $premiere  = Lakeview::screenings()->create(['title' => 'Launch', 'label' => 'Pr
 $now       = Lakeview::screenings()->create(['title' => 'Go live now', 'video_id' => $videoId]); // no starts_at: status playing
 $channel   = Lakeview::screenings()->create(['title' => 'Lobby', 'loops' => true, 'items' => [['video_id' => $a], ['video_id' => $b]]]); // Pro keeps one looping Screening (422 on loops)
 $all       = Lakeview::screenings()->list();         // list<ScreeningData>, newest first (all pages)
-$screening = Lakeview::screenings()->get($id);       // title, label, status, startsAt, endedAt, loops, items (list of videoId, durationMs)
+$screening = Lakeview::screenings()->get($id);       // title, label, status, startsAt, endedAt, loops, items (list<ScreeningItemData>: videoId, durationMs)
 $screening = Lakeview::screenings()->update($id, ['starts_at' => '2026-01-21T16:00:00Z']); // only before it starts; a playing channel takes new items or loops, a playing premiere is a 409
 $screening = Lakeview::screenings()->update($id, ['title' => 'Launch replay', 'label' => 'Replay']); // title and label change at once, in any state but ended or cancelled
 $screening = Lakeview::screenings()->cancel($id);    // status cancelled; an ended one is a 409
 $playback  = Lakeview::screenings()->playback($id);  // ScreeningPlaybackData: passUrl, screeningId; a playlist (clock false) is a 409
-$body      = $playback->passRequest($viewerRef);     // ['screening' => ..., 'viewer_ref' => ...]: the player POSTs it as JSON to passUrl
+$body      = Lakeview::screenings()->passRequest($playback, $viewerRef); // ['screening' => ..., 'viewer_ref' => ...]: the player POSTs it as JSON to passUrl
 $playlist  = Lakeview::screenings()->create(['title' => 'Lounge reel', 'clock' => false, 'items' => [['video_id' => $a], ['video_id' => $b]]]); // no clock, no starts_at: playing at once, no webhooks, never counts as a looping Screening
 $link      = Lakeview::screenings()->createHlsLink($playlistId, ['label' => 'Lounge partner A', 'expiry' => '30d']); // HlsLinkData; a playlist or a channel only (a premiere is a 422)
 $links     = Lakeview::screenings()->hlsLinks($playlistId); // list<HlsLinkData>, active only, each with its url (.m3u8 for outside players), plays and lastPlayedAt
@@ -475,7 +476,7 @@ $endpoint = Lakeview::webhookEndpoints()->create(['url' => 'https://example.com/
 $endpoint->signingSecret;                                 // shown only on this response; store it now
 $endpoint = Lakeview::webhookEndpoints()->get($endpoint->id);
 $endpoint = Lakeview::webhookEndpoints()->update($endpoint->id, ['url' => $url, 'subscriptions' => $subscriptions]); // replaces every setting; send the full state
-$secret   = Lakeview::webhookEndpoints()->rotateSecret($endpoint->id); // WebhookSecretData; ->signingSecret is shown only here
+$endpoint = Lakeview::webhookEndpoints()->rotateSecret($endpoint->id); // WebhookEndpointData; ->signingSecret is shown only here
             Lakeview::webhookEndpoints()->delete($endpoint->id);       // void; 204
 $dead     = Lakeview::webhookEndpoints()->deadLetters();   // list<WebhookDeadLetterData>: deliveries that failed on every retry (all pages)
 $replayed = Lakeview::webhookEndpoints()->replayDeadLetter($dead[0]->id); // resends the payload as it was first sent
@@ -496,7 +497,7 @@ $dest = Lakeview::liveStreams()->changeRestreamDestination($liveStreamId, $dest-
         Lakeview::liveStreams()->removeRestreamDestination($liveStreamId, $dest->id);
 ```
 
-The stream key is never read back. `state` is `idle`, `pushing` or `failing`, with `failureReason`; `LiveStreamData::$restreamDestinations` lists them too. A change takes effect the next time the feed connects. The `WebhookEvent::LIVESTREAM_RESTREAM_FAILED` and `WebhookEvent::LIVESTREAM_RESTREAM_RECOVERED` webhooks carry the live stream as `data` and the `destination_id` and `reason` in `meta`.
+The stream key is never read back. `state` is `idle`, `pushing` or `failing`, with `failureReason`; `LiveStreamData::$restreamDestinations` lists them too, as arrays with the API's keys. A change takes effect the next time the feed connects. The `WebhookEvent::LIVESTREAM_RESTREAM_FAILED` and `WebhookEvent::LIVESTREAM_RESTREAM_RECOVERED` webhooks carry the live stream as `data` and the `destination_id` and `reason` in `meta`.
 
 ## Daily Rows (quick reference)
 
@@ -531,4 +532,4 @@ A `ViewerRowData` is one `viewer_ref`'s viewing of a Video: `viewerRef`, `liveSe
 Two surfaces keep this skill honest. Read them when a detail here is stale or when you need team-specific facts. **The live spec wins on any disagreement with this document.**
 
 - `https://withlakeview.com/docs/llms.txt` — curated index linking the machine-readable OpenAPI spec, the browsable API reference, and the capability endpoint.
-- `Lakeview::capabilities()->list()` (`GET /api/v1/capabilities`): a `CapabilitiesData`: `data` is a `list<CapabilityData>` (id, ability, feature, costModelMeters, operationMethod, operationPath), and `meta` has `plan` (`webinars`, `studio`) and, for a test account's token, `testAccount` (`expiresAt`, `claimUrl`). `data` is what this specific token can do and which meters each operation counts against, filtered by the token's abilities and the team's plan. Read it before driving an unfamiliar team.
+- `Lakeview::capabilities()->list()` (`GET /api/v1/capabilities`): a `CapabilitiesData`: `data` is a `list<CapabilityData>` (`id`, `ability`, `feature`, `costModel->meters`, `operation->method`, `operation->path`), and `meta` has `plan` (`webinars`, `studio`) and, for a test account's token, `testAccount` (`expiresAt`, `claimUrl`). `data` is what this specific token can do and which meters each operation counts against, filtered by the token's abilities and the team's plan. Read it before driving an unfamiliar team.

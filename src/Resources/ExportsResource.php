@@ -102,7 +102,7 @@ class ExportsResource extends BaseResource
     ): ExportDownloadOutcome {
         $this->requireAPoll($maxPolls);
 
-        $exportId = $this->sendFor(new CreateExportRequest($tiers))->id;
+        $exportId = $this->sendFor(new CreateExportRequest($tiers === [] ? [] : ['tiers' => $tiers]))->id;
 
         $manifest = $this->waitForExport($exportId, $maxPolls);
 
@@ -124,11 +124,10 @@ class ExportsResource extends BaseResource
 
         // Only `/exports/{id}` returns the manifest, so each poll keeps the answer it saw.
         $this->pollUntilSucceeded($exportId, $maxPolls, function () use ($exportId, &$latest): OperationData {
-            $latest = $this->sendFor(new GetExportRequest($exportId));
-
-            return $latest->export;
+            return $latest = $this->sendFor(new GetExportRequest($exportId));
         });
+        $manifest = $latest?->meta['manifest'] ?? null;
 
-        return $latest->manifest ?? throw new ExportManifestMissingException($exportId);
+        return is_array($manifest) ? ExportManifestData::fromArray($manifest) : throw new ExportManifestMissingException($exportId);
     }
 }

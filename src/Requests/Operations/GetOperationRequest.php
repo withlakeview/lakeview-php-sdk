@@ -33,6 +33,6 @@ final class GetOperationRequest extends Request implements ProducesDto
 
     public function createDtoFromResponse(Response $response): OperationData
     {
-        return $this->oneFrom($response, fn (array $data, array $included, array $meta): OperationData => OperationData::fromJsonApi($data, documentMeta: $meta));
+        return $this->oneFrom($response, OperationData::fromJsonApi(...));
     }
 }

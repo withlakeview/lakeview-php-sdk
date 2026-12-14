@@ -42,6 +42,6 @@ final class MoveVideoToFolderRequest extends Request implements HasBody, Produce
 
     public function createDtoFromResponse(Response $response): VideoData
     {
-        return $this->oneFrom($response, fn (array $data): VideoData => VideoData::fromJsonApi($data));
+        return $this->oneFrom($response, VideoData::fromJsonApi(...));
     }
 }

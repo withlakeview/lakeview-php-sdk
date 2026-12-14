@@ -20,14 +20,14 @@ final readonly class CapabilitiesData
 
     /**
      * @param  array<array-key, mixed>  $data  The document's `data`.
-     * @param  array<int, array<string, mixed>>  $included
-     * @param  array<string, mixed>  $meta  The document's `meta`.
+     * @param  ?array<int, array<string, mixed>>  $included
+     * @param  ?array<string, mixed>  $meta  The document's `meta`.
      */
-    public static function fromDocument(array $data, array $included, array $meta): self
+    public static function fromDocument(array $data, ?array $included, ?array $meta): self
     {
         return new self(
             data: array_map(CapabilityData::fromJsonApi(...), array_values($data)),
-            meta: CapabilitiesMetaData::fromArray($meta),
+            meta: CapabilitiesMetaData::fromArray($meta ?? []),
         );
     }
 }

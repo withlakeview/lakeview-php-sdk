@@ -42,6 +42,6 @@ final class CreateLiveEventRequest extends Request implements HasBody, ProducesD
 
     public function createDtoFromResponse(Response $response): LiveEventData
     {
-        return $this->oneFrom($response, fn (array $data, array $included, array $meta): LiveEventData => LiveEventData::fromJsonApi($data, documentMeta: $meta));
+        return $this->oneFrom($response, LiveEventData::fromJsonApi(...));
     }
 }

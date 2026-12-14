@@ -26,6 +26,6 @@ class ImportsResource extends BaseResource
      */
     public function createFromUrl(string $url): ImportData
     {
-        return $this->sendFor(new CreateImportRequest($url));
+        return $this->sendFor(new CreateImportRequest(['url' => $url]));
     }
 }

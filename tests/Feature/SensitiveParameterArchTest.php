@@ -6,12 +6,11 @@ use Lakeview\Sdk\Data\CapabilitiesTestAccountData;
 use Lakeview\Sdk\Data\FolderShareLinkData;
 use Lakeview\Sdk\Data\LiveEventData;
 use Lakeview\Sdk\Data\LiveEventRegistrationData;
-use Lakeview\Sdk\Data\LiveStreamData;
+use Lakeview\Sdk\Data\LiveIngestData;
 use Lakeview\Sdk\Data\PublicLinkData;
 use Lakeview\Sdk\Data\StudioGuestLinkData;
 use Lakeview\Sdk\Data\WatchLinkData;
 use Lakeview\Sdk\Data\WebhookEndpointData;
-use Lakeview\Sdk\Data\WebhookSecretData;
 use Lakeview\Sdk\Export\ExportDownloader;
 use Lakeview\Sdk\Http\PresignedStorage;
 use Lakeview\Sdk\Lakeview;
@@ -34,9 +33,8 @@ it('hides credentials from stack-trace arguments, which error reporters capture'
     'part upload URL' => [MultipartUploader::class, 'putWithRetry', 'url'],
     'export object URLs' => [ExportDownloader::class, 'downloadWithRetry', 'urls'],
     'created webhook secret' => [WebhookEndpointData::class, '__construct', 'signingSecret'],
-    'rotated webhook secret' => [WebhookSecretData::class, '__construct', 'signingSecret'],
-    'live ingest key' => [LiveStreamData::class, '__construct', 'ingestStreamKey'],
-    'live event ingest key' => [LiveEventData::class, '__construct', 'ingestStreamKey'],
+    'live ingest key' => [LiveIngestData::class, '__construct', 'streamKey'],
+    'live event ingest key' => [LiveEventData::class, '__construct', 'meta'],
     'registration join URL' => [LiveEventRegistrationData::class, '__construct', 'joinUrl'],
     'Studio guest link URL' => [StudioGuestLinkData::class, '__construct', 'url'],
     'test account claim URL in capabilities' => [CapabilitiesTestAccountData::class, '__construct', 'claimUrl'],

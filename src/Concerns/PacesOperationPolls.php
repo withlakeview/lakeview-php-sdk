@@ -7,6 +7,7 @@ namespace Lakeview\Sdk\Concerns;
 use Closure;
 use InvalidArgumentException;
 use Lakeview\Sdk\Data\OperationData;
+use Lakeview\Sdk\Enums\OperationStatus;
 use Lakeview\Sdk\Exceptions\OperationFailedException;
 use Lakeview\Sdk\Exceptions\OperationTimedOutException;
 use Lakeview\Sdk\Http\RetryDelay;
@@ -55,7 +56,7 @@ trait PacesOperationPolls
             $attempt++;
             $latest = $poll();
 
-            if ($latest->isTerminal()) {
+            if (OperationStatus::of($latest)->isTerminal()) {
                 return $this->succeededOrThrow($latest);
             }
 
@@ -65,13 +66,13 @@ trait PacesOperationPolls
             }
         } while ($attempt < $maxPolls);
 
-        throw new OperationTimedOutException($operationId, $latest->status, $maxPolls);
+        throw new OperationTimedOutException($operationId, OperationStatus::of($latest), $maxPolls);
     }
 
     /** @throws OperationFailedException */
     private function succeededOrThrow(OperationData $operation): OperationData
     {
-        if ($operation->isSuccessful()) {
+        if (OperationStatus::of($operation) === OperationStatus::Succeeded) {
             return $operation;
         }
 
@@ -80,6 +81,9 @@ trait PacesOperationPolls
 
     private function pollWaitFor(OperationData $operation): int
     {
-        return RetryDelay::seconds($operation->pollAfterSeconds ?? self::DEFAULT_POLL_AFTER_SECONDS);
+        // An answer that leaves the wait out of the Operation gives it in its `meta`.
+        $fromMeta = $operation->meta['poll_after_seconds'] ?? null;
+
+        return RetryDelay::seconds($operation->pollAfterSeconds ?? (is_int($fromMeta) ? $fromMeta : self::DEFAULT_POLL_AFTER_SECONDS));
     }
 }

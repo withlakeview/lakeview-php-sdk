@@ -24,6 +24,7 @@ final readonly class UploadSessionData
      * @param  ?string  $targetVideoId  The existing Video an `audio_track` upload adds to. Null for a `video` upload.
      * @param  string  $createdAt  When the Upload Session was started.
      * @param  string  $updatedAt  When the Upload Session last changed.
+     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`. Null when the answer has none.
      */
     public function __construct(
         public string $id,
@@ -40,10 +41,15 @@ final readonly class UploadSessionData
         public ?string $targetVideoId,
         public string $createdAt,
         public string $updatedAt,
+        public ?array $meta,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
+     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`, where it has one.
+     */
+    public static function fromJsonApi(array $data, ?array $included = null, ?array $meta = null): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -62,6 +68,7 @@ final readonly class UploadSessionData
             targetVideoId: $attrs->nullableString('target_video_id'),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
+            meta: $meta,
         );
     }
 }
