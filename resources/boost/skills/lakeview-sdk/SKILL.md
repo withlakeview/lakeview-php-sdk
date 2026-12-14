@@ -67,7 +67,7 @@ Every response shape is a typed DTO. Most nested objects and list items are DTOs
 - `VideoData` — a single Video resource.
 - `RenditionData` — an encoded Rendition.
 - `AssetData` — a human-authored or derived Asset attached to a Video.
-- `OperationData` — an async Operation handle (`status`, `statusReason`, `progressPercentage`, `progressStages`, `result`, `pollAfterSeconds`). An export's Operation also carries `teamId` and `createdBy`.
+- `OperationData` — an async Operation handle (`status`, `statusReason`, `progressPercentage`, `progressStages`, `result`, `pollAfterSeconds`). An export's Operation also carries `teamId`, `createdBy`, and `rollupVideos` and `rollupObjects` (how many Videos and stored files it holds; 0 until it has been built).
 - `UploadSessionData` — a multipart Upload Session.
 - `LiveEventData` — a Live Event (a webinar): `source`, `state`, `scheduledStartAt`, `timezone`, `pageUrl`, `liveStreamId`, `replayVideoId`. Only the answer to creating an `encoder` event carries `ingestServerUrl` and `ingestStreamKey`.
 - `LiveEventRegistrationData` — one person signed up for a Live Event, with their attendance (`attended`, `firstJoinedAt`, `minutesWatched`). Only the answer to `createRegistration()` carries `joinUrl`.

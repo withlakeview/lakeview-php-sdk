@@ -8,8 +8,8 @@ use Lakeview\Sdk\Enums\OperationStatus;
 use Lakeview\Sdk\Exceptions\UnexpectedOperationStatusException;
 
 /**
- * `$teamId` and `$createdBy` are set on an export's Operation only; the API leaves
- * them off every other Operation.
+ * `$teamId`, `$createdBy`, `$rollupVideos` and `$rollupObjects` are set on an export's
+ * Operation only; the API leaves them off every other Operation.
  */
 final readonly class OperationData
 {
@@ -32,6 +32,8 @@ final readonly class OperationData
         public ?string $statusReason,
         public ?int $teamId,
         public ?CreatedByData $createdBy,
+        public ?int $rollupVideos,
+        public ?int $rollupObjects,
     ) {}
 
     /**
@@ -44,6 +46,7 @@ final readonly class OperationData
 
         $progress = $attrs->object('progress');
         $error = $attrs->object('error');
+        $rollup = $attrs->object('rollup');
 
         // The wire contract falls back to document meta when the attribute is null.
         $pollAfter = $attrs->nullableInt('poll_after_seconds') ?? new WireAttributes($documentMeta)->nullableInt('poll_after_seconds');
@@ -63,6 +66,8 @@ final readonly class OperationData
             statusReason: $attrs->nullableString('status_reason'),
             teamId: $attrs->nullableInt('team_id'),
             createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
+            rollupVideos: $rollup->nullableInt('videos'),
+            rollupObjects: $rollup->nullableInt('objects'),
         );
     }
 
