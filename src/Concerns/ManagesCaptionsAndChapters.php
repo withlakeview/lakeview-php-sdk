@@ -16,7 +16,6 @@ use Lakeview\Sdk\Requests\Videos\PreviewTranscribeVideoAnywayRequest;
 use Lakeview\Sdk\Requests\Videos\ReplaceVideoChaptersRequest;
 use Lakeview\Sdk\Requests\Videos\RequestCaptionTranslationRequest;
 use Lakeview\Sdk\Requests\Videos\RetranscribeVideoRequest;
-use Lakeview\Sdk\Requests\Videos\TranscribeVideoAnywayRequest;
 use Lakeview\Sdk\Resources\VideosResource;
 
 /**
@@ -85,23 +84,6 @@ trait ManagesCaptionsAndChapters
     public function replaceChapters(string $videoId, array $chapters): ChaptersData
     {
         return $this->sendFor(new ReplaceVideoChaptersRequest($videoId, ['chapters' => $chapters]));
-    }
-
-    /**
-     * Lakeview does not transcribe a Video it heard no speech in. This sends the primary
-     * audio track for transcription anyway, and records transcription cost. The server
-     * refuses with a 422 unless that check skipped the track, or an earlier forced run
-     * failed or was refused by spending limits. The run is only queued when this returns:
-     * the transcript and captions appear in the Video's assets when it finishes. While
-     * Lakeview's own spending limit with the transcription provider is reached, the server
-     * answers 503 `provider_budget_exhausted` with a retry delay, and nothing starts.
-     *
-     * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
-     * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
-     */
-    public function transcribeAnyway(string $videoId): VideoData
-    {
-        return $this->sendFor(new TranscribeVideoAnywayRequest($videoId));
     }
 
     /**

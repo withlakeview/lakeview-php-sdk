@@ -11,11 +11,12 @@ use Lakeview\Sdk\Exceptions\MissingFieldException;
 use Lakeview\Sdk\Exceptions\OperationFailedException;
 use Lakeview\Sdk\Exceptions\OperationTimedOutException;
 use Lakeview\Sdk\Operations\Operation;
-use Lakeview\Sdk\Requests\Operations\CancelOperationRequest;
+use Lakeview\Sdk\Resources\Generated\OperationsMethods;
 use Saloon\Http\BaseResource;
 
 class OperationsResource extends BaseResource
 {
+    use OperationsMethods;
     use SendsTypedRequests;
 
     /**
@@ -37,16 +38,5 @@ class OperationsResource extends BaseResource
     public function wait(string $operationId): OperationData
     {
         return $this->track($operationId)->wait();
-    }
-
-    /**
-     * Cancelling takes time, so the returned Operation may still be queued or running.
-     *
-     * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
-     * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
-     */
-    public function cancel(string $operationId): OperationData
-    {
-        return $this->sendFor(new CancelOperationRequest($operationId));
     }
 }

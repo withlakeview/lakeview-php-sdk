@@ -9,15 +9,16 @@ use Lakeview\Sdk\Concerns\SendsTypedRequests;
 use Lakeview\Sdk\Data\AudioTrackData;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Exceptions\MissingFieldException;
-use Lakeview\Sdk\Requests\AudioTracks\UpdateAudioTrackRequest;
 use Lakeview\Sdk\Requests\Videos\CreateAudioTrackUploadRequest;
 use Lakeview\Sdk\Requests\Videos\FinalizeAudioTrackUploadRequest;
+use Lakeview\Sdk\Resources\Generated\AudioTracksMethods;
 use Lakeview\Sdk\Upload\MultipartUploader;
 use Saloon\Http\BaseResource;
 use Saloon\Http\Connector;
 
 class AudioTracksResource extends BaseResource
 {
+    use AudioTracksMethods;
     use SendsTypedRequests;
 
     private readonly MultipartUploader $uploader;
@@ -49,19 +50,6 @@ class AudioTracksResource extends BaseResource
             'declared_duration_seconds' => $durationSeconds,
             'parts' => $this->uploader->uploadParts($filePath, $plan),
         ]));
-    }
-
-    /**
-     * A key left out of `$attributes` is unchanged; a key set to `null` clears it.
-     *
-     * @param  array{label?: ?string, language?: ?string}  $attributes
-     *
-     * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
-     * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
-     */
-    public function update(string $audioTrackId, array $attributes): AudioTrackData
-    {
-        return $this->sendFor(new UpdateAudioTrackRequest($audioTrackId, $attributes));
     }
 
     private function contentType(string $filePath): string
