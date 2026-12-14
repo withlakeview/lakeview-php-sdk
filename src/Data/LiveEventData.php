@@ -45,7 +45,7 @@ final readonly class LiveEventData
      * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
      * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`, where it has one.
      */
-    public static function fromJsonApi(array $data, ?array $included = null, ?array $meta = null): self
+    public static function fromJsonApi(array $data, ?array $included = null, #[SensitiveParameter] ?array $meta = null): self
     {
         $attrs = WireAttributes::ofResource($data);
 

@@ -42,6 +42,7 @@ final readonly class VideoData
      * @param  ?list<AudioTrackData>  $audioTracks  The Video's audio tracks, each with whether it can play. Null unless the request asked for it with `include`.
      * @param  ?ProcessingJobData  $latestProcessingJob  Null unless the request asked for it with `include`.
      * @param  ?FolderData  $folder  The Folder the Video is filed in. Null unless the request asked for it with `include`.
+     * @param  list<string>  $availableActions  The actions you can run on this Video in its current state, each named by the `id` of a capability from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
      */
     public function __construct(
         public string $id,
@@ -76,6 +77,7 @@ final readonly class VideoData
         public ?array $audioTracks,
         public ?ProcessingJobData $latestProcessingJob,
         public ?FolderData $folder,
+        public array $availableActions,
     ) {}
 
     /**
@@ -86,6 +88,7 @@ final readonly class VideoData
     {
         $attrs = WireAttributes::ofResource($data);
         $related = $included === null ? null : new RelatedResources($data, $included);
+        $own = new WireAttributes((array) ($data['meta'] ?? []));
 
         return new self(
             id: $attrs->id(),
@@ -120,6 +123,7 @@ final readonly class VideoData
             audioTracks: $related?->many('audio_tracks', AudioTrackData::fromJsonApi(...)),
             latestProcessingJob: $related?->one('latest_processing_job', ProcessingJobData::fromJsonApi(...)),
             folder: $related?->one('folder', FolderData::fromJsonApi(...)),
+            availableActions: $own->stringList('available_actions'),
         );
     }
 }

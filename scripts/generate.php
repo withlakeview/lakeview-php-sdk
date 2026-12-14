@@ -823,13 +823,15 @@ function dataField(array $field, string $class, string $path, bool $optional, ar
 /**
  * One Data class as PHP source. A model's class has the resource `id` first and reads
  * with `fromJsonApi()`; the class of an object inside a model reads with `fromArray()`.
- * A model's relationships come after its attributes, and the answer's `meta` last.
+ * A model's relationships come after its attributes, then the fields of the resource's own
+ * `meta`, and the answer's `meta` last.
  *
  * @param  list<array{name: string, type: string, doc: ?string, read: string, description: ?string, wire: string}>  $properties
  * @param  list<array{name: string, many: bool, type: string, description?: string}>  $relationships
  * @param  array<string, string>  $types  The Data class of each JSON:API type.
+ * @param  list<array{name: string, type: string, doc: ?string, read: string, description: ?string, wire: string}>  $ownMeta  The fields of the `meta` inside the resource, read from `$own`.
  */
-function dataClass(string $class, array $properties, bool $model, array $relationships = [], bool $meta = false, array $types = []): string
+function dataClass(string $class, array $properties, bool $model, array $relationships = [], bool $meta = false, array $types = [], array $ownMeta = []): string
 {
     if ($model) {
         array_unshift($properties, ['name' => 'id', 'type' => 'string', 'doc' => null, 'read' => '$attrs->id()', 'description' => null, 'wire' => 'id']);
@@ -846,6 +848,7 @@ function dataClass(string $class, array $properties, bool $model, array $relatio
             'wire' => $relationship['name'],
         ];
     }
+    $properties = [...$properties, ...$ownMeta];
     if ($meta) {
         $properties[] = ['name' => 'meta', 'type' => '?array', 'doc' => '?array<string, mixed>', 'read' => '$meta', 'description' => "The answer's top-level `meta`. Null when the answer has none.", 'wire' => 'meta'];
     }
@@ -882,7 +885,7 @@ function dataClass(string $class, array $properties, bool $model, array $relatio
         ! $takesIncluded => "    /** @param  array<string, mixed>  \$data */\n    public static function fromJsonApi(array \$data): self\n",
         default => "    /**\n     * @param  array<string, mixed>  \$data\n     * @param  ?array<int, array<string, mixed>>  \$included  The answer's `included`, where it has one.\n"
             .($meta ? "     * @param  ?array<string, mixed>  \$meta  The answer's top-level `meta`, where it has one.\n" : '')
-            ."     */\n    public static function fromJsonApi(array \$data, ?array \$included = null".($meta ? ', ?array $meta = null' : '')."): self\n",
+            ."     */\n    public static function fromJsonApi(array \$data, ?array \$included = null".($meta ? ', '.(in_array('meta', SENSITIVE_FIELDS[$class] ?? [], true) ? '#[SensitiveParameter] ' : '').'?array $meta = null' : '')."): self\n",
     };
 
     return HEADER.'namespace '.SDK."Data;\n\n"
@@ -893,6 +896,7 @@ function dataClass(string $class, array $properties, bool $model, array $relatio
         .$signature."    {\n"
         .'        $attrs = '.($model ? 'WireAttributes::ofResource($data)' : 'new WireAttributes($data)').";\n"
         .($relationships === [] ? '' : "        \$related = \$included === null ? null : new RelatedResources(\$data, \$included);\n")
+        .($ownMeta === [] ? '' : "        \$own = new WireAttributes((array) (\$data['meta'] ?? []));\n")
         ."\n        return new self(\n            ".implode(",\n            ", $reads).",\n        );\n    }\n}\n";
 }
 
@@ -940,7 +944,18 @@ function dataClasses(array $api, array $schemas): array
         $sentByAll = array_intersect(...array_map(fn (string $model): array => array_column($attributes($model), 'name'), [...$ofClass, $ofClass[0]]));
         $properties = [];
         $relationships = [];
+        $ownMeta = [];
         foreach ($ofClass as $model) {
+            // The resource's own `meta`, beside its attributes. A field is promised only when
+            // the spec requires both the `meta` and the field.
+            $own = array_column($schemas[$model]['fields'], null, 'name')['meta'] ?? null;
+            if ($own !== null && count($ofClass) > 1) {
+                throw new RuntimeException("generate: no rule for a `meta` inside a resource that {$class} reads from more than one model");
+            }
+            foreach ($own['fields'] ?? [] as $field) {
+                $property = dataField($field, $class, $model.'.meta', ! $own['required'], $schemas, $inline);
+                $ownMeta[] = [...$property, 'read' => str_replace('$attrs->', '$own->', $property['read'])];
+            }
             foreach ($attributes($model) as $field) {
                 $property = dataField($field, $class, $model, ! in_array($field['name'], $sentByAll, true), $schemas, $inline);
                 $known = $properties[$field['name']] ?? $property;
@@ -953,7 +968,7 @@ function dataClasses(array $api, array $schemas): array
                 $relationships[$relationship['name']] = $relationship;
             }
         }
-        $files[$class] = dataClass($class, array_values($properties), true, array_values($relationships), $meta[$class] ?? false, $types);
+        $files[$class] = dataClass($class, array_values($properties), true, array_values($relationships), $meta[$class] ?? false, $types, $ownMeta);
     }
 
     $used = [];

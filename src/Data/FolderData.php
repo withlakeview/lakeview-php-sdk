@@ -20,6 +20,7 @@ final readonly class FolderData
      * @param  ?self  $parent  Null unless the request asked for it with `include`.
      * @param  ?list<FolderData>  $subfolders  Only the Folders directly inside this one. Null unless the request asked for it with `include`.
      * @param  ?list<VideoData>  $videos  Only the Videos directly in this Folder, not in Folders inside it. Null unless the request asked for it with `include`.
+     * @param  ?int  $videosCount  How many Videos are directly in this Folder. Videos in Folders inside it are not counted.
      * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`. Null when the answer has none.
      */
     public function __construct(
@@ -33,6 +34,7 @@ final readonly class FolderData
         public ?self $parent,
         public ?array $subfolders,
         public ?array $videos,
+        public ?int $videosCount,
         public ?array $meta,
     ) {}
 
@@ -45,6 +47,7 @@ final readonly class FolderData
     {
         $attrs = WireAttributes::ofResource($data);
         $related = $included === null ? null : new RelatedResources($data, $included);
+        $own = new WireAttributes((array) ($data['meta'] ?? []));
 
         return new self(
             id: $attrs->id(),
@@ -57,6 +60,7 @@ final readonly class FolderData
             parent: $related?->one('parent', self::fromJsonApi(...)),
             subfolders: $related?->many('subfolders', self::fromJsonApi(...)),
             videos: $related?->many('videos', VideoData::fromJsonApi(...)),
+            videosCount: $own->nullableInt('videos_count'),
             meta: $meta,
         );
     }
