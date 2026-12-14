@@ -133,7 +133,7 @@ class UploadsResource extends BaseResource
         ];
 
         if ($folderId !== null) {
-            $payload['folder_id'] = $folderId;
+            $payload['folder_id'] = (string) $folderId;
         }
 
         return $this->sendFor(new FinalizeUploadSessionRequest($uploadSessionId, $payload));

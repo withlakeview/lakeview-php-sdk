@@ -18,7 +18,7 @@ trait ManagesTranscripts
      * Send only the changed segments with the version they were read at. Lakeview
      * refuses corrections to a stale version and returns the new version on success.
      *
-     * @param  list<array{id: int, text: string}>  $segments
+     * @param  list<array{id: string, text: string}>  $segments
      *
      * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
      * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.

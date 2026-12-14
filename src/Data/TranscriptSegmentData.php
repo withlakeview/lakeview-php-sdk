@@ -11,7 +11,7 @@ final readonly class TranscriptSegmentData
     use SerializesToArray;
 
     public function __construct(
-        public int $id,
+        public string $id,
         public float $start,
         public float $end,
         public string $text,
@@ -25,7 +25,7 @@ final readonly class TranscriptSegmentData
         $attrs = new WireAttributes($data);
 
         return new self(
-            id: $attrs->int('id'),
+            id: $attrs->string('id'),
             start: $attrs->float('start'),
             end: $attrs->float('end'),
             text: $attrs->string('text'),

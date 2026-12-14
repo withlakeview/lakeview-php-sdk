@@ -10,6 +10,7 @@
 * `TranscriptSegmentData` reads an answer without `speaker` or `speaker_name` as null and does not throw.
 * `Lakeview::capabilities()->list()` returns a `CapabilitiesData` with the list in `data` and the answer's `meta` (`plan`, `testAccount`) beside it, as the Go and TypeScript SDKs do. Read `->data` where you read the list.
 * `RestreamDestinationData::fromEmbedded()` is gone; `LiveStreamData` reads a stream's destinations itself.
+* Every id is a string, as the API spec now says. `CreatedByData::$id`, `TranscriptSegmentData::$id` and the `$teamId` of `FieldSchemaData`, `FolderShareLinkData`, `HlsLinkData`, `PublicLinkData`, `TagData`, `UploadSessionData` and `WatchLinkData` are `string`, not `int`. A payload goes out as you give it: a folder or field schema id in an array must be a string, where a whole-number string used to be sent as an integer. `folders()->move()`, `videos()->moveToFolder()` and the upload methods still take an integer and send it as a string. And `correctTranscript()` takes each segment's `id` as a string.
 * `OperationData` has two more constructor arguments, `rollupVideos` and `rollupObjects`: how many Videos and stored files an export holds. Both are null on every other Operation.
 
 ## [0.15.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.0...v0.15.1) (2026-12-13)

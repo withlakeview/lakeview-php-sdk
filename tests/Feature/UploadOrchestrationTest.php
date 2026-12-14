@@ -35,7 +35,10 @@ function uploadsResource(array $failuresByUrl = [], ?int $failureStatus = 503): 
  */
 function finalizedVideoEnvelope(): array
 {
-    return videoEnvelope(['title' => 'clip.mp4', 'status' => 'queued']);
+    $body = OpenApiSpec::answer('v1.uploads.finalize')[1];
+    $body['data']['id'] = 'vid-1';
+
+    return $body;
 }
 
 it('runs the full multipart flow from a file path and returns the created Video', function (): void {
@@ -179,7 +182,7 @@ it('merges caller source_metadata and folder_id into the finalize body', functio
         expect($body['source_metadata']['duration_seconds'])->toBe(12)
             ->and($body['source_metadata']['resolution_width'])->toBeNull()
             ->and($body['source_metadata']['probe_metadata'])->toBe(['codec' => 'h264'])
-            ->and($body['folder_id'])->toBe(99);
+            ->and($body['folder_id'])->toBe('99');
 
         return true;
     });

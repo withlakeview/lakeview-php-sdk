@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Lakeview\Sdk\Requests\GetCapabilitiesRequest;
 use Lakeview\Sdk\Requests\Uploads\CreateUploadSessionRequest;
+use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Laravel\Facades\Saloon;
 
@@ -34,7 +35,7 @@ it('stamps an Idempotency-Key on a mutating request', function (): void {
 
 it('does not stamp an Idempotency-Key on a read request', function (): void {
     $mock = Saloon::fake([
-        GetCapabilitiesRequest::class => MockResponse::make(capabilitiesEnvelope(), 200),
+        GetCapabilitiesRequest::class => MockResponse::make(OpenApiSpec::answer('v1.capabilities.index')[1], 200),
     ]);
 
     $connector = fakeConnector();

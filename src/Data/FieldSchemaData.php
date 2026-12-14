@@ -11,14 +11,14 @@ final readonly class FieldSchemaData
     use SerializesToArray;
 
     /**
-     * @param  int  $teamId  The id of the Team the field schema belongs to.
+     * @param  string  $teamId  The id of the Team the field schema belongs to.
      * @param  string  $name  The field schema's name.
      * @param  bool  $isDefault  Whether this is your Team's default field schema, the one a new Video or Live Stream follows when you send no `field_schema_id`.
      * @param  list<SchemaFieldData>  $fields  The custom fields, in the order the dashboard shows them. `key` is the name to use in `custom_fields`. `type` is `text`, `number`, `boolean`, `choice` or `choices`. `multiple` means the field takes a list of values. `choices` lists the allowed values of a choice field and is empty for any other type.
      */
     public function __construct(
         public string $id,
-        public int $teamId,
+        public string $teamId,
         public string $name,
         public bool $isDefault,
         public array $fields,
@@ -31,7 +31,7 @@ final readonly class FieldSchemaData
 
         return new self(
             id: $attrs->id(),
-            teamId: $attrs->int('team_id'),
+            teamId: $attrs->string('team_id'),
             name: $attrs->string('name'),
             isDefault: $attrs->bool('is_default'),
             fields: array_map(SchemaFieldData::fromArray(...), array_values($attrs->array('fields'))),

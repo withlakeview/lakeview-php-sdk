@@ -12,11 +12,11 @@ final readonly class CreatedByData
 
     /**
      * @param  string  $type  What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
-     * @param  int  $id  The ID of that person or API Token.
+     * @param  string  $id  The ID of that person or API Token.
      */
     public function __construct(
         public string $type,
-        public int $id,
+        public string $id,
     ) {}
 
     /** @param  array<array-key, mixed>  $data */
@@ -26,7 +26,7 @@ final readonly class CreatedByData
 
         return new self(
             type: $attrs->string('type'),
-            id: $attrs->int('id'),
+            id: $attrs->string('id'),
         );
     }
 }

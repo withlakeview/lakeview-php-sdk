@@ -29,7 +29,7 @@ final class FinalizeUploadSessionRequest extends Request implements HasBody, Pro
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{parts: list<array{part_number: int, etag: string}>, folder_id?: int|string|null, source_metadata?: array{duration_seconds?: ?int, resolution_width?: ?int, resolution_height?: ?int, probe_metadata?: ?array{video?: array{codec?: ?string, width?: ?int, height?: ?int, frame_rate?: ?float, bitrate?: ?int, aspect_ratio?: ?string, rotation?: int, color?: array{space?: ?string, transfer?: ?string, primaries?: ?string, full_range?: bool}}, audio_tracks?: list<array{key: string, codec?: ?string, channels?: ?int, sample_rate?: ?int, primary: bool, label?: ?string, language?: ?string}>, container?: ?string, bitrate?: ?int}}}  $payload */
+    /** @param  array{parts: list<array{part_number: int, etag: string}>, folder_id?: ?string, source_metadata?: array{duration_seconds?: ?int, resolution_width?: ?int, resolution_height?: ?int, probe_metadata?: ?array{video?: array{codec?: ?string, width?: ?int, height?: ?int, frame_rate?: ?float, bitrate?: ?int, aspect_ratio?: ?string, rotation?: int, color?: array{space?: ?string, transfer?: ?string, primaries?: ?string, full_range?: bool}}, audio_tracks?: list<array{key: string, codec?: ?string, channels?: ?int, sample_rate?: ?int, primary: bool, label?: ?string, language?: ?string}>, container?: ?string, bitrate?: ?int}}}  $payload */
     public function __construct(
         private readonly string $uploadSessionId,
         private readonly array $payload,

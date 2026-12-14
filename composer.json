@@ -20,7 +20,6 @@
         "evilmartians/lefthook": "^2.2",
         "laravel/pint": "^1.18",
         "nikic/php-parser": "^5.0",
-        "opis/json-schema": "^2.6",
         "orchestra/testbench": "^11.1",
         "pestphp/pest": "^5.0",
         "phpstan/phpstan": "^2.3",

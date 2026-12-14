@@ -13,7 +13,7 @@ final readonly class FolderShareLinkData
     use SerializesToArray;
 
     /**
-     * @param  int  $teamId  The Team this belongs to.
+     * @param  string  $teamId  The Team this belongs to.
      * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  ?string  $label  The name you gave the Folder Share Link, to tell your links apart, or null if none was given.
      * @param  string  $status  `active` while the link opens, `expired` once `expires_at` has passed, and `revoked` once it has been revoked.
@@ -24,7 +24,7 @@ final readonly class FolderShareLinkData
      */
     public function __construct(
         public string $id,
-        public int $teamId,
+        public string $teamId,
         public ?CreatedByData $createdBy,
         public ?string $label,
         public string $status,
@@ -41,7 +41,7 @@ final readonly class FolderShareLinkData
 
         return new self(
             id: $attrs->id(),
-            teamId: $attrs->int('team_id'),
+            teamId: $attrs->string('team_id'),
             createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
             label: $attrs->nullableString('label'),
             status: $attrs->string('status'),

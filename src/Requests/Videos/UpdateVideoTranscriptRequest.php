@@ -29,7 +29,7 @@ final class UpdateVideoTranscriptRequest extends Request implements HasBody, Pro
     #[Override]
     protected Method $method = Method::PUT;
 
-    /** @param  array{version: int, segments: list<array{id: int|string, text: string}>}  $payload */
+    /** @param  array{version: int, segments: list<array{id: string, text: string}>}  $payload */
     public function __construct(
         private readonly string $videoId,
         private readonly array $payload,
