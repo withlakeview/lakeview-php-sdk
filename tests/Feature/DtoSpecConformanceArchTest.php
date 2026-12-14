@@ -664,6 +664,8 @@ const DTO_DERIVED_PARAMETERS = [
     'OperationData' => [
         'teamId' => 'From `team_id` of ExportOperationResource; the plain OperationResource has no such attribute.',
         'createdBy' => 'From `created_by` of ExportOperationResource; the plain OperationResource has no such attribute.',
+        'rollupVideos' => 'From `rollup.videos` of ExportOperationResource; the plain OperationResource has no such attribute.',
+        'rollupObjects' => 'From `rollup.objects` of ExportOperationResource.',
         'progressStages' => 'Flattened from attributes.progress.stages (sibling of the progress->progressPercentage alias).',
         'errorReason' => 'Flattened from attributes.error.reason (sibling of the error->errorClass alias).',
     ],
