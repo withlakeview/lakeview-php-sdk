@@ -231,6 +231,62 @@ const DATA_CLASSES = [
     'TeamUsageResource' => 'UsageStatsData',
 ];
 
+// Data classes written by hand in src/Data: each reads its answer in a way the
+// spec does not say, such as one object spread over several properties.
+const HAND_WRITTEN_DATA = [
+    'CapabilityData',
+    'FolderData',
+    'ImportData',
+    'LiveEventData',
+    'LiveStreamData',
+    'OperationData',
+    'ScreeningData',
+    'ScreeningPlaybackData',
+    'UsageStatsData',
+    'VideoData',
+];
+
+// The Data class of an object the spec writes inside a model, by the model and
+// the path of the field. `created_by` is the same object in every model. An
+// object with no name here is read as a plain array.
+const INLINE_DATA = [
+    'created_by' => 'CreatedByData',
+    'ChaptersResource.chapters' => 'ChapterData',
+    'DuplicateContentResource.video' => 'DuplicateVideoData',
+    'FieldSchemaResource.fields' => 'SchemaFieldData',
+    'ImportOperationResource.failures' => 'ImportFailureData',
+    'LivePlaybackResource.transcript' => 'LiveTranscriptData',
+    'LivePlaybackResource.transcript.connection' => 'LiveTranscriptConnectionData',
+    'LiveStreamResource.bridge' => 'LiveBridgeData',
+    'PlaybackResource.captions' => 'CaptionData',
+    'PlaybackResource.audio_tracks' => 'PlaybackAudioTrackData',
+    'TeamUsageResource.meters' => 'UsageMeterData',
+    'TeamUsageResource.budget' => 'UsageBudgetData',
+    'TeamUsageResource.live' => 'UsageLiveLevelsData',
+    'TeamUsageResource.live.webinar_emails' => 'WebinarEmailsData',
+    'TranscriptResource.segments' => 'TranscriptSegmentData',
+    'VideoTotalsResource.whole' => 'ViewingTotalsData',
+    'VideoTotalsResource.on_demand' => 'ViewingTotalsData',
+    'VideoTotalsResource.live' => 'LiveViewingTotalsData',
+];
+
+// A property that is not its field's name in camel case.
+const PROPERTY_NAMES = [
+    'AssetData.type' => 'assetType',
+];
+
+// Fields that hold a credential, kept out of stack traces.
+const SENSITIVE_FIELDS = [
+    'FolderShareLinkData' => ['url'],
+    'HlsLinkData' => ['url'],
+    'LiveEventRegistrationData' => ['join_url'],
+    'PublicLinkData' => ['url'],
+    'StudioGuestLinkData' => ['url'],
+    'TestAccountData' => ['token', 'claim_url', 'claude_mcp_add'],
+    'WatchLinkData' => ['url'],
+    'WebhookEndpointData' => ['signing_secret'],
+];
+
 // The namespaces the generated classes import from.
 const SDK = 'Lakeview\\Sdk\\';
 const SALOON = 'Saloon\\';
@@ -466,6 +522,189 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
         .implode("\n", [...$methods, ...$protected])."}\n";
 }
 
+/** The Data class that reads a model. */
+function dataClassOf(string $model): string
+{
+    return DATA_CLASSES[$model] ?? str_replace('Resource', 'Data', $model);
+}
+
+/**
+ * One field of a Data class: its property, its PHP type, the PHPDoc type when the PHP
+ * type says too little, and the PHP that reads it from `$attrs`. A named object inside
+ * the field is added to `$inline` with its fields.
+ *
+ * @param  array<string, mixed>  $field
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @param  array<string, list<array{string, list<array<string, mixed>>}>>  $inline
+ * @return array{name: string, type: string, doc: ?string, read: string, description: ?string, wire: string}
+ */
+function dataField(array $field, string $class, string $path, bool $optional, array $schemas, array &$inline): array
+{
+    $wire = $field['name'];
+    $path .= '.'.$wire;
+    $nullable = $optional || ($field['nullable'] ?? false) || ! $field['required'];
+    if ($field['kind'] === 'ref') {
+        $field = [...$schemas[$field['schema']], 'description' => $field['description'] ?? null];
+    }
+    $named = INLINE_DATA[$path] ?? INLINE_DATA[substr($path, (int) strpos($path, '.') + 1)] ?? null;
+    $items = $field['items'] ?? ['kind' => 'mixed'];
+    $read = fn (string $method): string => "\$attrs->{$method}('{$wire}')";
+    $scalars = ['string' => 'string', 'integer' => 'int', 'number' => 'float', 'boolean' => 'bool'];
+    $kind = $field['kind'];
+
+    if (isset($scalars[$kind])) {
+        [$type, $doc] = [$scalars[$kind], null];
+        $code = $read($nullable ? 'nullable'.ucfirst($type) : $type);
+    } elseif ($kind === 'object' && $named !== null) {
+        $inline[$named][] = [$path, $field['fields']];
+        [$type, $doc] = [$named, null];
+        $code = $nullable ? "\$attrs->nullableInto('{$wire}', {$named}::fromArray(...))" : "{$named}::fromArray({$read('array')})";
+    } elseif ($kind === 'array' && $items['kind'] === 'object' && $named !== null) {
+        $inline[$named][] = [$path, $items['fields']];
+        [$type, $doc] = ['array', "list<{$named}>"];
+        $code = "array_map({$named}::fromArray(...), array_values({$read('array')}))";
+    } elseif ($kind === 'array' && $items['kind'] === 'string') {
+        [$type, $doc] = ['array', 'list<string>'];
+        $code = $read('stringList');
+    } elseif ($kind === 'array') {
+        [$type, $doc] = ['array', phpDocType([...$field, 'nullable' => false], $schemas)];
+        $code = $nullable ? $read('nullableArray') : "array_values({$read('array')})";
+    } elseif ($kind === 'object' || $kind === 'map') {
+        [$type, $doc] = ['array', phpDocType([...$field, 'nullable' => false], $schemas)];
+        $code = $read($nullable ? 'nullableArray' : 'array');
+    } else {
+        [$type, $doc, $nullable] = ['mixed', null, false];
+        $code = $read('raw');
+    }
+    if ($nullable && str_starts_with($code, 'array_map(') || $nullable && str_contains($code, 'stringList')) {
+        throw new RuntimeException("generate: no rule for the nullable list {$path}");
+    }
+
+    return [
+        'name' => PROPERTY_NAMES[$class.'.'.$wire] ?? camel($wire),
+        'type' => ($nullable ? '?' : '').$type,
+        'doc' => $doc === null ? null : ($nullable ? '?' : '').$doc,
+        'read' => $code,
+        'description' => isset($field['description']) ? trim((string) preg_replace('/\s+/', ' ', $field['description'])) : null,
+        'wire' => $wire,
+    ];
+}
+
+/**
+ * One Data class as PHP source. A model's class has the resource `id` first and reads
+ * with `fromJsonApi()`; the class of an object inside a model reads with `fromArray()`.
+ *
+ * @param  list<array<string, mixed>>  $fields
+ * @param  list<string>  $optional  Fields that not every model of the class sends.
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @param  array<string, list<array{string, list<array<string, mixed>>}>>  $inline
+ */
+function dataClass(string $class, string $path, array $fields, bool $model, array $optional, array $schemas, array &$inline): string
+{
+    $properties = $model ? [['name' => 'id', 'type' => 'string', 'doc' => null, 'read' => '$attrs->id()', 'description' => null, 'wire' => 'id']] : [];
+    foreach ($fields as $field) {
+        $properties[] = dataField($field, $class, $path, in_array($field['name'], $optional, true), $schemas, $inline);
+    }
+
+    $docs = [];
+    $arguments = [];
+    $reads = [];
+    $sensitive = false;
+    foreach ($properties as $property) {
+        if ($property['doc'] !== null || $property['description'] !== null) {
+            $docs[] = rtrim('@param  '.($property['doc'] ?? $property['type']).'  $'.$property['name'].'  '.$property['description']);
+        }
+        $secret = $property['wire'] !== 'id' && in_array($property['wire'], SENSITIVE_FIELDS[$class] ?? [], true);
+        $sensitive = $sensitive || $secret;
+        $arguments[] = ($secret ? '#[SensitiveParameter] ' : '').'public '.$property['type'].' $'.$property['name'];
+        $reads[] = $property['name'].': '.$property['read'];
+    }
+    if (str_contains(implode('', $docs), '*/')) {
+        throw new RuntimeException("generate: a description of {$class} would end its comment");
+    }
+
+    $constructorDoc = match (count($docs)) {
+        0 => '',
+        1 => "    /** {$docs[0]} */\n",
+        default => "    /**\n     * ".implode("\n     * ", $docs)."\n     */\n",
+    };
+
+    return HEADER.'namespace '.SDK."Data;\n\n"
+        .($sensitive ? "use SensitiveParameter;\n\n" : '')
+        ."final readonly class {$class}\n{\n    use SerializesToArray;\n\n"
+        .$constructorDoc
+        ."    public function __construct(\n        ".implode(",\n        ", $arguments).",\n    ) {}\n\n"
+        .'    /** @param  array<'.($model ? 'string' : 'array-key').", mixed>  \$data */\n"
+        .'    public static function '.($model ? 'fromJsonApi' : 'fromArray')."(array \$data): self\n    {\n"
+        .'        $attrs = '.($model ? 'WireAttributes::ofResource($data)' : 'new WireAttributes($data)').";\n\n"
+        ."        return new self(\n            ".implode(",\n            ", $reads).",\n        );\n    }\n}\n";
+}
+
+/**
+ * Every generated Data class: one for each model an operation answers with, and one
+ * for each object INLINE_DATA names.
+ *
+ * @param  array{schemas: list<array<string, mixed>>, operations: list<array<string, mixed>>}  $api
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @return array<string, string>
+ */
+function dataClasses(array $api, array $schemas): array
+{
+    $attributes = fn (string $model): array => array_column($schemas[$model]['fields'], null, 'name')['attributes']['fields'];
+
+    $models = [];
+    foreach ($api['operations'] as $operation) {
+        if (isset($operation['answer']['model'])) {
+            $models[dataClassOf($operation['answer']['model'])][$operation['answer']['model']] = true;
+        }
+    }
+
+    $files = [];
+    $inline = [];
+    foreach ($models as $class => $ofClass) {
+        $ofClass = array_keys($ofClass);
+        if (in_array($class, HAND_WRITTEN_DATA, true)) {
+            foreach ($ofClass as $model) {
+                dataClass($class, $model, $attributes($model), true, [], $schemas, $inline);
+            }
+
+            continue;
+        }
+        usort($ofClass, fn (string $a, string $b): int => count($attributes($b)) <=> count($attributes($a)));
+        $fields = $attributes($ofClass[0]);
+        $optional = [];
+        foreach (array_slice($ofClass, 1) as $smaller) {
+            $sent = array_column($attributes($smaller), 'name');
+            $optional = [...$optional, ...array_diff(array_column($fields, 'name'), $sent)];
+            if (array_diff($sent, array_column($fields, 'name')) !== []) {
+                throw new RuntimeException("generate: {$ofClass[0]} does not hold every field of {$smaller}, so {$class} cannot read both");
+            }
+        }
+        $files[$class] = dataClass($class, $ofClass[0], $fields, true, array_values($optional), $schemas, $inline);
+    }
+
+    $used = [];
+    while ($inline !== []) {
+        $class = array_key_first($inline);
+        $places = $inline[$class];
+        unset($inline[$class]);
+        foreach ($places as [$path, $fields]) {
+            $used[] = $path;
+            $content = dataClass($class, $path, $fields, false, [], $schemas, $inline);
+            if (($files[$class] ??= $content) !== $content) {
+                throw new RuntimeException("generate: {$path} is not the same object as the others named {$class}");
+            }
+        }
+    }
+    foreach (array_keys(INLINE_DATA) as $key) {
+        if (array_filter($used, fn (string $path): bool => $path === $key || str_ends_with($path, '.'.$key) && ! str_contains($key, '.')) === []) {
+            throw new RuntimeException("generate: INLINE_DATA names {$key}, which api.json does not have");
+        }
+    }
+
+    return $files;
+}
+
 $root = dirname(__DIR__);
 /** @var array{schemas: list<array<string, mixed>>, operations: list<array<string, mixed>>} $api */
 $api = json_decode((string) file_get_contents($root.'/api.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -487,15 +726,19 @@ foreach ($api['operations'] as $operation) {
     }
 }
 
+$written = ['src/Requests/' => $files, 'src/Data/' => dataClasses($api, $schemas)];
+
 $check = in_array('--check', $argv, true);
 $stale = false;
-foreach ($files as $class => $content) {
-    $target = $root.'/src/Requests/'.str_replace('\\', '/', $class).'.php';
-    if (! $check) {
-        file_put_contents($target, $content);
-    } elseif (! is_file($target) || file_get_contents($target) !== $content) {
-        fwrite(STDERR, "generate: {$class} is not what api.json produces; run php scripts/generate.php\n");
-        $stale = true;
+foreach ($written as $directory => $classes) {
+    foreach ($classes as $class => $content) {
+        $target = $root.'/'.$directory.str_replace('\\', '/', $class).'.php';
+        if (! $check) {
+            file_put_contents($target, $content);
+        } elseif (! is_file($target) || file_get_contents($target) !== $content) {
+            fwrite(STDERR, "generate: {$class} is not what api.json produces; run php scripts/generate.php\n");
+            $stale = true;
+        }
     }
 }
 
@@ -503,5 +746,5 @@ if ($stale) {
     exit(1);
 }
 if (! $check) {
-    echo 'generate: '.count($files)." request classes\n";
+    echo 'generate: '.count($written['src/Requests/']).' request classes, '.count($written['src/Data/'])." data classes\n";
 }

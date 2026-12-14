@@ -57,9 +57,9 @@ it('reads the live, on-demand and whole Video Totals from the response', functio
         ->and($totals->onDemand->completionRate)->toBe(0.25)
         ->and($totals->toArray())->toBe([
             'id' => 'vid-1',
+            'whole' => ['viewers' => 9, 'plays' => 14, 'minutesWatched' => 52.5, 'completionRate' => 0.25, 'averagePercentWatched' => 0.5],
             'live' => ['viewers' => 4, 'plays' => 5, 'minutesWatched' => 20.0, 'completionRate' => null, 'averagePercentWatched' => null],
             'onDemand' => ['viewers' => 7, 'plays' => 9, 'minutesWatched' => 32.5, 'completionRate' => 0.25, 'averagePercentWatched' => 0.5],
-            'whole' => ['viewers' => 9, 'plays' => 14, 'minutesWatched' => 52.5, 'completionRate' => 0.25, 'averagePercentWatched' => 0.5],
         ]);
 
     Saloon::assertSent(function (GetVideoTotalsRequest $request, Response $response): bool {

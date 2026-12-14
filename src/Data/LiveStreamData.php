@@ -101,8 +101,9 @@ final readonly class LiveStreamData
             ingestServerUrl: $ingest->nullableString('server_url'),
             ingestStreamKey: $ingest->nullableString('stream_key'),
             availableActions: $meta->nullableArray('available_actions') ?? [],
+            // The stream lists its destinations as flat objects that carry their `id`.
             restreamDestinations: array_map(
-                RestreamDestinationData::fromEmbedded(...),
+                fn (array $destination): RestreamDestinationData => RestreamDestinationData::fromJsonApi(['id' => $destination['id'] ?? null, 'attributes' => $destination]),
                 array_values($attrs->array('restream_destinations')),
             ),
             teamId: $attrs->int('team_id'),
