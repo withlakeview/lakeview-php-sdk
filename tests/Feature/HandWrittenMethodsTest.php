@@ -52,7 +52,7 @@ dataset('hand-written methods', [
     'videos.replaceChapters with none' => [fn (): mixed => Lakeview::videos()->replaceChapters('vid-1', []), 'PUT /videos/vid-1/chapters', ['chapters' => []]],
     'videos.retranscribe' => [fn (): mixed => Lakeview::videos()->retranscribe('vid-1'), 'POST /videos/vid-1/retranscribe', []],
     'videos.retranscribe in a language' => [fn (): mixed => Lakeview::videos()->retranscribe('vid-1', 'sq'), 'POST /videos/vid-1/retranscribe', ['language' => 'sq']],
-    'videos.correctTranscript' => [fn (): mixed => Lakeview::videos()->correctTranscript('vid-1', 3, [['index' => 0, 'text' => 'Hi']]), 'PUT /videos/vid-1/transcript', ['version' => 3, 'segments' => [['index' => 0, 'text' => 'Hi']]]],
+    'videos.correctTranscript' => [fn (): mixed => Lakeview::videos()->correctTranscript('vid-1', 3, [['id' => '12', 'text' => 'Hi']]), 'PUT /videos/vid-1/transcript', ['version' => 3, 'segments' => [['id' => '12', 'text' => 'Hi']]]],
     'videos.list' => [fn (): mixed => Lakeview::videos()->list(), 'GET /videos'],
     'videos.list in no folder' => [fn (): mixed => Lakeview::videos()->list(folderId: null), 'GET /videos', null, ['filter[folder_id]' => 'null']],
     'videos.list filtered' => [fn (): mixed => Lakeview::videos()->list(7, ['a', 'b'], ['region' => ['eu', 'us'], 'public' => true], ['owner'], true), 'GET /videos', null, ['filter[folder_id]' => '7', 'filter[tags]' => 'a,b', 'filter[custom_fields.region]' => ['eu', 'us'], 'filter[custom_fields.public]' => 'true', 'filter[custom_fields_missing]' => 'owner', 'filter[not_matching_fields]' => 'true']],

@@ -23,14 +23,14 @@ final readonly class FolderData
     public function __construct(
         public string $id,
         public string $name,
-        public ?int $parentId,
+        public ?string $parentId,
         public string $createdAt,
         public string $updatedAt,
         public array $subfolders,
         public array $videos,
         public ?int $subfoldersCount,
         public ?int $videosCount,
-        public int $teamId,
+        public string $teamId,
         public ?CreatedByData $createdBy,
     ) {}
 
@@ -71,14 +71,14 @@ final readonly class FolderData
         return new self(
             id: $attrs->id(),
             name: $attrs->string('name'),
-            parentId: $attrs->nullableInt('parent_id'),
+            parentId: $attrs->nullableString('parent_id'),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
             subfolders: $subfolders,
             videos: $videos,
             subfoldersCount: $counts->nullableInt('subfolders_count'),
             videosCount: $counts->nullableInt('videos_count'),
-            teamId: $attrs->int('team_id'),
+            teamId: $attrs->string('team_id'),
             createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
         );
     }

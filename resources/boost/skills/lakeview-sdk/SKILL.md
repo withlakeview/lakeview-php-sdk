@@ -100,7 +100,7 @@ $result = Lakeview::uploads()->start(
         // $progress->bytesUploaded, ->totalBytes, ->partsCompleted, ->totalParts
     },
     sourceMetadata: ['duration_seconds' => 612, 'resolution_width' => 1920, 'resolution_height' => 1080],
-    folderId: null,          // optional int
+    folderId: null,          // optional string
     contentType: null,       // derived from extension when null
 );
 
@@ -297,7 +297,7 @@ $tag       = Lakeview::videos()->renameTag($tagId, 'Product demo'); // TagData w
 Lakeview::videos()->deleteTag($tagId);               // removes it from all Videos
 $video     = Lakeview::videos()->create(['title' => 'Demo', 'tags' => ['marketing']]); // $video->tags is list<string>, cleaned: 'Product Demo' becomes 'product-demo'
 $video     = Lakeview::videos()->update($id, ['title' => 'Updated', 'tags' => []]);
-$video     = Lakeview::videos()->create(['title' => 'Demo', 'field_schema_id' => 12, 'custom_fields' => ['partner' => 'Acme']]); // without field_schema_id, your Team's default schema; field_schema_id needs custom_fields with it
+$video     = Lakeview::videos()->create(['title' => 'Demo', 'field_schema_id' => '12', 'custom_fields' => ['partner' => 'Acme']]); // without field_schema_id, your Team's default schema; field_schema_id needs custom_fields with it
 $video     = Lakeview::videos()->update($id, ['title' => 'Demo', 'tags' => [], 'custom_fields' => ['partner' => 'Acme']]); // replaces every custom field value
 $schemas   = Lakeview::fieldSchemas()->list();       // list<FieldSchemaData>: id, teamId, name, isDefault, fields (list<SchemaFieldData>: key, label, type, required, multiple, choices)
             Lakeview::videos()->delete($id);           // void; 204
@@ -334,7 +334,7 @@ A `VideoData` and a `LiveStreamData` carry `customFields` (values by field key),
 
 ## Folders resource (quick reference)
 
-Folder ids are strings, like every resource id; `FolderData::$parentId` is an int. A parent, target folder or field schema id (`folders()->inside()` and `move()`, `videos()->list()` and `moveToFolder()`, `uploads()` `folderId`, and the `parent_id`, `folder_id` and `field_schema_id` payload keys) takes either form.
+Folder ids are strings, like every resource id; `FolderData::$parentId` too. A parent or target folder id given as a method argument (`folders()->inside()` and `move()`, `videos()->list()` and `moveToFolder()`, `uploads()` `folderId`) may also be an int and is sent as a string. In a payload array, `parent_id`, `folder_id` and `field_schema_id` must be strings.
 
 ```php
 $folders = Lakeview::folders()->list();         // list<FolderData>, every folder (all pages)
@@ -343,7 +343,7 @@ $folders = Lakeview::folders()->inside($id);    // folders directly inside that 
 $folder  = Lakeview::folders()->get($id, include: ['subfolders', 'videos']); // FolderData
 $folder->videosCount;     // videos directly in the folder: set by get(), list(), topLevel() and inside(); null on a folder a write returns
 $folder->subfoldersCount; // set by get() only; null on the lists
-$folder  = Lakeview::folders()->create(['name' => 'Drafts', 'parent_id' => 7]); // returns the existing folder if the name is taken there
+$folder  = Lakeview::folders()->create(['name' => 'Drafts', 'parent_id' => '7']); // returns the existing folder if the name is taken there
 $folder  = Lakeview::folders()->update($id, ['name' => 'Renamed']);
 $folder  = Lakeview::folders()->move($id, 3);   // null moves it to the top level
            Lakeview::folders()->delete($id);    // void; 204
