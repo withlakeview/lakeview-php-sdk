@@ -257,6 +257,7 @@ const INLINE_DATA = [
     'ImportOperationResource.failures' => 'ImportFailureData',
     'LivePlaybackResource.transcript' => 'LiveTranscriptData',
     'LivePlaybackResource.transcript.connection' => 'LiveTranscriptConnectionData',
+    'LiveStreamCredentialResource.bridge' => 'LiveBridgeData',
     'LiveStreamResource.bridge' => 'LiveBridgeData',
     'PlaybackResource.captions' => 'CaptionData',
     'PlaybackResource.audio_tracks' => 'PlaybackAudioTrackData',
@@ -688,6 +689,9 @@ function dataClasses(array $api, array $schemas): array
         $class = array_key_first($inline);
         $places = $inline[$class];
         unset($inline[$class]);
+        if (in_array($class, HAND_WRITTEN_DATA, true)) {
+            throw new RuntimeException("generate: INLINE_DATA names {$class}, which is written by hand");
+        }
         foreach ($places as [$path, $fields]) {
             $used[] = $path;
             $content = dataClass($class, $path, $fields, false, [], $schemas, $inline);
