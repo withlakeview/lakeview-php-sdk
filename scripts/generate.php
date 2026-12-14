@@ -3,9 +3,12 @@
 
 declare(strict_types=1);
 
-// Writes the request classes under src/Requests from api.json, the hub's
-// reading of the API spec: one Saloon request per API operation, and one more
-// for the dry run of each operation that has one.
+// Writes, from api.json, the hub's reading of the API spec:
+//   - the request classes under src/Requests: one Saloon request per API operation, and
+//     one more for the dry run of each operation that has one;
+//   - the Data classes under src/Data;
+//   - one trait per resource under src/Resources/Generated, with the methods that only
+//     send one request and return its answer.
 //
 //   php scripts/generate.php           write the files
 //   php scripts/generate.php --check   exit 1 when a file differs from what would be written
@@ -289,6 +292,36 @@ const SENSITIVE_FIELDS = [
     'WebhookEndpointData' => ['signing_secret'],
 ];
 
+// Resource methods written by hand in src/Resources, as `resource.method` of api.json:
+// each takes other arguments than its request, or does more than send it. The methods
+// of a request under HAND_WRITTEN are written by hand too.
+const HAND_WRITTEN_METHODS = [
+    'audioTracks.upload',
+    'folders.move',
+    'liveEvents.createRegistration',
+    'liveEvents.reschedule',
+    'liveStreams.linkRecording',
+    'liveStreams.updateScheduledStart',
+    'operations.wait',
+    'team.updateOverageBudgetCents',
+    'uploads.start',
+    'videos.correctTranscript',
+    'videos.moveToFolder',
+    'videos.renameTag',
+    'videos.replaceChapters',
+    'videos.requestCaptionTranslations',
+    'videos.retranscribe',
+];
+
+// Methods that name their body something other than their request does.
+const METHOD_BODY_ARGUMENTS = [
+    'audioTracks.update' => 'attributes',
+    'folders.create' => 'attributes',
+    'folders.update' => 'attributes',
+    'videos.create' => 'attributes',
+    'videos.update' => 'attributes',
+];
+
 // The namespaces the generated classes import from.
 const SDK = 'Lakeview\\Sdk\\';
 const SALOON = 'Saloon\\';
@@ -382,8 +415,14 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
     $methods = [];
     $protected = [];
 
-    foreach ($operation['path_params'] as $parameter) {
-        $arguments[] = 'private readonly string $'.pathId($parameter);
+    $argumentDocs = [];
+    foreach (requestArguments($operation, $preview, $schemas) as $argument) {
+        $arguments[] = ($argument['sensitive'] ? '#[SensitiveParameter] ' : '')
+            .($argument['name'] === 'idempotencyKey' ? '' : 'private readonly ')
+            .$argument['type'].' $'.$argument['name'].($argument['default'] === null ? '' : ' = '.$argument['default']);
+        if ($argument['doc'] !== null) {
+            $argumentDocs[] = "@param  {$argument['doc']}  \${$argument['name']}";
+        }
     }
     if ($operation['path_params'] !== []) {
         $traits[] = 'EncodesPathParameters';
@@ -392,17 +431,11 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
         $traits[] = 'HasIdempotencyKey';
     }
 
-    $argumentDocs = [];
-    $body = $operation['body'] ?? null;
-    if ($body !== null) {
+    if (isset($operation['body'])) {
         $bodyName = BODY_ARGUMENTS[$id] ?? 'payload';
-        $fields = ($body['kind'] === 'ref' ? $schemas[$body['schema']] : $body)['fields'];
-        $sensitive = in_array($id, SENSITIVE_BODIES, true) ? '#[SensitiveParameter] ' : '';
-        $arguments[] = $sensitive.'private readonly array $'.$bodyName.($body['required'] ? '' : ' = []');
-        if ($sensitive !== '') {
+        if (in_array($id, SENSITIVE_BODIES, true)) {
             $imports[] = 'SensitiveParameter';
         }
-        $argumentDocs[] = '@param  '.arrayShape($fields, $schemas).'  $'.$bodyName;
         $traits[] = $bodyName === 'payload' ? 'SendsPayload' : 'HasJsonBody';
         $interfaces[] = 'HasBody';
         $imports[] = SALOON.'Contracts\\Body\\HasBody';
@@ -416,29 +449,17 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
     $query = [];
     foreach ($preview ? [] : $operation['query'] as $parameter) {
         $argument = queryArgument($parameter['name']);
-        if (! in_array($parameter['kind'], ['string', 'boolean', 'ref'], true)) {
-            throw new RuntimeException("generate: no rule for the {$parameter['kind']} query parameter {$parameter['name']} of {$id}");
-        }
-        if ($parameter['kind'] === 'boolean' || ($parameter['enum'] ?? []) === ['true']) {
-            $arguments[] = "private readonly bool \${$argument} = false";
-            $query[$parameter['name']] = "\$this->{$argument} ? 'true' : null";
-        } else {
-            $arguments[] = $parameter['required'] ? "private readonly string \${$argument}" : "private readonly ?string \${$argument} = null";
-            $query[$parameter['name']] = "\$this->{$argument}";
-        }
+        $query[$parameter['name']] = $parameter['kind'] === 'boolean' || ($parameter['enum'] ?? []) === ['true']
+            ? "\$this->{$argument} ? 'true' : null"
+            : "\$this->{$argument}";
         $allRequired = ($allRequired ?? true) && $parameter['required'];
     }
     if (! $preview && in_array($id, TAKES_INCLUDE, true)) {
-        $arguments[] = 'private readonly array $include = []';
-        $argumentDocs[] = '@param  array<string>  $include';
         $query['include'] = "\$this->include === [] ? null : implode(',', \$this->include)";
         $allRequired = false;
     }
 
     $takesKey = ! $preview && in_array($id, TAKES_IDEMPOTENCY_KEY, true);
-    if ($takesKey) {
-        $arguments[] = '?string $idempotencyKey = null';
-    }
 
     $path = preg_replace_callback(
         '/\{(\w+)\}/',
@@ -522,6 +543,165 @@ function requestClass(array $operation, string $class, bool $preview, array $sch
         ."    #[Override]\n    protected Method \$method = Method::{$operation['http_method']};\n\n"
         .$constructor
         .implode("\n", [...$methods, ...$protected])."}\n";
+}
+
+/**
+ * The constructor arguments of an operation's request, in order: each with its PHP
+ * type, name, default (null for none), whether it holds a credential, and its `@param`
+ * line (null for none).
+ *
+ * @param  array<string, mixed>  $operation
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @return list<array{type: string, name: string, default: ?string, sensitive: bool, doc: ?string, body: bool}>
+ */
+function requestArguments(array $operation, bool $preview, array $schemas): array
+{
+    $id = $operation['operation_id'];
+    $argument = fn (string $type, string $name, ?string $default = null, bool $sensitive = false, ?string $doc = null, bool $body = false): array => ['type' => $type, 'name' => $name, 'default' => $default, 'sensitive' => $sensitive, 'doc' => $doc, 'body' => $body];
+
+    $arguments = [];
+    foreach ($operation['path_params'] as $parameter) {
+        $arguments[] = $argument('string', pathId($parameter));
+    }
+
+    $body = $operation['body'] ?? null;
+    if ($body !== null) {
+        $name = BODY_ARGUMENTS[$id] ?? 'payload';
+        $fields = ($body['kind'] === 'ref' ? $schemas[$body['schema']] : $body)['fields'];
+        $arguments[] = $argument('array', $name, $body['required'] ? null : '[]', in_array($id, SENSITIVE_BODIES, true), arrayShape($fields, $schemas), true);
+    }
+
+    foreach ($preview ? [] : $operation['query'] as $parameter) {
+        if (! in_array($parameter['kind'], ['string', 'boolean', 'ref'], true)) {
+            throw new RuntimeException("generate: no rule for the {$parameter['kind']} query parameter {$parameter['name']} of {$id}");
+        }
+        $name = queryArgument($parameter['name']);
+        $arguments[] = match (true) {
+            $parameter['kind'] === 'boolean' || ($parameter['enum'] ?? []) === ['true'] => $argument('bool', $name, 'false'),
+            $parameter['required'] => $argument('string', $name),
+            default => $argument('?string', $name, 'null'),
+        };
+    }
+    if (! $preview && in_array($id, TAKES_INCLUDE, true)) {
+        $arguments[] = $argument('array', 'include', '[]', doc: 'array<string>');
+    }
+    if (! $preview && in_array($id, TAKES_IDEMPOTENCY_KEY, true)) {
+        $arguments[] = $argument('?string', 'idempotencyKey', 'null');
+    }
+
+    return $arguments;
+}
+
+/**
+ * A description of the spec as the lines of a doc comment, at the given indent.
+ */
+function docLines(string $text, string $indent): string
+{
+    $lines = array_map(fn (string $line): string => rtrim($indent.' * '.$line), explode("\n", str_replace('*/', '* /', trim($text))));
+
+    return implode("\n", $lines)."\n";
+}
+
+/**
+ * One resource method as PHP source, with the classes it imports added to `$imports`.
+ *
+ * @param  array<string, mixed>  $operation
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @param  list<string>  $imports
+ */
+function resourceMethod(array $operation, array $schemas, array &$imports): string
+{
+    $id = $operation['operation_id'];
+    $key = $operation['resource'].'.'.$operation['method'];
+    $class = REQUESTS[$id];
+    $request = substr($class, (int) strrpos('\\'.$class, '\\'));
+    $imports[] = SDK.'Requests\\'.$class;
+
+    $declared = [];
+    $passed = [];
+    $tags = [];
+    foreach (requestArguments($operation, false, $schemas) as $argument) {
+        $name = $argument['body'] ? METHOD_BODY_ARGUMENTS[$key] ?? $argument['name'] : $argument['name'];
+        // A method always takes its body: only the request lets it be left out.
+        $default = $argument['body'] ? null : $argument['default'];
+        if ($argument['sensitive']) {
+            $imports[] = 'SensitiveParameter';
+        }
+        $declared[] = ($argument['sensitive'] ? '#[SensitiveParameter] ' : '').$argument['type'].' $'.$name.($default === null ? '' : ' = '.$default);
+        $passed[] = '$'.$name;
+        if ($argument['doc'] !== null) {
+            $tags[] = "@param  {$argument['doc']}  \${$name}";
+        }
+    }
+
+    $answer = $operation['answer'] ?? null;
+    $new = "new {$request}".($passed === [] ? '' : '('.implode(', ', $passed).')');
+    if ($answer === null) {
+        $returns = 'void';
+        $body = "\$this->sendForNoContent({$new});";
+    } else {
+        $dto = dataClassOf($answer['model']);
+        $imports[] = SDK.'Data\\'.$dto;
+        $returns = $answer['form'] === 'one' ? $dto : 'array';
+        if ($answer['form'] !== 'one') {
+            $tags[] = "@return list<{$dto}>";
+        }
+        $body = match ($answer['form']) {
+            'pages' => "return \$this->sendForAllPages(fn (): {$request} => {$new});",
+            'cursor' => "return \$this->sendForAllCursorPages(fn (): {$request} => {$new});",
+            default => "return \$this->sendFor({$new});",
+        };
+    }
+    $walks = match ($answer['form'] ?? null) {
+        'pages', 'cursor' => "\n\nThe API pages this list; the SDK reads every page into one list.",
+        default => '',
+    };
+
+    $doc = "    /**\n".docLines(rtrim($operation['summary'], '.').'.'.(trim($operation['description'] ?? '') === '' ? '' : "\n\n".trim($operation['description'])).$walks, '    ');
+    if ($tags !== []) {
+        $doc .= "     *\n".implode('', array_map(fn (string $tag): string => "     * {$tag}\n", $tags));
+    }
+
+    return $doc."     */\n    public function {$operation['method']}(".implode(', ', $declared)."): {$returns}\n    {\n        {$body}\n    }\n";
+}
+
+/**
+ * The trait of each resource, by its class name under src/Resources.
+ *
+ * @param  array{operations: list<array<string, mixed>>}  $api
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @return array<string, string>
+ */
+function resourceTraits(array $api, array $schemas): array
+{
+    $methods = [];
+    $imports = [];
+    foreach ($api['operations'] as $operation) {
+        $resource = $operation['resource'];
+        if (in_array($operation['operation_id'], HAND_WRITTEN, true) || in_array($resource.'.'.$operation['method'], HAND_WRITTEN_METHODS, true)) {
+            continue;
+        }
+        $imports[$resource] ??= [];
+        $methods[$resource][$operation['method']] = resourceMethod($operation, $schemas, $imports[$resource]);
+    }
+
+    $files = [];
+    foreach ($methods as $resource => $sources) {
+        ksort($sources);
+        $uses = array_unique($imports[$resource]);
+        sort($uses);
+        $name = ucfirst($resource).'Methods';
+        $files['Generated\\'.$name] = HEADER.'namespace '.SDK."Resources\\Generated;\n\n"
+            .implode('', array_map(fn (string $import): string => "use {$import};\n", $uses))."\n"
+            ."/**\n * The methods of ".ucfirst($resource)."Resource that send one request and return its answer.\n *\n"
+            ." * Every method throws LakeviewRequestException on a 4xx or 5xx response, and\n"
+            ." * MissingFieldException when the response leaves out a field the API always sends; the\n"
+            ." * request may then have succeeded on the server. A list the API pages throws\n"
+            ." * ListPagingException when its pages cannot be read whole.\n */\n"
+            ."trait {$name}\n{\n".implode("\n", $sources)."}\n";
+    }
+
+    return $files;
 }
 
 /** The Data class that reads a model. */
@@ -731,7 +911,7 @@ foreach ($api['operations'] as $operation) {
     }
 }
 
-$written = ['src/Requests/' => $files, 'src/Data/' => dataClasses($api, $schemas)];
+$written = ['src/Requests/' => $files, 'src/Data/' => dataClasses($api, $schemas), 'src/Resources/' => resourceTraits($api, $schemas)];
 
 $check = in_array('--check', $argv, true);
 $stale = false;
@@ -739,6 +919,9 @@ foreach ($written as $directory => $classes) {
     foreach ($classes as $class => $content) {
         $target = $root.'/'.$directory.str_replace('\\', '/', $class).'.php';
         if (! $check) {
+            if (! is_dir(dirname($target))) {
+                mkdir(dirname($target));
+            }
             file_put_contents($target, $content);
         } elseif (! is_file($target) || file_get_contents($target) !== $content) {
             fwrite(STDERR, "generate: {$class} is not what api.json produces; run php scripts/generate.php\n");
@@ -751,5 +934,5 @@ if ($stale) {
     exit(1);
 }
 if (! $check) {
-    echo 'generate: '.count($written['src/Requests/']).' request classes, '.count($written['src/Data/'])." data classes\n";
+    echo 'generate: '.count($written['src/Requests/']).' request classes, '.count($written['src/Data/']).' data classes, '.count($written['src/Resources/'])." resource traits\n";
 }

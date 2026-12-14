@@ -8,21 +8,17 @@ use Closure;
 use InvalidArgumentException;
 use Lakeview\Sdk\Concerns\SendsTypedRequests;
 use Lakeview\Sdk\Data\CostEnvelopeData;
-use Lakeview\Sdk\Data\DuplicateContentData;
 use Lakeview\Sdk\Data\UploadPlan;
 use Lakeview\Sdk\Data\UploadProgress;
 use Lakeview\Sdk\Data\UploadResult;
-use Lakeview\Sdk\Data\UploadSessionData;
 use Lakeview\Sdk\Data\VideoData;
 use Lakeview\Sdk\Exceptions\LakeviewRequestException;
 use Lakeview\Sdk\Exceptions\MissingFieldException;
-use Lakeview\Sdk\Requests\Uploads\CancelUploadSessionRequest;
-use Lakeview\Sdk\Requests\Uploads\CheckDuplicateUploadRequest;
 use Lakeview\Sdk\Requests\Uploads\CreateUploadSessionRequest;
 use Lakeview\Sdk\Requests\Uploads\FinalizeUploadSessionRequest;
-use Lakeview\Sdk\Requests\Uploads\GetUploadSessionRequest;
 use Lakeview\Sdk\Requests\Uploads\PreviewUploadSessionRequest;
 use Lakeview\Sdk\Requests\Uploads\ResumeUploadSessionRequest;
+use Lakeview\Sdk\Resources\Generated\UploadsMethods;
 use Lakeview\Sdk\Upload\MultipartUploader;
 use Saloon\Http\BaseResource;
 use Saloon\Http\Connector;
@@ -30,6 +26,7 @@ use Saloon\Http\Connector;
 class UploadsResource extends BaseResource
 {
     use SendsTypedRequests;
+    use UploadsMethods;
 
     private readonly MultipartUploader $uploader;
 
@@ -99,36 +96,6 @@ class UploadsResource extends BaseResource
         $plan = $this->sendFor(new ResumeUploadSessionRequest($uploadSessionId));
 
         return $this->runPlan($plan, $filePath, $onProgress, $sourceMetadata, $folderId);
-    }
-
-    /**
-     * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
-     * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
-     */
-    public function cancel(string $uploadSessionId): UploadSessionData
-    {
-        return $this->sendFor(new CancelUploadSessionRequest($uploadSessionId));
-    }
-
-    /**
-     * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
-     * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
-     */
-    public function get(string $uploadSessionId): UploadSessionData
-    {
-        return $this->sendFor(new GetUploadSessionRequest($uploadSessionId));
-    }
-
-    /**
-     * `$contentHash` is the file's SHA-256 as 64 lowercase hex characters. The answer
-     * is only advice: a duplicate can still be uploaded.
-     *
-     * @throws LakeviewRequestException When the server returns a 4xx or 5xx response.
-     * @throws MissingFieldException When the response leaves out a field the API always sends. The request may have succeeded on the server.
-     */
-    public function checkDuplicate(string $contentHash): DuplicateContentData
-    {
-        return $this->sendFor(new CheckDuplicateUploadRequest($contentHash));
     }
 
     /** @param  array<string, mixed>  $sourceMetadata */
