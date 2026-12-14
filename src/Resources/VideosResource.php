@@ -47,7 +47,7 @@ class VideosResource extends BaseResource
      */
     public function moveToFolder(string $videoId, int|string|null $folderId): VideoData
     {
-        return $this->sendFor(new MoveVideoToFolderRequest($videoId, ['folder_id' => $folderId]));
+        return $this->sendFor(new MoveVideoToFolderRequest($videoId, ['folder_id' => $folderId === null ? null : (string) $folderId]));
     }
 
     /**

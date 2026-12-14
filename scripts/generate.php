@@ -359,19 +359,16 @@ function phpDocType(array $type, array $schemas): string
         $type = [...$schemas[$type['schema']], 'nullable' => $type['nullable'] ?? false];
     }
 
-    $text = match (true) {
-        $type['numeric_id'] ?? false => 'int|string',
-        default => match ($type['kind']) {
-            'string' => 'string',
-            'integer' => 'int',
-            'number' => 'float',
-            'boolean' => 'bool',
-            'array' => 'list<'.(isset($type['items']) ? phpDocType($type['items'], $schemas) : 'mixed').'>',
-            'object' => arrayShape($type['fields'], $schemas),
-            'map' => 'array<string, '.(isset($type['values']) ? phpDocType($type['values'], $schemas) : 'mixed').'>',
-            'union' => implode('|', array_unique(array_map(fn (array $option): string => phpDocType($option, $schemas), $type['options']))),
-            default => 'mixed',
-        },
+    $text = match ($type['kind']) {
+        'string' => 'string',
+        'integer' => 'int',
+        'number' => 'float',
+        'boolean' => 'bool',
+        'array' => 'list<'.(isset($type['items']) ? phpDocType($type['items'], $schemas) : 'mixed').'>',
+        'object' => arrayShape($type['fields'], $schemas),
+        'map' => 'array<string, '.(isset($type['values']) ? phpDocType($type['values'], $schemas) : 'mixed').'>',
+        'union' => implode('|', array_unique(array_map(fn (array $option): string => phpDocType($option, $schemas), $type['options']))),
+        default => 'mixed',
     };
 
     if (! ($type['nullable'] ?? false) || $text === 'mixed') {

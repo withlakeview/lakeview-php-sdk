@@ -11,7 +11,7 @@ final readonly class UploadSessionData
     use SerializesToArray;
 
     /**
-     * @param  int  $teamId  The Team this belongs to.
+     * @param  string  $teamId  The Team this belongs to.
      * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $fileName  The name of the file being uploaded, as you gave it.
      * @param  string  $contentType  The media type of the file being uploaded.
@@ -27,7 +27,7 @@ final readonly class UploadSessionData
      */
     public function __construct(
         public string $id,
-        public int $teamId,
+        public string $teamId,
         public ?CreatedByData $createdBy,
         public string $fileName,
         public string $contentType,
@@ -49,7 +49,7 @@ final readonly class UploadSessionData
 
         return new self(
             id: $attrs->id(),
-            teamId: $attrs->int('team_id'),
+            teamId: $attrs->string('team_id'),
             createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
             fileName: $attrs->string('file_name'),
             contentType: $attrs->string('content_type'),

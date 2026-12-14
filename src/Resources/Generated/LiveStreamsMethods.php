@@ -156,7 +156,7 @@ trait LiveStreamsMethods
      * be reserved, you get the same status the dashboard returns. When the meeting provider can't
      * start the bot, you get a 502 with `live_bridge_dispatch_failed`.
      *
-     * @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: int|string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
      */
     public function meeting(array $payload): LiveStreamData
     {
@@ -200,7 +200,7 @@ trait LiveStreamsMethods
      * stream key. No capacity is a 503, a plan that doesn't allow it is a 402, and too many
      * streams at once is a 409. The dashboard returns the same statuses.
      *
-     * @param  array{title: string, dvr_mode?: bool, source?: string, latency_tier?: string, field_schema_id?: int|string, custom_fields?: array<string, mixed>, scheduled_start_at?: ?string, planned_minutes?: ?int}  $payload
+     * @param  array{title: string, dvr_mode?: bool, source?: string, latency_tier?: string, field_schema_id?: string, custom_fields?: array<string, mixed>, scheduled_start_at?: ?string, planned_minutes?: ?int}  $payload
      */
     public function reserve(array $payload, ?string $idempotencyKey = null): LiveStreamData
     {
@@ -226,7 +226,7 @@ trait LiveStreamsMethods
      * you send `field_schema_id`. The replay starts with what is saved here. Values sent while
      * the team has no field schema return a 422.
      *
-     * @param  array{field_schema_id?: int|string, custom_fields: array<string, mixed>}  $payload
+     * @param  array{field_schema_id?: string, custom_fields: array<string, mixed>}  $payload
      */
     public function updateCustomFields(string $liveStreamId, array $payload): LiveStreamData
     {

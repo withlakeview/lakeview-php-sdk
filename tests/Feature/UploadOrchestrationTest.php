@@ -182,7 +182,7 @@ it('merges caller source_metadata and folder_id into the finalize body', functio
         expect($body['source_metadata']['duration_seconds'])->toBe(12)
             ->and($body['source_metadata']['resolution_width'])->toBeNull()
             ->and($body['source_metadata']['probe_metadata'])->toBe(['codec' => 'h264'])
-            ->and($body['folder_id'])->toBe(99);
+            ->and($body['folder_id'])->toBe('99');
 
         return true;
     });

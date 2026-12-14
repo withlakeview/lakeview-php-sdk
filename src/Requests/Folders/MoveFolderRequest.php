@@ -29,7 +29,7 @@ final class MoveFolderRequest extends Request implements HasBody, ProducesDto
     #[Override]
     protected Method $method = Method::PATCH;
 
-    /** @param  array{parent_id: int|string|null}  $payload */
+    /** @param  array{parent_id: ?string}  $payload */
     public function __construct(
         private readonly string $folderId,
         private readonly array $payload,

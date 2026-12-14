@@ -80,6 +80,6 @@ class FoldersResource extends BaseResource
      */
     public function move(string $folderId, int|string|null $parentId): FolderData
     {
-        return $this->sendFor(new MoveFolderRequest($folderId, ['parent_id' => $parentId]));
+        return $this->sendFor(new MoveFolderRequest($folderId, ['parent_id' => $parentId === null ? null : (string) $parentId]));
     }
 }

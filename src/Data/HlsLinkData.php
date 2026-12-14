@@ -13,7 +13,7 @@ final readonly class HlsLinkData
     use SerializesToArray;
 
     /**
-     * @param  int  $teamId  The Team this belongs to.
+     * @param  string  $teamId  The Team this belongs to.
      * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $screeningId  The Screening the link plays.
      * @param  ?string  $label  The name you gave the link, or null if none was given.
@@ -27,7 +27,7 @@ final readonly class HlsLinkData
      */
     public function __construct(
         public string $id,
-        public int $teamId,
+        public string $teamId,
         public ?CreatedByData $createdBy,
         public string $screeningId,
         public ?string $label,
@@ -47,7 +47,7 @@ final readonly class HlsLinkData
 
         return new self(
             id: $attrs->id(),
-            teamId: $attrs->int('team_id'),
+            teamId: $attrs->string('team_id'),
             createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
             screeningId: $attrs->string('screening_id'),
             label: $attrs->nullableString('label'),

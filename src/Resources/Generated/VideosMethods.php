@@ -63,7 +63,7 @@ trait VideosMethods
      *
      * Creates a Video from the metadata you send and returns it.
      *
-     * @param  array{title: string, description?: ?string, tags?: list<string>, orientation?: ?string, field_schema_id?: int|string, custom_fields?: array<string, mixed>}  $attributes
+     * @param  array{title: string, description?: ?string, tags?: list<string>, orientation?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $attributes
      */
     public function create(array $attributes): VideoData
     {
@@ -295,7 +295,7 @@ trait VideosMethods
      * Replaces the metadata in full. The `tags` you send replace all the current tags, so
      * `tags` is required on every request. Send an empty array to remove every tag.
      *
-     * @param  array{title: string, description?: ?string, tags: list<string>, orientation?: ?string, field_schema_id?: int|string, custom_fields?: array<string, mixed>}  $attributes
+     * @param  array{title: string, description?: ?string, tags: list<string>, orientation?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $attributes
      */
     public function update(string $videoId, array $attributes): VideoData
     {

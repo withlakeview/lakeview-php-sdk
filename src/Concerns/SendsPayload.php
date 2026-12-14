@@ -7,10 +7,9 @@ namespace Lakeview\Sdk\Concerns;
 use Saloon\Traits\Body\HasJsonBody;
 
 /**
- * Sends the payload its constructor took as the JSON body. A folder or field schema
- * id string that is a whole number goes out as an integer: Lakeview takes integers, while
- * FolderData hands out its id as a string, so a caller may pass either. Any other
- * string goes out as it is, for the server to refuse.
+ * Sends the payload its constructor took as the JSON body. A folder or field schema id
+ * given as an integer goes out as a string: every id in the API is a string, and a caller
+ * may hold one of these as a number.
  *
  * @internal
  */
@@ -18,7 +17,7 @@ trait SendsPayload
 {
     use HasJsonBody;
 
-    private const array INTEGER_ID_KEYS = ['folder_id', 'parent_id', 'field_schema_id'];
+    private const array ID_KEYS = ['folder_id', 'parent_id', 'field_schema_id'];
 
     /** @var array<string, mixed> */
     private readonly array $payload;
@@ -28,11 +27,9 @@ trait SendsPayload
     {
         $body = $this->payload;
 
-        foreach (self::INTEGER_ID_KEYS as $key) {
-            $id = is_string($body[$key] ?? null) && ctype_digit($body[$key]) ? filter_var($body[$key], FILTER_VALIDATE_INT) : false;
-
-            if ($id !== false) {
-                $body[$key] = $id;
+        foreach (self::ID_KEYS as $key) {
+            if (is_int($body[$key] ?? null)) {
+                $body[$key] = (string) $body[$key];
             }
         }
 

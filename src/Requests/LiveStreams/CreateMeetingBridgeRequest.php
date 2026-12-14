@@ -27,7 +27,7 @@ final class CreateMeetingBridgeRequest extends Request implements HasBody, Produ
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: int|string, custom_fields?: array<string, mixed>}  $payload */
+    /** @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload */
     public function __construct(private readonly array $payload) {}
 
     public function resolveEndpoint(): string

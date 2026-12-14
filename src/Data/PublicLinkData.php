@@ -13,7 +13,7 @@ final readonly class PublicLinkData
     use SerializesToArray;
 
     /**
-     * @param  int  $teamId  The Team this belongs to.
+     * @param  string  $teamId  The Team this belongs to.
      * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $url  The link anyone can watch the Video with, on the viewing address. It stays the same until the public link is turned off.
      * @param  ?string  $lastAccessedAt  When someone last started playback through the link, or null if nobody has yet.
@@ -21,7 +21,7 @@ final readonly class PublicLinkData
      */
     public function __construct(
         public string $id,
-        public int $teamId,
+        public string $teamId,
         public ?CreatedByData $createdBy,
         #[SensitiveParameter] public string $url,
         public ?string $lastAccessedAt,
@@ -35,7 +35,7 @@ final readonly class PublicLinkData
 
         return new self(
             id: $attrs->id(),
-            teamId: $attrs->int('team_id'),
+            teamId: $attrs->string('team_id'),
             createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
             url: $attrs->string('url'),
             lastAccessedAt: $attrs->nullableString('last_accessed_at'),

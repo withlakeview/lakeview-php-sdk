@@ -33,7 +33,7 @@ trait FoldersMethods
      * lowercase words joined by hyphens. If a Folder with that name already exists in the
      * same place, it is returned with 200 instead of a new one with 201.
      *
-     * @param  array{name: string, parent_id?: int|string|null}  $attributes
+     * @param  array{name: string, parent_id?: ?string}  $attributes
      */
     public function create(array $attributes): FolderData
     {

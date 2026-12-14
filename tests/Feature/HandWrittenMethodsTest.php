@@ -22,7 +22,7 @@ dataset('hand-written methods', [
     'folders.list' => [fn (): mixed => Lakeview::folders()->list(), 'GET /folders'],
     'folders.topLevel' => [fn (): mixed => Lakeview::folders()->topLevel(), 'GET /folders', null, ['filter[parent_id]' => 'null']],
     'folders.inside' => [fn (): mixed => Lakeview::folders()->inside(7), 'GET /folders', null, ['filter[parent_id]' => '7']],
-    'folders.move' => [fn (): mixed => Lakeview::folders()->move('fol-1', 7), 'PATCH /folders/fol-1/parent', ['parent_id' => 7]],
+    'folders.move' => [fn (): mixed => Lakeview::folders()->move('fol-1', 7), 'PATCH /folders/fol-1/parent', ['parent_id' => '7']],
     'folders.move to the top' => [fn (): mixed => Lakeview::folders()->move('fol-1', null), 'PATCH /folders/fol-1/parent', ['parent_id' => null]],
     'imports.createFromUrl' => [fn (): mixed => Lakeview::imports()->createFromUrl('https://cdn.example.com/master.mp4'), 'POST /imports', ['url' => 'https://cdn.example.com/master.mp4']],
     'liveEvents.reschedule' => [fn (): mixed => Lakeview::liveEvents()->reschedule('le-1', '2026-03-01T10:00:00Z'), 'POST /live-events/le-1/reschedule', ['scheduled_start_at' => '2026-03-01T10:00:00Z']],
@@ -33,13 +33,13 @@ dataset('hand-written methods', [
     'liveStreams.updateScheduledStart with a length' => [fn (): mixed => Lakeview::liveStreams()->updateScheduledStart('ls-1', null, 45), 'PUT /live-streams/ls-1/scheduled-start', ['scheduled_start_at' => null, 'planned_minutes' => 45]],
     'liveStreams.linkRecording' => [fn (): mixed => Lakeview::liveStreams()->linkRecording('ls-1', 'vid-1'), 'PUT /live-streams/ls-1/recording', ['video_id' => 'vid-1']],
     'screenings.revokeHlsLink' => [fn (): mixed => Lakeview::screenings()->revokeHlsLink('link-1'), 'DELETE /watch-links/link-1'],
-    'search.query' => [fn (): mixed => Lakeview::search()->query('webinar', ['folder_id' => 7]), 'GET /search', null, ['q' => 'webinar', 'folder_id' => 7]],
+    'search.query' => [fn (): mixed => Lakeview::search()->query('webinar', ['folder_id' => '7']), 'GET /search', null, ['q' => 'webinar', 'folder_id' => '7']],
     'team.updateOverageBudgetCents' => [fn (): mixed => Lakeview::team()->updateOverageBudgetCents(5000), 'PUT /team/overage-budget', ['budget_cents' => 5000]],
     'team.updateOverageBudgetCents to no budget' => [fn (): mixed => Lakeview::team()->updateOverageBudgetCents(null), 'PUT /team/overage-budget', ['budget_cents' => null]],
     'team.addEmbedOrigin' => [fn (): mixed => Lakeview::team()->addEmbedOrigin('https://example.com'), 'POST /team/embed-origins', ['origin' => 'https://example.com']],
     'testAccounts.create' => [fn (): mixed => Lakeview::testAccounts()->create(), 'POST /test-accounts'],
     'videos.renameTag' => [fn (): mixed => Lakeview::videos()->renameTag('tag-1', 'Webinars'), 'PATCH /tags/tag-1', ['name' => 'Webinars']],
-    'videos.moveToFolder' => [fn (): mixed => Lakeview::videos()->moveToFolder('vid-1', 7), 'PUT /videos/vid-1/folder', ['folder_id' => 7]],
+    'videos.moveToFolder' => [fn (): mixed => Lakeview::videos()->moveToFolder('vid-1', 7), 'PUT /videos/vid-1/folder', ['folder_id' => '7']],
     'videos.moveToFolder out of every folder' => [fn (): mixed => Lakeview::videos()->moveToFolder('vid-1', null), 'PUT /videos/vid-1/folder', ['folder_id' => null]],
     'videos.previewReprocess' => [fn (): mixed => Lakeview::videos()->previewReprocess('vid-1'), 'POST /videos/vid-1/reprocess as a dry run'],
     'videos.previewRetryFailed' => [fn (): mixed => Lakeview::videos()->previewRetryFailed('vid-1'), 'POST /videos/vid-1/retry-failed as a dry run'],
@@ -71,8 +71,7 @@ it('sends what the method says', function (Closure $call, string $operation, ?ar
 
     expect($sent?->getMethod()->value.' '.$path.$dryRun)->toBe($operation)
         ->and($sent?->body()?->all())->toBe($body)
-        ->and(array_diff_key($sent?->query()->all() ?? [], ['page' => 1]))->toBe(array_diff_key($query, ['page' => 1]))
-        ->and($sent?->query()->get('page'))->toBe($query['page'] ?? ($sent?->query()->get('page') === null ? null : 1));
+        ->and(array_diff_assoc($sent?->query()->all() ?? [], ['page' => 1]))->toBe($query);
 })->with('hand-written methods');
 
 it('sends the token as a Bearer header, and no Authorization header without one', function (): void {
