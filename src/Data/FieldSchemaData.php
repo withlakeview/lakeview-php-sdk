@@ -6,26 +6,31 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class FieldSchemaData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $teamId  The id of the Team the field schema belongs to.
      * @param  string  $name  The field schema's name.
      * @param  bool  $isDefault  Whether this is your Team's default field schema, the one a new Video or Live Stream follows when you send no `field_schema_id`.
-     * @param  list<SchemaFieldData>  $fields  The custom fields, in the order the dashboard shows them. `key` is the name to use in `custom_fields`. `type` is `text`, `number`, `boolean`, `choice` or `choices`. `multiple` means the field takes a list of values. `choices` lists the allowed values of a choice field and is empty for any other type.
+     * @param  list<FieldSchemaFieldsData>  $fields  The custom fields, in the order the dashboard shows them. `key` is the name to use in `custom_fields`. `type` is `text`, `number`, `boolean`, `choice` or `choices`. `multiple` means the field takes a list of values. `choices` lists the allowed values of a choice field and is empty for any other type.
      */
     public function __construct(
-        public string $id,
-        public string $teamId,
-        public string $name,
-        public bool $isDefault,
-        public array $fields,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $teamId,
+        #[SensitiveParameter] public string $name,
+        #[SensitiveParameter] public bool $isDefault,
+        #[SensitiveParameter] public array $fields,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -34,7 +39,7 @@ final readonly class FieldSchemaData
             teamId: $attrs->string('team_id'),
             name: $attrs->string('name'),
             isDefault: $attrs->bool('is_default'),
-            fields: array_map(SchemaFieldData::fromArray(...), array_values($attrs->array('fields'))),
+            fields: $attrs->list('fields', FieldSchemaFieldsData::fromArray(...)),
         );
     }
 }

@@ -6,21 +6,26 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class OperationErrorData
 {
-    use SerializesToArray;
-
     /**
      * @param  ?string  $class  `rejected` when Lakeview turned the Source down, for example for running longer than the Plan allows. `capacity` when the work did not fit the box it ran on, for example because it ran out of memory or time. `deterministic` when the Source is broken, so a retry would fail the same way. Null when the failure was not classified.
      * @param  ?string  $reason  With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap` or `wall-timeout`. Null when no reason was recorded.
      */
     public function __construct(
-        public ?string $class,
-        public ?string $reason,
+        #[SensitiveParameter] public ?string $class,
+        #[SensitiveParameter] public ?string $reason,
     ) {}
 
-    /** @param  array<array-key, mixed>  $data */
-    public static function fromArray(array $data): self
+    /**
+     * @param  array<array-key, mixed>  $data
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromArray(#[SensitiveParameter] array $data): self
     {
         $attrs = new WireAttributes($data);
 

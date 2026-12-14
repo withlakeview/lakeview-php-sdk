@@ -6,24 +6,29 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class TranscriptExportData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $format  The file format of `content`. | | |---| | `txt` <br/> Plain text, one line for each segment. | | `srt` <br/> SubRip captions. | | `vtt` <br/> WebVTT captions. | | `json` <br/> The stored Transcript file, with every word's timing. |
      * @param  string  $filename  A file name to save the content under.
      * @param  string  $content  The whole file, as text.
      */
     public function __construct(
-        public string $id,
-        public string $format,
-        public string $filename,
-        public string $content,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $format,
+        #[SensitiveParameter] public string $filename,
+        #[SensitiveParameter] public string $content,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

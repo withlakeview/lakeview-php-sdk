@@ -6,26 +6,23 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\LiveStreams;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Concerns\HydratesData;
-use Lakeview\Sdk\Concerns\SendsPayload;
 use Lakeview\Sdk\Data\RestreamDestinationData;
-use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
 use Saloon\Http\Response;
+use Saloon\Traits\Body\HasJsonBody;
 use SensitiveParameter;
 
-/** @implements ProducesDto<RestreamDestinationData> */
-final class AddRestreamDestinationRequest extends Request implements HasBody, ProducesDto
+/**
+ * `POST /live-streams/{liveStream}/restream-destinations`: Add a restream destination.
+ *
+ * @extends ApiRequest<RestreamDestinationData>
+ */
+final class AddRestreamDestinationRequest extends ApiRequest implements HasBody
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
-    use HydratesData;
-    use SendsPayload;
+    use HasJsonBody;
 
     #[Override]
     protected Method $method = Method::POST;
@@ -34,15 +31,22 @@ final class AddRestreamDestinationRequest extends Request implements HasBody, Pr
     public function __construct(
         private readonly string $liveStreamId,
         #[SensitiveParameter] private readonly array $payload,
+        protected ?string $idempotencyKey = null,
     ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/live-streams/{$this->encodePathParameter($this->liveStreamId)}/restream-destinations";
+        return "/live-streams/{$this->id($this->liveStreamId)}/restream-destinations";
     }
 
-    public function createDtoFromResponse(Response $response): RestreamDestinationData
+    public function read(Response $response): RestreamDestinationData
     {
-        return $this->oneFrom($response, RestreamDestinationData::fromJsonApi(...));
+        return $this->one($response, RestreamDestinationData::fromJsonApi(...));
+    }
+
+    /** @return array<string, mixed> */
+    protected function defaultBody(): array
+    {
+        return $this->payload;
     }
 }

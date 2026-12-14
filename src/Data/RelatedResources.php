@@ -32,19 +32,18 @@ final readonly class RelatedResources
     }
 
     /**
-     * Every resource the relationship names that `included` carries; null when the
-     * resource does not say what the relationship holds.
+     * Every resource the relationship names that `included` carries.
      *
      * @template T
      *
      * @param  callable(array<string, mixed>): T  $reader
-     * @return ?list<T>
+     * @return list<T>
      */
-    public function many(string $name, callable $reader): ?array
+    public function many(string $name, callable $reader): array
     {
         $links = $this->relationships[$name]['data'] ?? null;
         if (! is_array($links)) {
-            return null;
+            return [];
         }
         $found = [];
         foreach ($links as $link) {

@@ -6,30 +6,35 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class LivePlaybackData
 {
-    use SerializesToArray;
-
     /**
      * @param  bool  $playable  Whether the stream can be played now. When false, both URLs are null, and `full` says whether that is because a `realtime` stream is full. A `realtime` viewer past the limit still gets true, with the normal-latency HLS.
      * @param  bool  $full  True when a live `realtime` stream or its box is full right now, so it is not playable. By default a stream takes 200 people watching at once, and its box 300 across its realtime streams. Past that, a viewer normally gets the stream's normal-latency HLS in `master_url` instead, and `full` stays false; `full` is true only when that copy is not available. A viewer who leaves frees the place within about a minute, so ask again after a minute. Always false for a `normal` stream.
      * @param  bool  $overflow  True when a `realtime` stream is at its limit of people watching and this viewer got its normal-latency HLS in `master_url` instead of a place. Ask again after about a minute: the viewer gets low latency once a place frees. False at any other time, also for a viewer who got that HLS by sending `hls_copy=true`.
      * @param  ?string  $masterUrl  The short-lived HLS playback URL. For a `normal` stream it is set while the stream is live and for a short time after it ends, so players can finish the last segments. For a `realtime` stream it is a low-latency HLS URL, set only while the stream is live. When a `realtime` stream is at its limit of people watching, it is the stream's normal-latency HLS instead (about 15 seconds behind), with `whep_url` null. Ask again at the next renewal: a viewer gets low latency once a place frees.
      * @param  ?string  $whepUrl  The WebRTC (WHEP) playback URL for a live `realtime` stream. Play this first and fall back to `master_url`. Null for a `realtime` viewer past the limit, who plays the normal-latency HLS in `master_url`. Always null for a `normal` stream.
-     * @param  ?LiveTranscriptData  $transcript  Where to listen for the live transcript of a meeting stream: the public `channel` and `event` names, and the `connection` details of the Pusher-compatible socket server. Set only while a meeting stream is live and its feed is connected, otherwise null.
+     * @param  ?LivePlaybackTranscriptData  $transcript  Where to listen for the live transcript of a meeting stream: the public `channel` and `event` names, and the `connection` details of the Pusher-compatible socket server. Set only while a meeting stream is live and its feed is connected, otherwise null.
      */
     public function __construct(
-        public string $id,
-        public bool $playable,
-        public bool $full,
-        public bool $overflow,
-        public ?string $masterUrl,
-        public ?string $whepUrl,
-        public ?LiveTranscriptData $transcript,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public bool $playable,
+        #[SensitiveParameter] public bool $full,
+        #[SensitiveParameter] public bool $overflow,
+        #[SensitiveParameter] public ?string $masterUrl,
+        #[SensitiveParameter] public ?string $whepUrl,
+        #[SensitiveParameter] public ?LivePlaybackTranscriptData $transcript,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -40,7 +45,7 @@ final readonly class LivePlaybackData
             overflow: $attrs->bool('overflow'),
             masterUrl: $attrs->nullableString('master_url'),
             whepUrl: $attrs->nullableString('whep_url'),
-            transcript: $attrs->nullableInto('transcript', LiveTranscriptData::fromArray(...)),
+            transcript: $attrs->nullableInto('transcript', LivePlaybackTranscriptData::fromArray(...)),
         );
     }
 }

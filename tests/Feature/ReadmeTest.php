@@ -37,7 +37,7 @@ it('has only PHP snippets that parse in the README', function (): void {
 it('calls only methods the SDK has in the README', function (): void {
     $lakeview = new Lakeview\Sdk\Lakeview('https://api.example.test/api/v1', 'test-token');
 
-    preg_match_all('/Lakeview::(\w+)\(\)->(\w+)\(/', implode("\n", readmePhpSnippets()), $calls, PREG_SET_ORDER);
+    preg_match_all('/\$lakeview->(\w+)\(\)->(\w+)\(/', implode("\n", readmePhpSnippets()), $calls, PREG_SET_ORDER);
     $missing = [];
 
     foreach ($calls as [$call, $resource, $method]) {

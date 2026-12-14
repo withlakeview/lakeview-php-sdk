@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk;
 
+use Closure;
 use Composer\InstalledVersions;
-use Lakeview\Sdk\Concerns\HasTraceId;
-use Lakeview\Sdk\Concerns\PausesWithJitter;
-use Lakeview\Sdk\Exceptions\ApiExceptionFactory;
+use Illuminate\Support\Sleep;
+use Lakeview\Sdk\Data\WireAttributes;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Contracts\Authenticator;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\Request\RequestException;
 use Saloon\Http\Auth\TokenAuthenticator;
 use Saloon\Http\Connector;
-use Saloon\Http\PendingRequest;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
 use Saloon\Traits\Plugins\HasTimeout;
 use SensitiveParameter;
-use Throwable;
 
 final class LakeviewConnector extends Connector
 {
     use HasTimeout;
-    use HasTraceId;
-    use PausesWithJitter;
+
+    /** How many times in all a page-numbered list is read from page 1 before the SDK gives up on one that keeps getting shorter. */
+    private const int PAGED_LIST_READS = 3;
 
     #[Override]
     public ?int $tries = 3;
@@ -36,24 +36,14 @@ final class LakeviewConnector extends Connector
     #[Override]
     public ?bool $useExponentialBackoff = true;
 
-    /**
-     * An error response that won't be retried again comes back as a Response, not an exception.
-     * Every resource calls `throw()` on it to raise the typed exception. A request that
-     * got no response at all still throws Saloon's FatalRequestException.
-     */
+    /** An error answer that won't be tried again comes back as a Response; `ask()` turns it into a LakeviewException. */
     #[Override]
     public ?bool $throwOnMaxTries = false;
 
-    /**
-     * Seconds to reach Lakeview. A caller often waits inside a web request,
-     * so an unreachable Lakeview must fail fast, not hold the worker.
-     */
+    /** Seconds to reach Lakeview. A caller often waits inside a web request, so an unreachable Lakeview must fail fast. */
     protected int $connectTimeout = 3;
 
-    /**
-     * Seconds for Lakeview to answer. A timed-out call is tried three times,
-     * so the worst case stays under PHP's 30 second limit.
-     */
+    /** Seconds for Lakeview to answer. A timed-out call is tried three times, so the worst case stays under PHP's 30 second limit. */
     protected int $requestTimeout = 8;
 
     public function __construct(
@@ -61,77 +51,206 @@ final class LakeviewConnector extends Connector
         #[SensitiveParameter] protected ?string $token = null,
     ) {}
 
-    public function boot(PendingRequest $pendingRequest): void
-    {
-        $this->addTraceIdHeader($pendingRequest);
-    }
-
     public function resolveBaseUrl(): string
     {
         return rtrim($this->baseUrl, '/');
     }
 
     /**
-     * Every error response becomes one of our typed exceptions, never Saloon's generic
-     * RequestException. That holds even when the body has no known `code`.
+     * Sends a request, with retries, and reads its answer.
+     *
+     * @template T
+     *
+     * @param  ApiRequest<T>  $request
+     * @return T
+     *
+     * @throws LakeviewException
      */
-    public function getRequestException(Response $response, ?Throwable $senderException): Throwable
+    public function ask(ApiRequest $request): mixed
     {
-        return ApiExceptionFactory::fromResponse($response, $senderException);
+        return $this->read($request, $this->answerTo($request));
     }
 
     /**
-     * Retries when the body's `meta.retryable` says so. A body without it is retried on a 429 or any 5xx.
-     * Saloon sets its backoff once, before the first attempt, so it can't follow the delay the
-     * server asks for in a response. We sleep that delay here instead.
+     * Asks for page 1, 2 and on up to `meta.last_page`, and returns every item as one list.
+     * Pages are counted by position, so an item deleted between two requests moves a later
+     * item onto a page already read. So when `meta.total` drops below the highest total
+     * seen, the list is read again from page 1, up to PAGED_LIST_READS reads in all. A list
+     * that grows is not read again: an added item only pushes one already read onto the
+     * next page, and that item is kept once, as it was last read.
+     *
+     * @template T of object{id: string}
+     *
+     * @param  Closure(): ApiRequest<list<T>>  $newRequest
+     * @return list<T>
+     *
+     * @throws LakeviewException
+     */
+    public function pages(Closure $newRequest): array
+    {
+        for ($read = 1; ; $read++) {
+            $items = $this->pagesOnce($newRequest);
+            if ($items !== null) {
+                return $items;
+            }
+            if ($read === self::PAGED_LIST_READS) {
+                throw new LakeviewException('The list kept getting shorter while its pages were read, so it cannot be read whole. Ask for it again later.', 'list_paging', retryable: true);
+            }
+        }
+    }
+
+    /**
+     * Asks again with each `meta.next_cursor` until the server sends null, and returns every item as one list.
+     *
+     * @template T
+     *
+     * @param  Closure(): ApiRequest<list<T>>  $newRequest
+     * @return list<T>
+     *
+     * @throws LakeviewException
+     */
+    public function cursorPages(Closure $newRequest): array
+    {
+        $items = [];
+        $cursor = null;
+        $followed = [];
+        do {
+            $request = $newRequest();
+            if ($cursor !== null) {
+                $request->query()->add('cursor', $cursor);
+            }
+            $response = $this->answerTo($request);
+            $items = [...$items, ...$this->read($request, $response)];
+            $meta = (array) $response->json('meta');
+            // Only a null says no page follows; a missing key says nothing.
+            if (! array_key_exists('next_cursor', $meta)) {
+                throw LakeviewException::missingField('next_cursor')->withStatus($response->status());
+            }
+            $cursor = $meta['next_cursor'] === null ? null : (string) $meta['next_cursor'];
+            // Following an empty cursor, or one already followed, would ask for the same pages without end.
+            if ($cursor === '' || ($cursor !== null && isset($followed[$cursor]))) {
+                throw new LakeviewException('The server sent an empty `meta.next_cursor`, or one it had already sent, so the rest of the list cannot be read.', 'list_paging');
+            }
+            $followed[(string) $cursor] = true;
+        } while ($cursor !== null);
+
+        return $items;
+    }
+
+    /**
+     * Tries again when the answer's `meta.retryable` says so, and without it on a 429 or a 5xx.
+     * Saloon sets its backoff before the first try, so the delay the server asks for is slept here.
      */
     public function handleRetry(FatalRequestException|RequestException $exception, Request $request): bool
     {
         if ($exception instanceof FatalRequestException) {
             return true;
         }
-
-        $response = $exception->getResponse();
-
-        $shouldRetry = ApiExceptionFactory::retryable($response);
-
-        if ($shouldRetry) {
-            $retryAfterSeconds = ApiExceptionFactory::retryAfterSeconds($response);
-
-            if ($retryAfterSeconds !== null) {
-                $this->pause($retryAfterSeconds * 1000);
-            }
+        $error = LakeviewException::fromResponse($exception->getResponse());
+        if ($error->retryable && $error->retryAfterSeconds !== null) {
+            Sleep::for($error->retryAfterSeconds)->seconds();
         }
 
-        return $shouldRetry;
+        return $error->retryable;
     }
 
-    /** Without a token the request goes out unauthenticated and the API answers 401. */
+    /** Without a token the request goes out unauthenticated. */
     protected function defaultAuth(): ?Authenticator
     {
-        if ($this->token === null || $this->token === '') {
-            return null;
-        }
-
-        return new TokenAuthenticator($this->token);
+        return $this->token === null || $this->token === '' ? null : new TokenAuthenticator($this->token);
     }
 
     /** @return array<string, string> */
     protected function defaultHeaders(): array
     {
+        $version = InstalledVersions::isInstalled('lakeview/laravel-sdk') ? InstalledVersions::getPrettyVersion('lakeview/laravel-sdk') : null;
+
         return [
             'Accept' => 'application/vnd.api+json',
-            'User-Agent' => 'lakeview-php-sdk/'.$this->version(),
+            'User-Agent' => 'lakeview-php-sdk/'.ltrim($version ?? 'unknown', 'v'),
         ];
     }
 
-    /** The release Composer installed, so the number is written nowhere in this package. A git checkout reads as its branch, such as `dev-main`. */
-    private function version(): string
+    /**
+     * One walk from page 1. Null when `meta.total` dropped, so the walk must start over.
+     *
+     * @template T of object{id: string}
+     *
+     * @param  Closure(): ApiRequest<list<T>>  $newRequest
+     * @return ?list<T>
+     */
+    private function pagesOnce(Closure $newRequest): ?array
     {
-        if (! InstalledVersions::isInstalled('lakeview/laravel-sdk')) {
-            return 'unknown';
+        $items = [];
+        $page = 0;
+        $highestTotal = null;
+        $firstLastPage = null;
+        do {
+            $page++;
+            $request = $newRequest();
+            $request->query()->add('page', $page);
+            $response = $this->answerTo($request);
+            $pageItems = $this->read($request, $response);
+            [$lastPage, $total] = $this->read($request, $response, static function (Response $response): array {
+                $meta = new WireAttributes((array) $response->json('meta'));
+
+                return [$meta->int('last_page'), $meta->int('total')];
+            });
+            $firstLastPage ??= $lastPage;
+            if ($highestTotal !== null && $total < $highestTotal) {
+                return null;
+            }
+            $highestTotal = $total;
+            // A wrong, large `last_page` would otherwise be walked to its end through empty pages.
+            if ($pageItems === [] && $page < $lastPage) {
+                throw new LakeviewException("Page {$page} of {$lastPage} came back with no items, so the rest of the list cannot be read.", 'list_paging');
+            }
+            foreach ($pageItems as $item) {
+                unset($items[$item->id]);
+                $items[$item->id] = $item;
+            }
+            if ($page < $lastPage && $page >= 2 * $firstLastPage) {
+                throw new LakeviewException('The list kept growing while its pages were read, so it cannot be read whole. Ask for it again later.', 'list_paging', retryable: true);
+            }
+        } while ($page < $lastPage);
+
+        return array_values($items);
+    }
+
+    /**
+     * The successful answer to a request, after its retries.
+     *
+     * @param  ApiRequest<mixed>  $request
+     */
+    private function answerTo(ApiRequest $request): Response
+    {
+        try {
+            $response = $this->send($request);
+        } catch (FatalRequestException $exception) {
+            throw new LakeviewException('No answer arrived from Lakeview on any try.', 'transport', retryable: true, previous: $exception);
+        }
+        if ($response->failed()) {
+            throw LakeviewException::fromResponse($response);
         }
 
-        return ltrim(InstalledVersions::getPrettyVersion('lakeview/laravel-sdk') ?? 'unknown', 'v');
+        return $response;
+    }
+
+    /**
+     * Reads an answer; a field it lacks is reported with the answer's status.
+     *
+     * @template T
+     *
+     * @param  ApiRequest<T>  $request
+     * @param  ?Closure(Response): mixed  $reader
+     * @return ($reader is null ? T : mixed)
+     */
+    private function read(ApiRequest $request, Response $response, ?Closure $reader = null): mixed
+    {
+        try {
+            return $reader instanceof Closure ? $reader($response) : $request->read($response);
+        } catch (LakeviewException $exception) {
+            throw $exception->kind === 'missing_field' ? $exception->withStatus($response->status()) : $exception;
+        }
     }
 }

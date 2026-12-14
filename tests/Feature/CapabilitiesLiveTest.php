@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\LakeviewConnector;
-use Lakeview\Sdk\Requests\GetCapabilitiesRequest;
+use Lakeview\Sdk\Requests\Capabilities\ListRequest;
 
 /**
  * The pre-push gate has no live API, so this skips unless both env vars are set:
@@ -20,7 +20,7 @@ it('reads capabilities end to end against a live API and token', function (): vo
 
     $connector = new LakeviewConnector($baseUrl, $token);
 
-    $response = $connector->send(new GetCapabilitiesRequest);
+    $response = $connector->send(new ListRequest);
 
     expect($response->status())->toBe(200)
         ->and($response->json('data'))->toBeArray();

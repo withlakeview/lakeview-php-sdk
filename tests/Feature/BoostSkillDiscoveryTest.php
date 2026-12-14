@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Lakeview;
-use Saloon\Http\BaseResource;
 
 /**
  * Boost needs a non-empty `name` and `description` in the frontmatter to load
@@ -34,8 +33,8 @@ it('carries a substantive body that teaches the SDK surface', function () use ($
 
     // Guards against accidental truncation or a frontmatter-only file.
     expect(strlen($contents))->toBeGreaterThan(2000)
-        ->and($contents)->toContain('Lakeview::uploads()')
-        ->and($contents)->toContain('operations()->wait(')
+        ->and($contents)->toContain('multipartUpload()->start(')
+        ->and($contents)->toContain('LakeviewException')
         ->and($contents)->toContain('lakeview.webhook');
 });
 
@@ -46,7 +45,7 @@ it('shows a call to every public resource method', function () use ($skillPath):
     foreach (new ReflectionClass(Lakeview::class)->getMethods(ReflectionMethod::IS_PUBLIC) as $entry) {
         $resource = (string) $entry->getReturnType();
 
-        if (! is_subclass_of($resource, BaseResource::class)) {
+        if (! str_starts_with($resource, 'Lakeview\\Sdk\\Resources\\')) {
             continue;
         }
 

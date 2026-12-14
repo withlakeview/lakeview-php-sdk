@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
-use Lakeview\Sdk\Exceptions\MissingWireFieldException;
+use Lakeview\Sdk\LakeviewException;
 
 /**
  * Reads one JSON object from the wire. A nullable read gives null when the key is
@@ -33,16 +33,11 @@ final readonly class WireAttributes
     /**
      * The id of the resource given to `ofResource()`.
      *
-     * @throws MissingWireFieldException
+     * @throws LakeviewException
      */
     public function id(): string
     {
-        return (string) ($this->resource['id'] ?? throw new MissingWireFieldException('id'));
-    }
-
-    public function has(string $key): bool
-    {
-        return isset($this->values[$key]);
+        return (string) ($this->resource['id'] ?? throw LakeviewException::missingField('id'));
     }
 
     public function raw(string $key): mixed
@@ -54,26 +49,26 @@ final readonly class WireAttributes
      * The required reads below are for a field the API always sends. An absent or null
      * value throws instead of reading as `''`, `0` or `false`.
      *
-     * @throws MissingWireFieldException
+     * @throws LakeviewException
      */
     public function string(string $key): string
     {
         return (string) $this->required($key);
     }
 
-    /** @throws MissingWireFieldException */
+    /** @throws LakeviewException */
     public function int(string $key): int
     {
         return (int) $this->required($key);
     }
 
-    /** @throws MissingWireFieldException */
+    /** @throws LakeviewException */
     public function float(string $key): float
     {
         return (float) $this->required($key);
     }
 
-    /** @throws MissingWireFieldException */
+    /** @throws LakeviewException */
     public function bool(string $key): bool
     {
         return (bool) $this->required($key);
@@ -82,21 +77,6 @@ final readonly class WireAttributes
     public function nullableString(string $key): ?string
     {
         return isset($this->values[$key]) ? (string) $this->values[$key] : null;
-    }
-
-    /**
-     * A field the API always sends but may send as null, where null has a meaning of
-     * its own (a `next_cursor` of null says no page follows). Only an absent key throws.
-     *
-     * @throws MissingWireFieldException
-     */
-    public function sentNullableString(string $key): ?string
-    {
-        if (! array_key_exists($key, $this->values)) {
-            throw new MissingWireFieldException($key);
-        }
-
-        return $this->nullableString($key);
     }
 
     public function nullableInt(string $key): ?int
@@ -128,7 +108,7 @@ final readonly class WireAttributes
     /**
      * @return array<array-key, mixed>
      *
-     * @throws MissingWireFieldException
+     * @throws LakeviewException
      */
     public function array(string $key): array
     {
@@ -165,11 +145,47 @@ final readonly class WireAttributes
     /**
      * @return list<string>
      *
-     * @throws MissingWireFieldException
+     * @throws LakeviewException
      */
     public function stringList(string $key): array
     {
         return array_values(array_map(strval(...), $this->array($key)));
+    }
+
+    /**
+     * Each object of a list handed to a Data class's reader.
+     *
+     * @template T
+     *
+     * @param  callable(array<array-key, mixed>): T  $reader
+     * @return list<T>
+     *
+     * @throws LakeviewException
+     */
+    public function list(string $key, callable $reader): array
+    {
+        return array_map($reader, array_values($this->array($key)));
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(array<array-key, mixed>): T  $reader
+     * @return list<T>|null
+     */
+    public function nullableList(string $key, callable $reader): ?array
+    {
+        $value = $this->nullableArray($key);
+
+        return $value === null ? null : array_map($reader, array_values($value));
+    }
+
+    /** @return list<string>|null */
+    public function nullableStringList(string $key): ?array
+    {
+        $value = $this->nullableArray($key);
+
+        return $value === null ? null : array_values(array_map(strval(...), $value));
     }
 
     /**
@@ -182,6 +198,6 @@ final readonly class WireAttributes
 
     private function required(string $key): mixed
     {
-        return $this->values[$key] ?? throw new MissingWireFieldException($key);
+        return $this->values[$key] ?? throw LakeviewException::missingField($key);
     }
 }

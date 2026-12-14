@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Data\WireAttributes;
-use Lakeview\Sdk\Exceptions\MissingWireFieldException;
+use Lakeview\Sdk\LakeviewException;
 
 $wire = new WireAttributes([
     'null' => null,
@@ -15,7 +15,7 @@ $wire = new WireAttributes([
     'list' => [1, 'b'],
 ]);
 
-it('reads each wire value the way the DTOs cast it', function (string $method, string $key, mixed $expected) use ($wire): void {
+it('reads each wire value the way the Data classes cast it', function (string $method, string $key, mixed $expected) use ($wire): void {
     expect($wire->{$method}($key))->toBe($expected);
 })->with([
     'zero string' => ['string', 'zero', '0'],
@@ -61,7 +61,7 @@ it('reads a nested object, and an empty one when the wire sent no array', functi
 });
 
 it('throws on a required read of an absent or null key, naming the key', function (string $method, string $key) use ($wire): void {
-    expect(fn (): mixed => $wire->{$method}($key))->toThrow(MissingWireFieldException::class, "`{$key}`");
+    expect(fn (): mixed => $wire->{$method}($key))->toThrow(LakeviewException::class, "`{$key}`");
 })->with([
     'absent string' => ['string', 'absent'],
     'null string' => ['string', 'null'],
@@ -73,19 +73,22 @@ it('throws on a required read of an absent or null key, naming the key', functio
 ]);
 
 it('throws when a resource has no id', function (): void {
-    expect(fn (): string => WireAttributes::ofResource(['type' => 'videos'])->id())->toThrow(MissingWireFieldException::class, '`id`');
+    expect(fn (): string => WireAttributes::ofResource(['type' => 'videos'])->id())->toThrow(LakeviewException::class, '`id`');
 });
 
-it('tells a present value from an absent or null one, and hands it over uncast', function () use ($wire): void {
-    expect($wire->has('zero'))->toBeTrue()
-        ->and($wire->has('null'))->toBeFalse()
-        ->and($wire->has('absent'))->toBeFalse()
-        ->and($wire->raw('numeric'))->toBe('12')
+it('hands a value over uncast, and null for an absent one', function () use ($wire): void {
+    expect($wire->raw('numeric'))->toBe('12')
         ->and($wire->raw('absent'))->toBeNull();
 });
 
-it('reads a field the API always sends but may send as null, and throws only when the key is absent', function () use ($wire): void {
-    expect($wire->sentNullableString('numeric'))->toBe('12')
-        ->and($wire->sentNullableString('null'))->toBeNull()
-        ->and(fn (): ?string => $wire->sentNullableString('absent'))->toThrow(MissingWireFieldException::class, '`absent`');
+it('names the missing field on the error, with the kind `missing_field`', function () use ($wire): void {
+    try {
+        $wire->string('absent');
+    } catch (LakeviewException $exception) {
+        expect([$exception->kind, $exception->field, $exception->retryable])->toBe(['missing_field', 'absent', false]);
+
+        return;
+    }
+
+    $this->fail('A required read of an absent key did not throw.');
 });

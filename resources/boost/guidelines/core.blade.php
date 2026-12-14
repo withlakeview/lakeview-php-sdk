@@ -3,10 +3,10 @@
 @endphp
 # Lakeview SDK
 
-Use the `Lakeview` facade (or injected `Lakeview\Sdk\Lakeview`) — never construct a `LakeviewConnector` directly. The service provider wires the token, base URL, and retry posture from config.
+Inject `Lakeview\Sdk\Lakeview` and call `$lakeview->{resource}()->{method}()`. The service provider wires the token and base URL from config.
 
-Catch typed exceptions from `Lakeview\Sdk\Exceptions\` by class (e.g. `RateLimitedException`), not by inspecting `$e->errorCode` as a string. Use `LakeviewRequestException` as the catch-all base only when you genuinely need to handle any API error uniformly.
+Every failure is a `Lakeview\Sdk\LakeviewException`. Tell errors apart by `$exception->kind` (an API error code such as `rate_limited`, or `transport`, `missing_field`, `list_paging`, `storage`, `invalid_argument`).
 
-Run `Lakeview::uploads()->preview($filePath)` before large uploads and check `$envelope->verdict` before calling `start()`. A `denied` verdict means the upload will fail at the quota gate — fail fast before transferring bytes.
+Upload a file with `$lakeview->multipartUpload()->start($filePath)`. Before a large upload, `$lakeview->uploads()->createSessionDryRun([...])` returns what it would cost and starts nothing.
 
-For async mutations (`reprocess`, `retryFailed`, `replaceSource`), always drive the returned `OperationData` to completion with `Lakeview::operations()->wait($id)` before treating the action as done. URL imports are the exception: `Lakeview::imports()->createFromUrl($url)` returns an `ImportData`, which you poll through `Lakeview::imports()->get($importId)` rather than the operations endpoint.
+Calls such as `reprocess`, `retryFailed` and `replaceSource` return an `OperationData` at once. Read it again with `$lakeview->operations()->get($id)` until its `status` is final before treating the work as done.

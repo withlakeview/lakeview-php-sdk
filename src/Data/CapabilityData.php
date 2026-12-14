@@ -6,35 +6,37 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class CapabilityData
 {
-    use SerializesToArray;
-
     /**
-     * @param  string  $ability  An ability that lets an API token perform the action. Where the action accepts any one of several abilities, this is the first one your token holds.
-     * @param  ?string  $feature  The Plan feature the action needs, or null when every Plan has it.
-     * @param  CapabilityCostModelData  $costModel  The usage meters the action counts against, each with its unit. It names the meters only; send the request as a dry run to see what one call would use.
-     * @param  CapabilityOperationData  $operation  The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
+     * @param  list<CapabilityActionsData>  $actions  The actions you may perform, one entry each, filtered to your token's abilities and your Plan.
+     * @param  CapabilityPlanData  $plan  What your Team's Plan includes.
+     * @param  ?CapabilityTestAccountData  $testAccount  For a test account's key, when the account is deleted and how a person keeps it. Null for any other key.
      */
     public function __construct(
-        public string $id,
-        public string $ability,
-        public ?string $feature,
-        public CapabilityCostModelData $costModel,
-        public CapabilityOperationData $operation,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public array $actions,
+        #[SensitiveParameter] public CapabilityPlanData $plan,
+        #[SensitiveParameter] public ?CapabilityTestAccountData $testAccount,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
-            ability: $attrs->string('ability'),
-            feature: $attrs->nullableString('feature'),
-            costModel: CapabilityCostModelData::fromArray($attrs->array('cost_model')),
-            operation: CapabilityOperationData::fromArray($attrs->array('operation')),
+            actions: $attrs->list('actions', CapabilityActionsData::fromArray(...)),
+            plan: CapabilityPlanData::fromArray($attrs->array('plan')),
+            testAccount: $attrs->nullableInto('test_account', CapabilityTestAccountData::fromArray(...)),
         );
     }
 }

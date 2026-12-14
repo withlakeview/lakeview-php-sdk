@@ -6,26 +6,31 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class TranscriptData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $language  The language that was spoken, as a language code.
      * @param  int  $version  Counts the times the Transcript was written. Send it back with a correction.
      * @param  bool  $rebuildsCaptions  Whether a correction also changes the captions of this language. False when a person uploaded, corrected or removed those captions: they then stay as they are.
-     * @param  list<TranscriptSegmentData>  $segments  The segments in time order, with times in seconds. `speaker` is the label from the transcription and `speaker_name` is how a person reads it; both are null when the Transcript has no speakers.
+     * @param  list<TranscriptSegmentsData>  $segments  The segments in time order, with times in seconds. `speaker` is the label from the transcription and `speaker_name` is how a person reads it; both are null when the Transcript has no speakers.
      */
     public function __construct(
-        public string $id,
-        public string $language,
-        public int $version,
-        public bool $rebuildsCaptions,
-        public array $segments,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $language,
+        #[SensitiveParameter] public int $version,
+        #[SensitiveParameter] public bool $rebuildsCaptions,
+        #[SensitiveParameter] public array $segments,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -34,7 +39,7 @@ final readonly class TranscriptData
             language: $attrs->string('language'),
             version: $attrs->int('version'),
             rebuildsCaptions: $attrs->bool('rebuilds_captions'),
-            segments: array_map(TranscriptSegmentData::fromArray(...), array_values($attrs->array('segments'))),
+            segments: $attrs->list('segments', TranscriptSegmentsData::fromArray(...)),
         );
     }
 }

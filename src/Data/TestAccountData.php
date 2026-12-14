@@ -6,12 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
 use SensitiveParameter;
 
 final readonly class TestAccountData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $token  The API token for the test account. Send it as `Authorization: Bearer <token>`. It is shown once and stops working when the account expires.
      * @param  string  $expiresAt  When the account is deleted with everything in it, unless a person keeps it first.
@@ -20,16 +19,20 @@ final readonly class TestAccountData
      * @param  string  $claudeMcpAdd  A ready command that adds the MCP server to Claude Code with this token.
      */
     public function __construct(
-        public string $id,
+        #[SensitiveParameter] public string $id,
         #[SensitiveParameter] public string $token,
-        public string $expiresAt,
+        #[SensitiveParameter] public string $expiresAt,
         #[SensitiveParameter] public string $claimUrl,
-        public string $mcpUrl,
+        #[SensitiveParameter] public string $mcpUrl,
         #[SensitiveParameter] public string $claudeMcpAdd,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

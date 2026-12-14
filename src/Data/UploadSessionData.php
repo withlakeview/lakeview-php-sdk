@@ -6,13 +6,14 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class UploadSessionData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?UploadSessionCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $fileName  The name of the file being uploaded, as you gave it.
      * @param  string  $contentType  The media type of the file being uploaded.
      * @param  int  $fileSize  The size of the whole file in bytes.
@@ -22,41 +23,43 @@ final readonly class UploadSessionData
      * @param  ?string  $videoId  The Video this upload belongs to. For a new Video it is null until the upload is finalized.
      * @param  string  $purpose  `video` for a new Video, or `audio_track` for an extra Audio Track on an existing one.
      * @param  ?string  $targetVideoId  The existing Video an `audio_track` upload adds to. Null for a `video` upload.
+     * @param  ?list<UploadSessionPresignedUrlsData>  $presignedUrls  Where to send each part that is not stored yet: `PUT` the part's bytes to its `url` and keep the `ETag` header of the answer for the finalize call. Set only on the answers that start or resume an upload; null everywhere else, including webhooks.
+     * @param  ?list<UploadSessionCompletedPartsData>  $completedParts  The parts storage already holds, each with its `etag`. Empty on a new upload; a resume lists what was sent before the upload was interrupted. Set only on the answers that start or resume an upload; null everywhere else, including webhooks.
      * @param  string  $createdAt  When the Upload Session was started.
      * @param  string  $updatedAt  When the Upload Session last changed.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`. Null when the answer has none.
      */
     public function __construct(
-        public string $id,
-        public string $teamId,
-        public ?CreatedByData $createdBy,
-        public string $fileName,
-        public string $contentType,
-        public int $fileSize,
-        public int $partSize,
-        public int $totalParts,
-        public string $status,
-        public ?string $videoId,
-        public string $purpose,
-        public ?string $targetVideoId,
-        public string $createdAt,
-        public string $updatedAt,
-        public ?array $meta,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $teamId,
+        #[SensitiveParameter] public ?UploadSessionCreatedByData $createdBy,
+        #[SensitiveParameter] public string $fileName,
+        #[SensitiveParameter] public string $contentType,
+        #[SensitiveParameter] public int $fileSize,
+        #[SensitiveParameter] public int $partSize,
+        #[SensitiveParameter] public int $totalParts,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public ?string $videoId,
+        #[SensitiveParameter] public string $purpose,
+        #[SensitiveParameter] public ?string $targetVideoId,
+        #[SensitiveParameter] public ?array $presignedUrls,
+        #[SensitiveParameter] public ?array $completedParts,
+        #[SensitiveParameter] public string $createdAt,
+        #[SensitiveParameter] public string $updatedAt,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
-     * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`, where it has one.
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(array $data, ?array $included = null, ?array $meta = null): self
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', UploadSessionCreatedByData::fromArray(...)),
             fileName: $attrs->string('file_name'),
             contentType: $attrs->string('content_type'),
             fileSize: $attrs->int('file_size'),
@@ -66,9 +69,10 @@ final readonly class UploadSessionData
             videoId: $attrs->nullableString('video_id'),
             purpose: $attrs->string('purpose'),
             targetVideoId: $attrs->nullableString('target_video_id'),
+            presignedUrls: $attrs->nullableList('presigned_urls', UploadSessionPresignedUrlsData::fromArray(...)),
+            completedParts: $attrs->nullableList('completed_parts', UploadSessionCompletedPartsData::fromArray(...)),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
-            meta: $meta,
         );
     }
 }

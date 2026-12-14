@@ -7,7 +7,6 @@ namespace Lakeview\Sdk;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
-use Lakeview\Sdk\Console\TestAccountCommand;
 use Lakeview\Sdk\Http\Middleware\VerifyWebhookSignature;
 
 final class LakeviewSdkServiceProvider extends ServiceProvider
@@ -36,7 +35,6 @@ final class LakeviewSdkServiceProvider extends ServiceProvider
         $router->aliasMiddleware('lakeview.webhook', VerifyWebhookSignature::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([TestAccountCommand::class]);
 
             $this->publishes([
                 __DIR__.'/../config/lakeview-sdk.php' => $this->app->configPath('lakeview-sdk.php'),

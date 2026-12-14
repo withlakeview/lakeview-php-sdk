@@ -6,35 +6,34 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\LiveStreams;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Concerns\HydratesData;
 use Lakeview\Sdk\Data\LiveStreamData;
-use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
 use Saloon\Http\Response;
 
-/** @implements ProducesDto<LiveStreamData> */
-final class GoLiveRequest extends Request implements ProducesDto
+/**
+ * `POST /live-streams/{liveStream}/go-live`: Go Live.
+ *
+ * @extends ApiRequest<LiveStreamData>
+ */
+final class GoLiveRequest extends ApiRequest
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
-    use HydratesData;
-
     #[Override]
     protected Method $method = Method::POST;
 
-    public function __construct(private readonly string $liveStreamId) {}
+    public function __construct(
+        private readonly string $liveStreamId,
+        protected ?string $idempotencyKey = null,
+    ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/live-streams/{$this->encodePathParameter($this->liveStreamId)}/go-live";
+        return "/live-streams/{$this->id($this->liveStreamId)}/go-live";
     }
 
-    public function createDtoFromResponse(Response $response): LiveStreamData
+    public function read(Response $response): LiveStreamData
     {
-        return $this->oneFrom($response, LiveStreamData::fromJsonApi(...));
+        return $this->one($response, LiveStreamData::fromJsonApi(...));
     }
 }

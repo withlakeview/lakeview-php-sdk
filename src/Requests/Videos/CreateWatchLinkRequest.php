@@ -6,48 +6,47 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Requests\Videos;
 
-use Lakeview\Sdk\Concerns\EncodesPathParameters;
-use Lakeview\Sdk\Concerns\HasIdempotencyKey;
-use Lakeview\Sdk\Concerns\HydratesData;
-use Lakeview\Sdk\Data\WatchLinkData;
-use Lakeview\Sdk\Http\ProducesDto;
+use Lakeview\Sdk\Data\CreatedWatchLinkData;
+use Lakeview\Sdk\Http\ApiRequest;
 use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
-use Saloon\Http\Request;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
+use SensitiveParameter;
 
-/** @implements ProducesDto<WatchLinkData> */
-final class CreateWatchLinkRequest extends Request implements HasBody, ProducesDto
+/**
+ * `POST /videos/{video}/watch-links`: Create a watch link.
+ *
+ * @extends ApiRequest<CreatedWatchLinkData>
+ */
+final class CreateWatchLinkRequest extends ApiRequest implements HasBody
 {
-    use EncodesPathParameters;
-    use HasIdempotencyKey;
     use HasJsonBody;
-    use HydratesData;
 
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{label?: ?string, viewer_watermark?: ?string, expiry: string}  $attributes */
+    /** @param  array{label?: ?string, viewer_watermark?: ?string, expiry: string}  $payload */
     public function __construct(
         private readonly string $videoId,
-        private readonly array $attributes,
+        #[SensitiveParameter] private readonly array $payload,
+        protected ?string $idempotencyKey = null,
     ) {}
 
     public function resolveEndpoint(): string
     {
-        return "/videos/{$this->encodePathParameter($this->videoId)}/watch-links";
+        return "/videos/{$this->id($this->videoId)}/watch-links";
     }
 
-    public function createDtoFromResponse(Response $response): WatchLinkData
+    public function read(Response $response): CreatedWatchLinkData
     {
-        return $this->oneFrom($response, WatchLinkData::fromJsonApi(...));
+        return $this->one($response, CreatedWatchLinkData::fromJsonApi(...));
     }
 
     /** @return array<string, mixed> */
     protected function defaultBody(): array
     {
-        return $this->attributes;
+        return $this->payload;
     }
 }

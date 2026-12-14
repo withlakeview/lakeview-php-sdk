@@ -6,44 +6,43 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class OperationData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $type  The kind of work this Operation tracks.
      * @param  string  $status  Where the work stands. `succeeded`, `failed` and `cancelled` are final; poll until you see one of them.
      * @param  ?string  $statusReason  Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
-     * @param  ?OperationProgressData  $progress  How far the work has got, overall and for each stage.
-     * @param  ?array<string, mixed>  $result  What the work produced, or null until the Operation has succeeded.
+     * @param  OperationProgressData  $progress  How far the work has got, overall and for each stage.
+     * @param  ?OperationResultData  $result  What the work produced, or null until the Operation has succeeded.
      * @param  ?OperationErrorData  $error  Why the Operation failed, or null unless it has.
      * @param  ?int  $pollAfterSeconds  How many seconds to wait before polling again, or null once the Operation has finished and there is nothing more to poll for.
-     * @param  ?string  $teamId  The Team this belongs to.
-     * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
-     * @param  ?ExportRollupData  $rollup  How much the export holds: the number of `videos` and of stored `objects` in it. Both are 0 until the export has been built. They are as built: a Video deleted since still counts.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`. Null when the answer has none.
+     * @param  bool  $partial  True when the Operation succeeded with some stages incomplete; they are listed in `result.stages.incomplete`. False in every other case, also while the work is still running.
+     * @param  ?OperationCostData  $cost  What the work used, read back from the usage ledger, or null until the Operation has finished. Its `verdict` is always `allowed`, and `meters` is empty when no usage was recorded.
+     * @param  ?int  $preservedCaptionCount  Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.
      */
     public function __construct(
-        public string $id,
-        public string $type,
-        public string $status,
-        public ?string $statusReason,
-        public ?OperationProgressData $progress,
-        public ?array $result,
-        public ?OperationErrorData $error,
-        public ?int $pollAfterSeconds,
-        public ?string $teamId,
-        public ?CreatedByData $createdBy,
-        public ?ExportRollupData $rollup,
-        public ?array $meta,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $type,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public ?string $statusReason,
+        #[SensitiveParameter] public OperationProgressData $progress,
+        #[SensitiveParameter] public ?OperationResultData $result,
+        #[SensitiveParameter] public ?OperationErrorData $error,
+        #[SensitiveParameter] public ?int $pollAfterSeconds,
+        #[SensitiveParameter] public bool $partial,
+        #[SensitiveParameter] public ?OperationCostData $cost,
+        #[SensitiveParameter] public ?int $preservedCaptionCount,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data
-     * @param  ?array<int, array<string, mixed>>  $included  The answer's `included`, where it has one.
-     * @param  ?array<string, mixed>  $meta  The answer's top-level `meta`, where it has one.
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(array $data, ?array $included = null, ?array $meta = null): self
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -52,14 +51,13 @@ final readonly class OperationData
             type: $attrs->string('type'),
             status: $attrs->string('status'),
             statusReason: $attrs->nullableString('status_reason'),
-            progress: $attrs->nullableInto('progress', OperationProgressData::fromArray(...)),
-            result: $attrs->nullableArray('result'),
+            progress: OperationProgressData::fromArray($attrs->array('progress')),
+            result: $attrs->nullableInto('result', OperationResultData::fromArray(...)),
             error: $attrs->nullableInto('error', OperationErrorData::fromArray(...)),
             pollAfterSeconds: $attrs->nullableInt('poll_after_seconds'),
-            teamId: $attrs->nullableString('team_id'),
-            createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
-            rollup: $attrs->nullableInto('rollup', ExportRollupData::fromArray(...)),
-            meta: $meta,
+            partial: $attrs->bool('partial'),
+            cost: $attrs->nullableInto('cost', OperationCostData::fromArray(...)),
+            preservedCaptionCount: $attrs->nullableInt('preserved_caption_count'),
         );
     }
 }

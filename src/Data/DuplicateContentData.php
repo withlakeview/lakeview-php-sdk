@@ -6,29 +6,34 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class DuplicateContentData
 {
-    use SerializesToArray;
-
     /**
      * @param  bool  $duplicate  Whether you already have a Video whose file matches the hash. A match is only a warning and never blocks an upload.
-     * @param  ?DuplicateVideoData  $video  The `id` and `title` of the Video that matches, or null when there is no match.
+     * @param  ?DuplicateContentVideoData  $video  The `id` and `title` of the Video that matches, or null when there is no match.
      */
     public function __construct(
-        public string $id,
-        public bool $duplicate,
-        public ?DuplicateVideoData $video,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public bool $duplicate,
+        #[SensitiveParameter] public ?DuplicateContentVideoData $video,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             duplicate: $attrs->bool('duplicate'),
-            video: $attrs->nullableInto('video', DuplicateVideoData::fromArray(...)),
+            video: $attrs->nullableInto('video', DuplicateContentVideoData::fromArray(...)),
         );
     }
 }

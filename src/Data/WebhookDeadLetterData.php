@@ -6,30 +6,35 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class WebhookDeadLetterData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $eventId  The id of the event that could not be delivered. It matches `meta.event_id` in the payload, so you can tell whether you already handled the event another way.
      * @param  string  $eventType  The event's name, such as `processing.completed`, or `unknown` if the payload has none.
      * @param  int  $attemptCount  How many delivery attempts failed before Lakeview gave up and kept the event as a Dead Letter.
-     * @param  list<array{attempt: int, status_code: ?int, error_message: ?string, occurred_at: ?string}>  $errorHistory  One entry per failed attempt, oldest first: the attempt number, the HTTP status your endpoint answered with (null if it never answered), the error, and when it happened.
+     * @param  list<WebhookDeadLetterErrorHistoryData>  $errorHistory  One entry per failed attempt, oldest first: the attempt number, the HTTP status your endpoint answered with (null if it never answered), the error, and when it happened.
      * @param  array<string, mixed>  $payload  The event body Lakeview tried to send, exactly as it would have been delivered.
      * @param  string  $createdAt  When the event became a Dead Letter, after its last attempt failed.
      */
     public function __construct(
-        public string $id,
-        public string $eventId,
-        public string $eventType,
-        public int $attemptCount,
-        public array $errorHistory,
-        public array $payload,
-        public string $createdAt,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $eventId,
+        #[SensitiveParameter] public string $eventType,
+        #[SensitiveParameter] public int $attemptCount,
+        #[SensitiveParameter] public array $errorHistory,
+        #[SensitiveParameter] public array $payload,
+        #[SensitiveParameter] public string $createdAt,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
@@ -38,7 +43,7 @@ final readonly class WebhookDeadLetterData
             eventId: $attrs->string('event_id'),
             eventType: $attrs->string('event_type'),
             attemptCount: $attrs->int('attempt_count'),
-            errorHistory: array_values($attrs->array('error_history')),
+            errorHistory: $attrs->list('error_history', WebhookDeadLetterErrorHistoryData::fromArray(...)),
             payload: $attrs->array('payload'),
             createdAt: $attrs->string('created_at'),
         );

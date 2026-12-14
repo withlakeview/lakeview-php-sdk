@@ -6,22 +6,27 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class ScreeningPlaybackData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $screeningId  The Screening's id, sent as `screening` in the pass request.
      * @param  string  $passUrl  The Stream Worker's pass address on the viewing domain. A player POSTs `{"screening": "<screening_id>"}` to it, with an optional `viewer_ref`.
      */
     public function __construct(
-        public string $id,
-        public string $screeningId,
-        public string $passUrl,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $screeningId,
+        #[SensitiveParameter] public string $passUrl,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

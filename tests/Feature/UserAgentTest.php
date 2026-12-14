@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Lakeview\Sdk\Requests\GetCapabilitiesRequest;
+use Lakeview\Sdk\Requests\Capabilities\ListRequest;
 
 it('names the SDK and its installed version in the User-Agent, so Lakeview can tell which versions call it', function (): void {
-    $headers = fakeConnector()->createPendingRequest(new GetCapabilitiesRequest)->headers();
+    $headers = fakeConnector()->createPendingRequest(new ListRequest)->headers();
 
     // The number depends on how Composer installed this checkout (a branch such as `dev-main`,
     // or `1.0.0+no-version-set` on a fresh resolve), so only its presence is checked.

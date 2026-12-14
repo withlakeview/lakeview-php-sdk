@@ -6,10 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class ViewerRowData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $viewerRef  The id your page passed to the player for this viewer, as it was sent.
      * @param  int  $liveSecondsWatched  The seconds this viewer watched of the Live Stream the Video was recorded from: 60 for each minute of the live they watched, a minute counted once. 0 for a Video that was not recorded from a live.
@@ -17,15 +18,19 @@ final readonly class ViewerRowData
      * @param  ?string  $changedAt  When the nightly count last changed this row's viewing.
      */
     public function __construct(
-        public string $id,
-        public string $viewerRef,
-        public int $liveSecondsWatched,
-        public int $onDemandSecondsWatched,
-        public ?string $changedAt,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $viewerRef,
+        #[SensitiveParameter] public int $liveSecondsWatched,
+        #[SensitiveParameter] public int $onDemandSecondsWatched,
+        #[SensitiveParameter] public ?string $changedAt,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

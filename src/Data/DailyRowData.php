@@ -6,10 +6,11 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class DailyRowData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $date  The UTC day, as `YYYY-MM-DD`.
      * @param  int  $viewers  Distinct viewers. Plays without a `viewer_ref` that share the edge's daily hash of the viewer's IP address and User-Agent, made with a key deleted at the end of the day, count as one viewer. A Play without that hash counts as one viewer.
@@ -19,22 +20,26 @@ final readonly class DailyRowData
      * @param  array<string, mixed>  $customFields  The Video's current custom field values, by field key, including corrections made after this day. An empty object when it has none.
      */
     public function __construct(
-        public string $id,
-        public string $videoId,
-        public string $date,
-        public int $plays,
-        public int $loads,
-        public int $viewers,
-        public float $minutesWatched,
-        public float $completionRate,
-        public float $averagePercentWatched,
-        public ?string $changedAt,
-        public bool $videoDeleted,
-        public array $customFields,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $videoId,
+        #[SensitiveParameter] public string $date,
+        #[SensitiveParameter] public int $plays,
+        #[SensitiveParameter] public int $loads,
+        #[SensitiveParameter] public int $viewers,
+        #[SensitiveParameter] public float $minutesWatched,
+        #[SensitiveParameter] public float $completionRate,
+        #[SensitiveParameter] public float $averagePercentWatched,
+        #[SensitiveParameter] public ?string $changedAt,
+        #[SensitiveParameter] public bool $videoDeleted,
+        #[SensitiveParameter] public array $customFields,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

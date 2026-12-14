@@ -71,7 +71,7 @@ final class OpenApiSpec
     /**
      * An answer the spec allows for an operation, with every property present, so a read
      * of it exercises every field: the status and the body, null for an answer without one.
-     * A dry run has its own answer, with the cost and no `data`.
+     * A dry run has its own answer, the cost estimate.
      *
      * @return array{int, array<string, mixed>|null}
      */
@@ -80,18 +80,14 @@ final class OpenApiSpec
         $operation = self::operations()[$operationId];
         $responses = self::spec()['paths']['/v1'.$operation['path']][strtolower((string) $operation['http_method'])]['responses'];
 
+        $wanted = $operation[$dryRun ? 'dry_run_answer' : 'answer']['status'] ?? null;
+
         foreach ($responses as $status => $response) {
-            $schema = self::fullest(array_first($response['content'] ?? [])['schema'] ?? null);
-            $hasData = isset($schema['properties']['data']);
-            $wanted = str_starts_with((string) $status, '2') && match (true) {
-                $dryRun => $schema !== null && ! $hasData && isset($schema['properties']['meta']['properties']['cost']),
-                isset($operation['answer']) => (string) $status === $operation['answer']['status'],
-                default => true,
-            };
-            if (! $wanted) {
+            if ($wanted === null ? ! str_starts_with((string) $status, '2') : (string) $status !== $wanted) {
                 continue;
             }
 
+            $schema = self::fullest(array_first($response['content'] ?? [])['schema'] ?? null);
             $body = self::valueFor($schema);
             if (is_array($body) && array_key_exists('next_cursor', $body['meta'] ?? [])) {
                 $body['meta']['next_cursor'] = null;

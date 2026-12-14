@@ -73,10 +73,7 @@
         "laravel": {
             "providers": [
                 "Lakeview\\Sdk\\LakeviewSdkServiceProvider"
-            ],
-            "aliases": {
-                "Lakeview": "Lakeview\\Sdk\\Facades\\Lakeview"
-            }
+            ]
         }
     },
     "minimum-stability": "stable",

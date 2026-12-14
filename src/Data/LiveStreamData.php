@@ -6,13 +6,14 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
+
 final readonly class LiveStreamData
 {
-    use SerializesToArray;
-
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?CreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?LiveStreamCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $title  The stream's name, shown on its watch page.
      * @param  array<string, mixed>  $customFields  The stream's custom field values, by field key. An empty object when it has none. The fields come from its field schema.
      * @param  ?string  $fieldSchemaId  The id of the field schema the custom fields follow, or null when your Team has no field schemas. `GET /v1/field-schemas` lists the schemas.
@@ -37,52 +38,54 @@ final readonly class LiveStreamData
      * @param  ?string  $archivedAt  When the recording became a Video and the stream moved to `archived`, or null if it hasn't.
      * @param  string  $createdAt  When the stream was created.
      * @param  string  $updatedAt  When the stream last changed.
-     * @param  ?LiveBridgeData  $bridge  The Meeting Bot's status for a meeting stream. Null for an encoder stream. `status` is the bot's state, `status_label` says it in words, `failure_reason` explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and `in_english` says whether the call was booked as English, which gives it a live transcript.
+     * @param  ?LiveStreamBridgeData  $bridge  The Meeting Bot's status for a meeting stream. Null for an encoder stream. `status` is the bot's state, `status_label` says it in words, `failure_reason` explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and `in_english` says whether the call was booked as English, which gives it a live transcript.
      * @param  list<array<string, mixed>>  $restreamDestinations  Where else the stream's feed is pushed, oldest first, at most 5. Each has the same fields as a restream destination, with its `id`. A change takes effect the next time the feed connects.
-     * @param  ?LiveIngestData  $ingest  Where your encoder sends the feed: the RTMP server address and the stream key. Only this response returns the key, so store it now.
      */
     public function __construct(
-        public string $id,
-        public string $teamId,
-        public ?CreatedByData $createdBy,
-        public string $title,
-        public array $customFields,
-        public ?string $fieldSchemaId,
-        public array $notMatchingFields,
-        public string $status,
-        public string $feederKind,
-        public ?string $videoId,
-        public string $watchUrl,
-        public ?string $videoUrl,
-        public bool $dvrMode,
-        public bool $recordingPending,
-        public string $latencyTier,
-        public bool $feedConnected,
-        public ?int $viewers,
-        public ?string $scheduledStartAt,
-        public ?int $plannedMinutes,
-        public ?string $feedLastSeenAt,
-        public ?string $reservedAt,
-        public ?string $feedConnectedAt,
-        public ?string $wentLiveAt,
-        public ?string $endedAt,
-        public ?string $archivedAt,
-        public string $createdAt,
-        public string $updatedAt,
-        public ?LiveBridgeData $bridge,
-        public array $restreamDestinations,
-        public ?LiveIngestData $ingest,
+        #[SensitiveParameter] public string $id,
+        #[SensitiveParameter] public string $teamId,
+        #[SensitiveParameter] public ?LiveStreamCreatedByData $createdBy,
+        #[SensitiveParameter] public string $title,
+        #[SensitiveParameter] public array $customFields,
+        #[SensitiveParameter] public ?string $fieldSchemaId,
+        #[SensitiveParameter] public array $notMatchingFields,
+        #[SensitiveParameter] public string $status,
+        #[SensitiveParameter] public string $feederKind,
+        #[SensitiveParameter] public ?string $videoId,
+        #[SensitiveParameter] public string $watchUrl,
+        #[SensitiveParameter] public ?string $videoUrl,
+        #[SensitiveParameter] public bool $dvrMode,
+        #[SensitiveParameter] public bool $recordingPending,
+        #[SensitiveParameter] public string $latencyTier,
+        #[SensitiveParameter] public bool $feedConnected,
+        #[SensitiveParameter] public ?int $viewers,
+        #[SensitiveParameter] public ?string $scheduledStartAt,
+        #[SensitiveParameter] public ?int $plannedMinutes,
+        #[SensitiveParameter] public ?string $feedLastSeenAt,
+        #[SensitiveParameter] public ?string $reservedAt,
+        #[SensitiveParameter] public ?string $feedConnectedAt,
+        #[SensitiveParameter] public ?string $wentLiveAt,
+        #[SensitiveParameter] public ?string $endedAt,
+        #[SensitiveParameter] public ?string $archivedAt,
+        #[SensitiveParameter] public string $createdAt,
+        #[SensitiveParameter] public string $updatedAt,
+        #[SensitiveParameter] public ?LiveStreamBridgeData $bridge,
+        #[SensitiveParameter] public array $restreamDestinations,
     ) {}
 
-    /** @param  array<string, mixed>  $data */
-    public static function fromJsonApi(array $data): self
+    /**
+     * @param  array<string, mixed>  $data  One JSON:API resource.
+     *
+     * @throws LakeviewException When a field the API always sends is missing.
+     */
+    public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', CreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', LiveStreamCreatedByData::fromArray(...)),
             title: $attrs->string('title'),
             customFields: $attrs->array('custom_fields'),
             fieldSchemaId: $attrs->nullableString('field_schema_id'),
@@ -107,9 +110,8 @@ final readonly class LiveStreamData
             archivedAt: $attrs->nullableString('archived_at'),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
-            bridge: $attrs->nullableInto('bridge', LiveBridgeData::fromArray(...)),
+            bridge: $attrs->nullableInto('bridge', LiveStreamBridgeData::fromArray(...)),
             restreamDestinations: array_values($attrs->array('restream_destinations')),
-            ingest: $attrs->nullableInto('ingest', LiveIngestData::fromArray(...)),
         );
     }
 }
