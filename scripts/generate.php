@@ -137,7 +137,7 @@ function dataClassOf(string $schema): string
  * @param  array<string, array<string, mixed>>  $schemas
  * @return list<array{type: string, name: string, default: ?string, sensitive: bool, doc: ?string}>
  */
-function requestArguments(array $operation, array $schemas): array
+function requestArguments(array $operation, bool $dryRun, array $schemas): array
 {
     $argument = fn (string $type, string $name, ?string $default = null, bool $sensitive = false, ?string $doc = null): array => ['type' => $type, 'name' => $name, 'default' => $default, 'sensitive' => $sensitive, 'doc' => $doc];
 
@@ -159,7 +159,7 @@ function requestArguments(array $operation, array $schemas): array
         $one = $argument($parameter['type'], $parameter['name'], $parameter['default'], doc: $parameter['doc']);
         $parameter['default'] === null ? $required[] = $one : $optional[] = $one;
     }
-    if (takesInclude($operation)) {
+    if (takesInclude($operation, $dryRun)) {
         $optional[] = $argument('array', 'include', '[]', doc: 'list<string>');
     }
     if ($operation['http_method'] !== 'GET') {
@@ -175,9 +175,9 @@ function requestArguments(array $operation, array $schemas): array
  *
  * @param  array<string, mixed>  $operation
  */
-function takesInclude(array $operation): bool
+function takesInclude(array $operation, bool $dryRun): bool
 {
-    return in_array('included', array_column($operation['answer']['fields'] ?? [], 'name'), true);
+    return in_array('included', array_column($operation[$dryRun ? 'dry_run_answer' : 'answer']['fields'] ?? [], 'name'), true);
 }
 
 /**
@@ -196,7 +196,7 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
 
     $arguments = [];
     $docs = [];
-    foreach (requestArguments($operation, $schemas) as $argument) {
+    foreach (requestArguments($operation, $dryRun, $schemas) as $argument) {
         if ($argument['sensitive']) {
             $imports[] = 'SensitiveParameter';
         }
@@ -258,7 +258,7 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
         }
         $query[$parameter['wire']] = $parameter['value'];
     }
-    if (takesInclude($operation)) {
+    if (takesInclude($operation, $dryRun)) {
         $query['include'] = "\$this->include === [] ? null : implode(',', \$this->include)";
         $allRequired = false;
     }
@@ -330,7 +330,7 @@ function resourceMethod(array $operation, bool $dryRun, array $schemas): string
     $declared = [];
     $passed = [];
     $tags = [];
-    foreach (requestArguments($operation, $schemas) as $argument) {
+    foreach (requestArguments($operation, $dryRun, $schemas) as $argument) {
         $declared[] = ($argument['sensitive'] ? '#[SensitiveParameter] ' : '').$argument['type'].' $'.$argument['name'].($argument['default'] === null ? '' : ' = '.$argument['default']);
         $passed[] = '$'.$argument['name'];
         if ($argument['doc'] !== null) {

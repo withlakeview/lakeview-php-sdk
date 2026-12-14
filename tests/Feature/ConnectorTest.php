@@ -73,3 +73,12 @@ it('exposes the cost estimate from the document meta on a denial', function (): 
             expect($exception->meta)->toBe(['cost' => $cost]);
         });
 });
+
+it('throws its one error when a 2xx answer is not a JSON:API document', function (string $body): void {
+    Saloon::fake(['*' => MockResponse::make($body, 200)]);
+
+    expect(fn (): mixed => fakeConnector(tries: 1)->ask(new ListRequest))
+        ->toThrow(function (LakeviewException $exception): void {
+            expect($exception->kind)->toBe('transport')->and($exception->status)->toBe(200);
+        });
+})->with(['<html></html>', '"x"']);

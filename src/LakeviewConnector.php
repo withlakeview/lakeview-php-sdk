@@ -7,6 +7,7 @@ namespace Lakeview\Sdk;
 use Closure;
 use Composer\InstalledVersions;
 use Illuminate\Support\Sleep;
+use JsonException;
 use Lakeview\Sdk\Data\WireAttributes;
 use Lakeview\Sdk\Http\ApiRequest;
 use Override;
@@ -19,6 +20,7 @@ use Saloon\Http\Request;
 use Saloon\Http\Response;
 use Saloon\Traits\Plugins\HasTimeout;
 use SensitiveParameter;
+use TypeError;
 
 final class LakeviewConnector extends Connector
 {
@@ -43,7 +45,7 @@ final class LakeviewConnector extends Connector
     /** Seconds to reach Lakeview. A caller often waits inside a web request, so an unreachable Lakeview must fail fast. */
     protected int $connectTimeout = 3;
 
-    /** Seconds for Lakeview to answer. A timed-out call is tried three times, so the worst case stays under PHP's 30 second limit. */
+    /** Seconds for Lakeview to answer. A timed-out call is tried three times, so three timeouts stay under PHP's 30 second limit. */
     protected int $requestTimeout = 8;
 
     public function __construct(
@@ -237,7 +239,7 @@ final class LakeviewConnector extends Connector
     }
 
     /**
-     * Reads an answer; a field it lacks is reported with the answer's status.
+     * Reads an answer; a field it lacks, or a body that is no JSON:API document, is reported with the answer's status.
      *
      * @template T
      *
@@ -251,6 +253,8 @@ final class LakeviewConnector extends Connector
             return $reader instanceof Closure ? $reader($response) : $request->read($response);
         } catch (LakeviewException $exception) {
             throw $exception->kind === 'missing_field' ? $exception->withStatus($response->status()) : $exception;
+        } catch (JsonException|TypeError $exception) {
+            throw new LakeviewException("Lakeview answered {$response->status()} with a body that is not a JSON:API document.", 'transport', status: $response->status(), previous: $exception);
         }
     }
 }

@@ -333,13 +333,11 @@ final readonly class VideosResource
     /**
      * The dry run of reprocess(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
-     * @param  list<string>  $include
-     *
      * @throws LakeviewException
      */
-    public function reprocessDryRun(string $videoId, array $include = [], ?string $idempotencyKey = null): CostEstimateData
+    public function reprocessDryRun(string $videoId, ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\ReprocessDryRunRequest($videoId, $include, $idempotencyKey));
+        return $this->connector->ask(new Videos\ReprocessDryRunRequest($videoId, $idempotencyKey));
     }
 
     /**
@@ -412,13 +410,12 @@ final readonly class VideosResource
      * The dry run of retranscribe(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
      * @param  array{language?: ?string}  $payload
-     * @param  list<string>  $include
      *
      * @throws LakeviewException
      */
-    public function retranscribeDryRun(string $videoId, #[SensitiveParameter] array $payload = [], array $include = [], ?string $idempotencyKey = null): CostEstimateData
+    public function retranscribeDryRun(string $videoId, #[SensitiveParameter] array $payload = [], ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\RetranscribeDryRunRequest($videoId, $payload, $include, $idempotencyKey));
+        return $this->connector->ask(new Videos\RetranscribeDryRunRequest($videoId, $payload, $idempotencyKey));
     }
 
     /**
@@ -440,13 +437,11 @@ final readonly class VideosResource
     /**
      * The dry run of retryFailed(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
-     * @param  list<string>  $include
-     *
      * @throws LakeviewException
      */
-    public function retryFailedDryRun(string $videoId, array $include = [], ?string $idempotencyKey = null): CostEstimateData
+    public function retryFailedDryRun(string $videoId, ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\RetryFailedDryRunRequest($videoId, $include, $idempotencyKey));
+        return $this->connector->ask(new Videos\RetryFailedDryRunRequest($videoId, $idempotencyKey));
     }
 
     /**
@@ -508,13 +503,11 @@ final readonly class VideosResource
     /**
      * The dry run of transcribeAnyway(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
-     * @param  list<string>  $include
-     *
      * @throws LakeviewException
      */
-    public function transcribeAnywayDryRun(string $videoId, array $include = [], ?string $idempotencyKey = null): CostEstimateData
+    public function transcribeAnywayDryRun(string $videoId, ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\TranscribeAnywayDryRunRequest($videoId, $include, $idempotencyKey));
+        return $this->connector->ask(new Videos\TranscribeAnywayDryRunRequest($videoId, $idempotencyKey));
     }
 
     /**

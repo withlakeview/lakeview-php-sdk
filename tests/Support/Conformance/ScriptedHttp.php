@@ -30,7 +30,7 @@ use stdClass;
  */
 final class ScriptedHttp
 {
-    /** A wait may run over by this much: the SDK adds a random delay of at most a second. */
+    /** A wait may run over by this much: the hub lets an SDK add a random delay of at most a second. */
     private const float JITTER_MS = 1000.0;
 
     private int $next = 0;

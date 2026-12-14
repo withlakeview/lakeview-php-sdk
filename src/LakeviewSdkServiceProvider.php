@@ -24,8 +24,6 @@ final class LakeviewSdkServiceProvider extends ServiceProvider
                 token: $config['token'] ?? null,
             );
         });
-
-        $this->app->alias(Lakeview::class, 'lakeview-sdk');
     }
 
     public function boot(): void

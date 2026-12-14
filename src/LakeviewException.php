@@ -16,7 +16,7 @@ use TypeError;
  * (`resource_not_found`, `rate_limited`), `unknown` for an error answer with another code
  * or none, or one of the SDK's own:
  *
- * - `transport`: no answer arrived on any try.
+ * - `transport`: no answer arrived on any try, or a 2xx answer was not a JSON:API document.
  * - `missing_field`: a 2xx answer left out, or sent as null, a field the API always sends
  *   (`$field`). The request may have done its work on the server.
  * - `list_paging`: a paged list could not be read whole.
