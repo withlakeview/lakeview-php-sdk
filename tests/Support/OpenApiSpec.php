@@ -181,7 +181,7 @@ final class OpenApiSpec
         $type = array_first(array_diff((array) ($schema['type'] ?? []), ['null'])) ?? null;
 
         // An object or a list the spec does not spell out takes the spec's own example.
-        $open = fn (array $schema): bool => ! isset($schema['properties']) && ! isset($schema['\$ref']) && ! isset($schema['anyOf']);
+        $open = fn (array $schema): bool => ! isset($schema['properties']) && ! isset($schema['$ref']) && ! isset($schema['anyOf']);
         if (isset($schema['examples'][0]) && ($type === 'object' && $open($schema) || $type === 'array' && $open($schema['items'] ?? []) && ($schema['items']['type'] ?? 'object') === 'object')) {
             return $schema['examples'][0];
         }
