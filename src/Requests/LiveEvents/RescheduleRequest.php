@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /live-events/{liveEvent}/reschedule`: Reschedule a Live Event.
@@ -30,7 +29,7 @@ final class RescheduleRequest extends ApiRequest implements HasBody
     /** @param  array{scheduled_start_at: string, timezone?: string}  $payload */
     public function __construct(
         private readonly string $liveEventId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

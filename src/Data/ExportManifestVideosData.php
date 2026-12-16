@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ExportManifestVideosData
 {
@@ -17,9 +16,9 @@ final readonly class ExportManifestVideosData
      * @param  ?string  $description  The Video's description, or null if it has none.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $title,
-        #[SensitiveParameter] public ?string $description,
+        public string $id,
+        public string $title,
+        public ?string $description,
     ) {}
 
     /**
@@ -27,7 +26,7 @@ final readonly class ExportManifestVideosData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

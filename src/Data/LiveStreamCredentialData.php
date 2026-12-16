@@ -13,7 +13,7 @@ final readonly class LiveStreamCredentialData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?LiveStreamCredentialCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $title  The stream's name, shown on its watch page.
      * @param  array<string, mixed>  $customFields  The stream's custom field values, by field key. An empty object when it has none. The fields come from its field schema.
      * @param  ?string  $fieldSchemaId  The id of the field schema the custom fields follow, or null when your Team has no field schemas. `GET /v1/field-schemas` lists the schemas.
@@ -43,35 +43,35 @@ final readonly class LiveStreamCredentialData
      * @param  LiveStreamCredentialIngestData  $ingest  Where your encoder sends the feed: the RTMP server address and the stream key. Only this response returns the key, so store it now.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?LiveStreamCredentialCreatedByData $createdBy,
-        #[SensitiveParameter] public string $title,
-        #[SensitiveParameter] public array $customFields,
-        #[SensitiveParameter] public ?string $fieldSchemaId,
-        #[SensitiveParameter] public array $notMatchingFields,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public string $feederKind,
-        #[SensitiveParameter] public ?string $videoId,
-        #[SensitiveParameter] public string $watchUrl,
-        #[SensitiveParameter] public ?string $videoUrl,
-        #[SensitiveParameter] public bool $dvrMode,
-        #[SensitiveParameter] public bool $recordingPending,
-        #[SensitiveParameter] public string $latencyTier,
-        #[SensitiveParameter] public bool $feedConnected,
-        #[SensitiveParameter] public ?int $viewers,
-        #[SensitiveParameter] public ?string $scheduledStartAt,
-        #[SensitiveParameter] public ?int $plannedMinutes,
-        #[SensitiveParameter] public ?string $feedLastSeenAt,
-        #[SensitiveParameter] public ?string $reservedAt,
-        #[SensitiveParameter] public ?string $feedConnectedAt,
-        #[SensitiveParameter] public ?string $wentLiveAt,
-        #[SensitiveParameter] public ?string $endedAt,
-        #[SensitiveParameter] public ?string $archivedAt,
-        #[SensitiveParameter] public string $createdAt,
-        #[SensitiveParameter] public string $updatedAt,
-        #[SensitiveParameter] public ?LiveStreamCredentialBridgeData $bridge,
-        #[SensitiveParameter] public array $restreamDestinations,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $title,
+        public array $customFields,
+        public ?string $fieldSchemaId,
+        public array $notMatchingFields,
+        public string $status,
+        public string $feederKind,
+        public ?string $videoId,
+        public string $watchUrl,
+        public ?string $videoUrl,
+        public bool $dvrMode,
+        public bool $recordingPending,
+        public string $latencyTier,
+        public bool $feedConnected,
+        public ?int $viewers,
+        public ?string $scheduledStartAt,
+        public ?int $plannedMinutes,
+        public ?string $feedLastSeenAt,
+        public ?string $reservedAt,
+        public ?string $feedConnectedAt,
+        public ?string $wentLiveAt,
+        public ?string $endedAt,
+        public ?string $archivedAt,
+        public string $createdAt,
+        public string $updatedAt,
+        public ?LiveStreamCredentialBridgeData $bridge,
+        public array $restreamDestinations,
         #[SensitiveParameter] public LiveStreamCredentialIngestData $ingest,
     ) {}
 
@@ -87,7 +87,7 @@ final readonly class LiveStreamCredentialData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', LiveStreamCredentialCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             title: $attrs->string('title'),
             customFields: $attrs->array('custom_fields'),
             fieldSchemaId: $attrs->nullableString('field_schema_id'),

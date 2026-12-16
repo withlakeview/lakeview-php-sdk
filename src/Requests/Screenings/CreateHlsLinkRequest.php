@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /screenings/{screening}/hls-links`: Create an HLS link.
@@ -30,7 +29,7 @@ final class CreateHlsLinkRequest extends ApiRequest implements HasBody
     /** @param  array{label?: ?string, expiry: string}  $payload */
     public function __construct(
         private readonly string $screeningId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

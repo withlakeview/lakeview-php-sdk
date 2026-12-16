@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PATCH /screenings/{screening}`: Update a Screening.
@@ -30,7 +29,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     /** @param  array{starts_at?: string, items?: list<array{video_id: string}>, title?: string, label?: ?string, loops?: bool}  $payload */
     public function __construct(
         private readonly string $screeningId,
-        #[SensitiveParameter] private readonly array $payload = [],
+        private readonly array $payload = [],
         protected ?string $idempotencyKey = null,
     ) {}
 

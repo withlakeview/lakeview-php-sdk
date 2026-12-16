@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CapabilityActionsData
 {
@@ -19,11 +18,11 @@ final readonly class CapabilityActionsData
      * @param  CapabilityActionsOperationData  $operation  The request that performs the action: the HTTP method in lowercase and the path as this document writes it.
      */
     public function __construct(
-        #[SensitiveParameter] public string $name,
-        #[SensitiveParameter] public string $ability,
-        #[SensitiveParameter] public ?string $feature,
-        #[SensitiveParameter] public CapabilityActionsCostModelData $costModel,
-        #[SensitiveParameter] public CapabilityActionsOperationData $operation,
+        public string $name,
+        public string $ability,
+        public ?string $feature,
+        public CapabilityActionsCostModelData $costModel,
+        public CapabilityActionsOperationData $operation,
     ) {}
 
     /**
@@ -31,7 +30,7 @@ final readonly class CapabilityActionsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

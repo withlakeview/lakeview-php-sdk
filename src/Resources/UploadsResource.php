@@ -13,7 +13,6 @@ use Lakeview\Sdk\Data\VideoData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Uploads;
-use SensitiveParameter;
 
 /** Every operation of `uploads`: each method sends one request, with retries, and returns its answer. */
 final readonly class UploadsResource
@@ -59,7 +58,7 @@ final readonly class UploadsResource
      *
      * @throws LakeviewException
      */
-    public function createSession(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): UploadSessionData
+    public function createSession(array $payload, ?string $idempotencyKey = null): UploadSessionData
     {
         return $this->connector->ask(new Uploads\CreateSessionRequest($payload, $idempotencyKey));
     }
@@ -71,7 +70,7 @@ final readonly class UploadsResource
      *
      * @throws LakeviewException
      */
-    public function createSessionDryRun(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): CostEstimateData
+    public function createSessionDryRun(array $payload, ?string $idempotencyKey = null): CostEstimateData
     {
         return $this->connector->ask(new Uploads\CreateSessionDryRunRequest($payload, $idempotencyKey));
     }
@@ -88,7 +87,7 @@ final readonly class UploadsResource
      *
      * @throws LakeviewException
      */
-    public function finalize(string $uploadSessionId, #[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
+    public function finalize(string $uploadSessionId, array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
     {
         return $this->connector->ask(new Uploads\FinalizeRequest($uploadSessionId, $payload, $include, $idempotencyKey));
     }
@@ -114,8 +113,8 @@ final readonly class UploadsResource
      *
      * @throws LakeviewException
      */
-    public function resumeSession(string $uploadSessionId, ?string $idempotencyKey = null): UploadSessionData
+    public function resumeSession(string $uploadSessionId): UploadSessionData
     {
-        return $this->connector->ask(new Uploads\ResumeSessionRequest($uploadSessionId, $idempotencyKey));
+        return $this->connector->ask(new Uploads\ResumeSessionRequest($uploadSessionId));
     }
 }

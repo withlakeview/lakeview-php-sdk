@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CaptionTranslationData
 {
@@ -17,10 +16,10 @@ final readonly class CaptionTranslationData
      * @param  ?string  $detail  Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`), and `edited_translation` with `requires_confirmation`.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $language,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ?string $detail,
+        public string $id,
+        public string $language,
+        public string $status,
+        public ?string $detail,
     ) {}
 
     /**
@@ -28,7 +27,7 @@ final readonly class CaptionTranslationData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

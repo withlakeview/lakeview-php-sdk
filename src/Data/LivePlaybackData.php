@@ -20,14 +20,24 @@ final readonly class LivePlaybackData
      * @param  ?LivePlaybackTranscriptData  $transcript  Where to listen for the live transcript of a meeting stream: the public `channel` and `event` names, and the `connection` details of the Pusher-compatible socket server. Set only while a meeting stream is live and its feed is connected, otherwise null.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public bool $playable,
-        #[SensitiveParameter] public bool $full,
-        #[SensitiveParameter] public bool $overflow,
+        public string $id,
+        public bool $playable,
+        public bool $full,
+        public bool $overflow,
         #[SensitiveParameter] public ?string $masterUrl,
         #[SensitiveParameter] public ?string $whepUrl,
-        #[SensitiveParameter] public ?LivePlaybackTranscriptData $transcript,
+        public ?LivePlaybackTranscriptData $transcript,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'masterUrl' => $this->masterUrl === null ? null : '[secret]', 'whepUrl' => $this->whepUrl === null ? null : '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

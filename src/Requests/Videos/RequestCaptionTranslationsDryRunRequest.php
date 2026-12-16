@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * The dry run of `POST /videos/{video}/caption-translations`: it starts nothing and answers with what the call would cost.
@@ -30,7 +29,7 @@ final class RequestCaptionTranslationsDryRunRequest extends ApiRequest implement
     /** @param  array{target_languages: list<string>, audio_track_id?: ?string, retranslate?: bool, force?: bool}  $payload */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

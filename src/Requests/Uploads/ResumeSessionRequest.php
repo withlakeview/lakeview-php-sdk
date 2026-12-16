@@ -22,10 +22,7 @@ final class ResumeSessionRequest extends ApiRequest
     #[Override]
     protected Method $method = Method::POST;
 
-    public function __construct(
-        private readonly string $uploadSessionId,
-        protected ?string $idempotencyKey = null,
-    ) {}
+    public function __construct(private readonly string $uploadSessionId) {}
 
     public function resolveEndpoint(): string
     {

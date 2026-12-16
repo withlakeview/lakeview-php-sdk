@@ -25,17 +25,17 @@ final readonly class LiveEventData
      * @param  ?LiveEventIngestData  $ingest  Where your encoder sends: the server address and the stream key. Set only on the answer that creates an `encoder` event, and shown once: store the stream key then. Null on every other answer.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $title,
-        #[SensitiveParameter] public string $source,
-        #[SensitiveParameter] public string $state,
-        #[SensitiveParameter] public string $scheduledStartAt,
-        #[SensitiveParameter] public string $timezone,
-        #[SensitiveParameter] public ?string $wentLiveAt,
-        #[SensitiveParameter] public ?string $endedAt,
-        #[SensitiveParameter] public ?string $pageUrl,
-        #[SensitiveParameter] public ?string $liveStreamId,
-        #[SensitiveParameter] public ?string $replayVideoId,
+        public string $id,
+        public string $title,
+        public string $source,
+        public string $state,
+        public string $scheduledStartAt,
+        public string $timezone,
+        public ?string $wentLiveAt,
+        public ?string $endedAt,
+        public ?string $pageUrl,
+        public ?string $liveStreamId,
+        public ?string $replayVideoId,
         #[SensitiveParameter] public ?LiveEventIngestData $ingest,
     ) {}
 

@@ -61,6 +61,12 @@ foreach ($lakeview->videos()->list() as $video) {
 }
 ```
 
+A filter that takes several words is a list, and so is `include`, which asks for related resources in the same answer:
+
+```php
+$videos = $lakeview->videos()->list(tags: ['onboarding', 'product-demo'], include: ['folder']);
+```
+
 ### Show upload progress
 
 The closure is called after each part. Return `false` from it to pause: `$upload->video` is then null, and `resume()` continues later.
@@ -176,7 +182,11 @@ Every operation of the API is one method, under the resource and name the API re
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is thrown; with no answer at all, that is a `LakeviewException` of kind `transport`.
 
-When a retry can come from a new call, such as a queued job that runs twice, give the write your own key in `idempotencyKey`, its last argument.
+When a retry can come from a new call, such as a queued job that runs twice, give the write your own key in `idempotencyKey`, its last argument. A write the API does not read the key on, such as making a test account, has no such argument.
+
+### Credentials in dumps and stack traces
+
+Some fields hold a credential: a stream key, a webhook signing secret, a join link, a signed address such as a playback or thumbnail URL. `var_dump()` and `print_r()` print `[secret]` in their place, and they are left out of the arguments an error reporter reads from a stack trace. That is all the SDK hides: `dd()`, `dump()`, `json_encode()` and a log context read the property itself, so keep such an object out of them.
 
 ### Optional and null fields
 
@@ -208,7 +218,7 @@ Fake Lakeview's answers with `Saloon::fake()` from `saloonphp/laravel-plugin`, w
 
 ## Versioning and support
 
-Releases follow [Semantic Versioning](https://semver.org) and are listed in [CHANGELOG.md](CHANGELOG.md). While the version is 0.x, a breaking change raises the minor version, so `^0.15` takes fixes and features without breaking changes. Report a bug in [GitHub issues](https://github.com/withlakeview/lakeview-php-sdk/issues); for your account, write to support@withlakeview.com.
+Releases follow [Semantic Versioning](https://semver.org) and are listed in [CHANGELOG.md](CHANGELOG.md). While the version is 0.x, a breaking change raises the minor version, so `^0.16` takes fixes and features without breaking changes. Report a bug in [GitHub issues](https://github.com/withlakeview/lakeview-php-sdk/issues); for your account, write to support@withlakeview.com.
 
 ## Development
 

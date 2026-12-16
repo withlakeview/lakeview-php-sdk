@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /videos/{video}/chapters`: Replace a Video's chapters.
@@ -30,7 +29,7 @@ final class ReplaceChaptersRequest extends ApiRequest implements HasBody
     /** @param  array{chapters: list<array{start: float, title: string, description?: ?string}>}  $payload */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

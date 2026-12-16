@@ -7,13 +7,12 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CapabilityActionsCostModelData
 {
     /** @param  list<CapabilityActionsCostModelMetersData>  $meters  One entry per usage meter the action counts against. Empty when it counts against none. */
     public function __construct(
-        #[SensitiveParameter] public array $meters,
+        public array $meters,
     ) {}
 
     /**
@@ -21,7 +20,7 @@ final readonly class CapabilityActionsCostModelData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

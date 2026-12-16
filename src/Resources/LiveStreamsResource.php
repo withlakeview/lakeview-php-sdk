@@ -110,9 +110,9 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function hostPreviewGrant(string $liveStreamId, ?string $idempotencyKey = null): LiveHostPreviewGrantData
+    public function hostPreviewGrant(string $liveStreamId): LiveHostPreviewGrantData
     {
-        return $this->connector->ask(new LiveStreams\HostPreviewGrantRequest($liveStreamId, $idempotencyKey));
+        return $this->connector->ask(new LiveStreams\HostPreviewGrantRequest($liveStreamId));
     }
 
     /**
@@ -126,7 +126,7 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function linkRecording(string $liveStreamId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveStreamData
+    public function linkRecording(string $liveStreamId, array $payload, ?string $idempotencyKey = null): LiveStreamData
     {
         return $this->connector->ask(new LiveStreams\LinkRecordingRequest($liveStreamId, $payload, $idempotencyKey));
     }
@@ -177,7 +177,7 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function meeting(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveStreamData
+    public function meeting(array $payload, ?string $idempotencyKey = null): LiveStreamData
     {
         return $this->connector->ask(new LiveStreams\MeetingRequest($payload, $idempotencyKey));
     }
@@ -227,7 +227,7 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function reserve(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveStreamCredentialData
+    public function reserve(array $payload, ?string $idempotencyKey = null): LiveStreamCredentialData
     {
         return $this->connector->ask(new LiveStreams\ReserveRequest($payload, $idempotencyKey));
     }
@@ -257,7 +257,7 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function updateCustomFields(string $liveStreamId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveStreamData
+    public function updateCustomFields(string $liveStreamId, array $payload, ?string $idempotencyKey = null): LiveStreamData
     {
         return $this->connector->ask(new LiveStreams\UpdateCustomFieldsRequest($liveStreamId, $payload, $idempotencyKey));
     }
@@ -273,7 +273,7 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function updateScheduledStart(string $liveStreamId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveStreamData
+    public function updateScheduledStart(string $liveStreamId, array $payload, ?string $idempotencyKey = null): LiveStreamData
     {
         return $this->connector->ask(new LiveStreams\UpdateScheduledStartRequest($liveStreamId, $payload, $idempotencyKey));
     }

@@ -22,8 +22,6 @@ final class CreateRequest extends ApiRequest
     #[Override]
     protected Method $method = Method::POST;
 
-    public function __construct(protected ?string $idempotencyKey = null) {}
-
     public function resolveEndpoint(): string
     {
         return '/test-accounts';

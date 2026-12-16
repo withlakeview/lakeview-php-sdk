@@ -22,16 +22,26 @@ final readonly class PlaybackData
      * @param  string  $token  The Playback Token in all of the URLs above. It expires after 20 minutes by default, so ask for playback again to get fresh URLs.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public bool $playable,
+        public string $id,
+        public bool $playable,
         #[SensitiveParameter] public ?string $playlistUrl,
         #[SensitiveParameter] public ?string $storyboardUrl,
         #[SensitiveParameter] public ?string $chaptersUrl,
         #[SensitiveParameter] public ?string $chaptersJsonUrl,
         #[SensitiveParameter] public array $captions,
-        #[SensitiveParameter] public array $audioTracks,
+        public array $audioTracks,
         #[SensitiveParameter] public string $token,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'playlistUrl' => $this->playlistUrl === null ? null : '[secret]', 'storyboardUrl' => $this->storyboardUrl === null ? null : '[secret]', 'chaptersUrl' => $this->chaptersUrl === null ? null : '[secret]', 'chaptersJsonUrl' => $this->chaptersJsonUrl === null ? null : '[secret]', 'token' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

@@ -13,7 +13,7 @@ final readonly class ExportOperationData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?ExportOperationCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $type  The kind of Operation. Always `export`.
      * @param  string  $status  Where the export is: `queued`, `running`, `succeeded` or `failed`.
      * @param  ExportOperationRollupData  $rollup  How much the export holds: the number of `videos` and of stored `objects` in it. Both are 0 until the export has been built. They are as built: a Video deleted since still counts.
@@ -22,14 +22,14 @@ final readonly class ExportOperationData
      * @param  ?ExportOperationManifestData  $manifest  The list of download URLs, once the export has succeeded. Null until then, and on the answer that starts the export. The URLs are signed again on every poll, so poll again to replace an expired one.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?ExportOperationCreatedByData $createdBy,
-        #[SensitiveParameter] public string $type,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ExportOperationRollupData $rollup,
-        #[SensitiveParameter] public ?ExportOperationErrorData $error,
-        #[SensitiveParameter] public ?int $pollAfterSeconds,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $type,
+        public string $status,
+        public ExportOperationRollupData $rollup,
+        public ?ExportOperationErrorData $error,
+        public ?int $pollAfterSeconds,
         #[SensitiveParameter] public ?ExportOperationManifestData $manifest,
     ) {}
 
@@ -45,7 +45,7 @@ final readonly class ExportOperationData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', ExportOperationCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             type: $attrs->string('type'),
             status: $attrs->string('status'),
             rollup: ExportOperationRollupData::fromArray($attrs->array('rollup')),

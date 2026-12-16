@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /team/overage-budget`: Set or clear the overage budget.
@@ -29,7 +28,7 @@ final class UpdateOverageBudgetCentsRequest extends ApiRequest implements HasBod
 
     /** @param  array{budget_cents?: ?int}  $payload */
     public function __construct(
-        #[SensitiveParameter] private readonly array $payload = [],
+        private readonly array $payload = [],
         protected ?string $idempotencyKey = null,
     ) {}
 

@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class LivePlaybackTranscriptData
 {
@@ -17,9 +16,9 @@ final readonly class LivePlaybackTranscriptData
      * @param  LivePlaybackTranscriptConnectionData  $connection  What a Pusher client needs to connect to the socket server.
      */
     public function __construct(
-        #[SensitiveParameter] public string $channel,
-        #[SensitiveParameter] public string $event,
-        #[SensitiveParameter] public LivePlaybackTranscriptConnectionData $connection,
+        public string $channel,
+        public string $event,
+        public LivePlaybackTranscriptConnectionData $connection,
     ) {}
 
     /**
@@ -27,7 +26,7 @@ final readonly class LivePlaybackTranscriptData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

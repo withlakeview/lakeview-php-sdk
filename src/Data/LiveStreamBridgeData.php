@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class LiveStreamBridgeData
 {
@@ -19,11 +18,11 @@ final readonly class LiveStreamBridgeData
      * @param  bool  $inEnglish  Whether the call is in English, as said when it was booked. Only an English call has a live transcript. Captions for any other call are made from the recording.
      */
     public function __construct(
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public string $statusLabel,
-        #[SensitiveParameter] public ?string $failureReason,
-        #[SensitiveParameter] public string $platform,
-        #[SensitiveParameter] public bool $inEnglish,
+        public string $status,
+        public string $statusLabel,
+        public ?string $failureReason,
+        public string $platform,
+        public bool $inEnglish,
     ) {}
 
     /**
@@ -31,7 +30,7 @@ final readonly class LiveStreamBridgeData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

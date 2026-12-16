@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /webhook-endpoints`: Create a webhook endpoint.
@@ -29,7 +28,7 @@ final class CreateRequest extends ApiRequest implements HasBody
 
     /** @param  array{url: string, subscriptions: list<string>, status?: string}  $payload */
     public function __construct(
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

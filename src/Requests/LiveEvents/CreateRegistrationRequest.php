@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /live-events/{liveEvent}/registrations`: Add a registration.
@@ -30,7 +29,7 @@ final class CreateRegistrationRequest extends ApiRequest implements HasBody
     /** @param  array{first_name: string, last_name: string, email: string, notify?: bool}  $payload */
     public function __construct(
         private readonly string $liveEventId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

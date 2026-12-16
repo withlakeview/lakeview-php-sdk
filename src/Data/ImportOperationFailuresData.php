@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ImportOperationFailuresData
 {
@@ -16,8 +15,8 @@ final readonly class ImportOperationFailuresData
      * @param  int  $count  How many files failed for this reason.
      */
     public function __construct(
-        #[SensitiveParameter] public string $reason,
-        #[SensitiveParameter] public int $count,
+        public string $reason,
+        public int $count,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class ImportOperationFailuresData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

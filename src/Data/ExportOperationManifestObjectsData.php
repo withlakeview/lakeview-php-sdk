@@ -20,13 +20,23 @@ final readonly class ExportOperationManifestObjectsData
      * @param  string  $url  A presigned URL to download the file from. It stops working after `export.expires_in_seconds`.
      */
     public function __construct(
-        #[SensitiveParameter] public string $videoId,
-        #[SensitiveParameter] public string $kind,
-        #[SensitiveParameter] public ?string $type,
-        #[SensitiveParameter] public ?string $language,
-        #[SensitiveParameter] public string $key,
+        public string $videoId,
+        public string $kind,
+        public ?string $type,
+        public ?string $language,
+        public string $key,
         #[SensitiveParameter] public string $url,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'url' => '[secret]'];
+    }
 
     /**
      * @param  array<array-key, mixed>  $data

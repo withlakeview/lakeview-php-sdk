@@ -17,9 +17,9 @@ final readonly class CapabilityData
      * @param  ?CapabilityTestAccountData  $testAccount  For a test account's key, when the account is deleted and how a person keeps it. Null for any other key.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public array $actions,
-        #[SensitiveParameter] public CapabilityPlanData $plan,
+        public string $id,
+        public array $actions,
+        public CapabilityPlanData $plan,
         #[SensitiveParameter] public ?CapabilityTestAccountData $testAccount,
     ) {}
 

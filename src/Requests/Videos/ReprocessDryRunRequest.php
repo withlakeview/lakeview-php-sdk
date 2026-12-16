@@ -22,8 +22,10 @@ final class ReprocessDryRunRequest extends ApiRequest
     #[Override]
     protected Method $method = Method::POST;
 
+    /** @param  list<string>  $include */
     public function __construct(
         private readonly string $videoId,
+        private readonly array $include = [],
         protected ?string $idempotencyKey = null,
     ) {}
 
@@ -35,6 +37,15 @@ final class ReprocessDryRunRequest extends ApiRequest
     public function read(Response $response): CostEstimateData
     {
         return $this->one($response, CostEstimateData::fromJsonApi(...));
+    }
+
+    /** @return array<string, string> */
+    #[Override]
+    protected function defaultQuery(): array
+    {
+        return array_filter([
+            'include' => $this->include === [] ? null : implode(',', $this->include),
+        ], static fn (?string $value): bool => $value !== null);
     }
 
     /** @return array<string, string> */

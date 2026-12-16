@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CostEstimateData
 {
@@ -20,13 +19,13 @@ final readonly class CostEstimateData
      * @param  ?int  $estimatedCost  The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public array $meters,
-        #[SensitiveParameter] public bool $wouldIncurOverage,
-        #[SensitiveParameter] public bool $wouldCrossBudget,
-        #[SensitiveParameter] public string $verdict,
-        #[SensitiveParameter] public ?string $reason,
-        #[SensitiveParameter] public ?int $estimatedCost,
+        public string $id,
+        public array $meters,
+        public bool $wouldIncurOverage,
+        public bool $wouldCrossBudget,
+        public string $verdict,
+        public ?string $reason,
+        public ?int $estimatedCost,
     ) {}
 
     /**
@@ -34,7 +33,7 @@ final readonly class CostEstimateData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

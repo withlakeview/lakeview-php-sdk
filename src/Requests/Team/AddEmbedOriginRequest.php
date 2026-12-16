@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /team/embed-origins`: Add an origin to the Team's Origin Allowlist.
@@ -29,7 +28,7 @@ final class AddEmbedOriginRequest extends ApiRequest implements HasBody
 
     /** @param  array{origin: string}  $payload */
     public function __construct(
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

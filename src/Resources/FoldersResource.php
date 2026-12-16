@@ -12,7 +12,6 @@ use Lakeview\Sdk\Data\FolderShareLinkData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Folders;
-use SensitiveParameter;
 
 /** Every operation of `folders`: each method sends one request, with retries, and returns its answer. */
 final readonly class FoldersResource
@@ -31,7 +30,7 @@ final readonly class FoldersResource
      *
      * @throws LakeviewException
      */
-    public function create(#[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
+    public function create(array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
     {
         return $this->connector->ask(new Folders\CreateRequest($payload, $include, $idempotencyKey));
     }
@@ -48,7 +47,7 @@ final readonly class FoldersResource
      *
      * @throws LakeviewException
      */
-    public function createShareLink(string $folderId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): CreatedFolderShareLinkData
+    public function createShareLink(string $folderId, array $payload, ?string $idempotencyKey = null): CreatedFolderShareLinkData
     {
         return $this->connector->ask(new Folders\CreateShareLinkRequest($folderId, $payload, $idempotencyKey));
     }
@@ -119,7 +118,7 @@ final readonly class FoldersResource
      *
      * @throws LakeviewException
      */
-    public function move(string $folderId, #[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
+    public function move(string $folderId, array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
     {
         return $this->connector->ask(new Folders\MoveRequest($folderId, $payload, $include, $idempotencyKey));
     }
@@ -165,7 +164,7 @@ final readonly class FoldersResource
      *
      * @throws LakeviewException
      */
-    public function update(string $folderId, #[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
+    public function update(string $folderId, array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
     {
         return $this->connector->ask(new Folders\UpdateRequest($folderId, $payload, $include, $idempotencyKey));
     }

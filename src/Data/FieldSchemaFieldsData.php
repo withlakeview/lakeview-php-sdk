@@ -7,18 +7,17 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class FieldSchemaFieldsData
 {
     /** @param  list<string>  $choices */
     public function __construct(
-        #[SensitiveParameter] public string $key,
-        #[SensitiveParameter] public string $label,
-        #[SensitiveParameter] public string $type,
-        #[SensitiveParameter] public bool $required,
-        #[SensitiveParameter] public bool $multiple,
-        #[SensitiveParameter] public array $choices,
+        public string $key,
+        public string $label,
+        public string $type,
+        public bool $required,
+        public bool $multiple,
+        public array $choices,
     ) {}
 
     /**
@@ -26,7 +25,7 @@ final readonly class FieldSchemaFieldsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

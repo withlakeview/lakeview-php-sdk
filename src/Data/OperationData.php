@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class OperationData
 {
@@ -24,17 +23,17 @@ final readonly class OperationData
      * @param  ?int  $preservedCaptionCount  Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $type,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ?string $statusReason,
-        #[SensitiveParameter] public OperationProgressData $progress,
-        #[SensitiveParameter] public ?OperationResultData $result,
-        #[SensitiveParameter] public ?OperationErrorData $error,
-        #[SensitiveParameter] public ?int $pollAfterSeconds,
-        #[SensitiveParameter] public bool $partial,
-        #[SensitiveParameter] public ?OperationCostData $cost,
-        #[SensitiveParameter] public ?int $preservedCaptionCount,
+        public string $id,
+        public string $type,
+        public string $status,
+        public ?string $statusReason,
+        public OperationProgressData $progress,
+        public ?OperationResultData $result,
+        public ?OperationErrorData $error,
+        public ?int $pollAfterSeconds,
+        public bool $partial,
+        public ?OperationCostData $cost,
+        public ?int $preservedCaptionCount,
     ) {}
 
     /**
@@ -42,7 +41,7 @@ final readonly class OperationData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

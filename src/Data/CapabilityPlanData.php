@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CapabilityPlanData
 {
@@ -16,8 +15,8 @@ final readonly class CapabilityPlanData
      * @param  bool  $studio  Whether your Plan has the Studio.
      */
     public function __construct(
-        #[SensitiveParameter] public bool $webinars,
-        #[SensitiveParameter] public bool $studio,
+        public bool $webinars,
+        public bool $studio,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class CapabilityPlanData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

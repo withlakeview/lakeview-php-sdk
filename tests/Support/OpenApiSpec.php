@@ -17,6 +17,9 @@ use Saloon\Laravel\Facades\Saloon;
  */
 final class OpenApiSpec
 {
+    /** The value of every field the spec marks as a credential, in the answers made here. */
+    public const string CREDENTIAL = 'a-credential';
+
     /** @var array<string, mixed>|null */
     private static ?array $spec = null;
 
@@ -66,6 +69,16 @@ final class OpenApiSpec
     public static function operations(): array
     {
         return self::$operations ??= array_column(self::read('api.json')['operations'], null, 'operation_id');
+    }
+
+    /**
+     * The schemas of api.json by their name.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function schemas(): array
+    {
+        return array_column(self::read('api.json')['schemas'], null, 'name');
     }
 
     /**
@@ -183,9 +196,11 @@ final class OpenApiSpec
         }
 
         return match ($type) {
-            'string' => match ($schema['format'] ?? null) {
-                'date-time' => '2026-01-01T00:00:00Z',
-                'date' => '2026-01-01',
+            'string' => match (true) {
+                // The spec's two marks of a credential: the format, and an example with a signature in it.
+                ($schema['format'] ?? null) === 'password', str_contains((string) json_encode($schema['examples'] ?? []), 'X-Amz-Signature') => self::CREDENTIAL,
+                ($schema['format'] ?? null) === 'date-time' => '2026-01-01T00:00:00Z',
+                ($schema['format'] ?? null) === 'date' => '2026-01-01',
                 default => 'text',
             },
             'integer', 'number' => 1,

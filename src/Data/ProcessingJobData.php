@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ProcessingJobData
 {
@@ -17,10 +16,10 @@ final readonly class ProcessingJobData
      * @param  array<string, string>  $stages  Each stage the job runs, mapped to that stage's status: `queued`, `running`, `completed` or `failed`. A transcode's stages are its Renditions (such as `rendition_1080p`), `poster`, `thumbnail` and `storyboard`. An audio job has one stage for its track.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $kind,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public array $stages,
+        public string $id,
+        public string $kind,
+        public string $status,
+        public array $stages,
     ) {}
 
     /**
@@ -28,7 +27,7 @@ final readonly class ProcessingJobData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

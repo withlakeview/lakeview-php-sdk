@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ViewerRowData
 {
@@ -18,11 +17,11 @@ final readonly class ViewerRowData
      * @param  ?string  $changedAt  When the nightly count last changed this row's viewing.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $viewerRef,
-        #[SensitiveParameter] public int $liveSecondsWatched,
-        #[SensitiveParameter] public int $onDemandSecondsWatched,
-        #[SensitiveParameter] public ?string $changedAt,
+        public string $id,
+        public string $viewerRef,
+        public int $liveSecondsWatched,
+        public int $onDemandSecondsWatched,
+        public ?string $changedAt,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class ViewerRowData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

@@ -13,7 +13,7 @@ final readonly class VideoData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?VideoCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $title  The Video's title.
      * @param  ?string  $description  A longer description of the Video, or null if none was given.
      * @param  list<string>  $tags  The Video's tags in the form Lakeview saved them: lowercase words joined by hyphens, so "Product Demo" becomes `product-demo`. Sorted by name, and an empty list when the Video has none.
@@ -46,40 +46,50 @@ final readonly class VideoData
      * @param  list<string>  $availableActions  The actions you can run on this Video in its current state, each named by the `name` of an action from `GET /v1/capabilities`. The list checks the Video and your role in the Team. It does not check your token's abilities or the Plan's features; the capabilities list does that.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?VideoCreatedByData $createdBy,
-        #[SensitiveParameter] public string $title,
-        #[SensitiveParameter] public ?string $description,
-        #[SensitiveParameter] public array $tags,
-        #[SensitiveParameter] public array $customFields,
-        #[SensitiveParameter] public ?string $fieldSchemaId,
-        #[SensitiveParameter] public array $notMatchingFields,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public string $origin,
-        #[SensitiveParameter] public ?string $liveStreamId,
-        #[SensitiveParameter] public ?string $archivedAt,
-        #[SensitiveParameter] public ?string $archivedReason,
-        #[SensitiveParameter] public ?string $replacedAt,
-        #[SensitiveParameter] public ?string $orientation,
-        #[SensitiveParameter] public ?int $duration,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $title,
+        public ?string $description,
+        public array $tags,
+        public array $customFields,
+        public ?string $fieldSchemaId,
+        public array $notMatchingFields,
+        public string $status,
+        public string $origin,
+        public ?string $liveStreamId,
+        public ?string $archivedAt,
+        public ?string $archivedReason,
+        public ?string $replacedAt,
+        public ?string $orientation,
+        public ?int $duration,
         #[SensitiveParameter] public ?string $thumbnailUrl,
-        #[SensitiveParameter] public ?int $resolutionWidth,
-        #[SensitiveParameter] public ?int $resolutionHeight,
-        #[SensitiveParameter] public ?int $fileSize,
-        #[SensitiveParameter] public ?string $mimeType,
-        #[SensitiveParameter] public ?string $folderId,
-        #[SensitiveParameter] public ?string $processingStatus,
-        #[SensitiveParameter] public ?array $processingStages,
-        #[SensitiveParameter] public string $createdAt,
-        #[SensitiveParameter] public string $updatedAt,
-        #[SensitiveParameter] public array $renditions,
-        #[SensitiveParameter] public array $assets,
-        #[SensitiveParameter] public array $audioTracks,
-        #[SensitiveParameter] public ?ProcessingJobData $latestProcessingJob,
+        public ?int $resolutionWidth,
+        public ?int $resolutionHeight,
+        public ?int $fileSize,
+        public ?string $mimeType,
+        public ?string $folderId,
+        public ?string $processingStatus,
+        public ?array $processingStages,
+        public string $createdAt,
+        public string $updatedAt,
+        public array $renditions,
+        public array $assets,
+        public array $audioTracks,
+        public ?ProcessingJobData $latestProcessingJob,
         #[SensitiveParameter] public ?FolderData $folder,
-        #[SensitiveParameter] public array $availableActions,
+        public array $availableActions,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'thumbnailUrl' => $this->thumbnailUrl === null ? null : '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.
@@ -96,7 +106,7 @@ final readonly class VideoData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', VideoCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             title: $attrs->string('title'),
             description: $attrs->nullableString('description'),
             tags: $attrs->stringList('tags'),

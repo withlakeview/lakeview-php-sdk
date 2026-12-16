@@ -13,7 +13,7 @@ final readonly class CreatedFolderShareLinkData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?CreatedFolderShareLinkCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  ?string  $label  The name you gave the Folder Share Link, to tell your links apart, or null if none was given.
      * @param  string  $status  `active` while the link opens, `expired` once `expires_at` has passed, and `revoked` once it has been revoked.
      * @param  ?string  $expiresAt  When the link stops opening, or null if it never expires.
@@ -22,16 +22,26 @@ final readonly class CreatedFolderShareLinkData
      * @param  string  $url  The link to send to viewers, on the viewing address. It is shown only in this response, so copy it now: it carries the secret that opens the link, which Lakeview does not keep.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?CreatedFolderShareLinkCreatedByData $createdBy,
-        #[SensitiveParameter] public ?string $label,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ?string $expiresAt,
-        #[SensitiveParameter] public ?string $lastAccessedAt,
-        #[SensitiveParameter] public string $createdAt,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public ?string $label,
+        public string $status,
+        public ?string $expiresAt,
+        public ?string $lastAccessedAt,
+        public string $createdAt,
         #[SensitiveParameter] public string $url,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'url' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.
@@ -45,7 +55,7 @@ final readonly class CreatedFolderShareLinkData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', CreatedFolderShareLinkCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             label: $attrs->nullableString('label'),
             status: $attrs->string('status'),
             expiresAt: $attrs->nullableString('expires_at'),

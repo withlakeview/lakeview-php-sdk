@@ -13,7 +13,7 @@ final readonly class HlsLinkData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?HlsLinkCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $screeningId  The Screening the link plays.
      * @param  ?string  $label  The name you gave the link, or null if none was given.
      * @param  string  $url  The address to give an outside player (a lounge screen, a TV app, VLC). It plays the whole list once, from its first Video; the player loops it if it is set to.
@@ -25,19 +25,29 @@ final readonly class HlsLinkData
      * @param  string  $createdAt  When the link was created.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?HlsLinkCreatedByData $createdBy,
-        #[SensitiveParameter] public string $screeningId,
-        #[SensitiveParameter] public ?string $label,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $screeningId,
+        public ?string $label,
         #[SensitiveParameter] public string $url,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ?string $expiresAt,
-        #[SensitiveParameter] public ?string $lastAccessedAt,
-        #[SensitiveParameter] public int $plays,
-        #[SensitiveParameter] public ?string $lastPlayedAt,
-        #[SensitiveParameter] public string $createdAt,
+        public string $status,
+        public ?string $expiresAt,
+        public ?string $lastAccessedAt,
+        public int $plays,
+        public ?string $lastPlayedAt,
+        public string $createdAt,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'url' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.
@@ -51,7 +61,7 @@ final readonly class HlsLinkData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', HlsLinkCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             screeningId: $attrs->string('screening_id'),
             label: $attrs->nullableString('label'),
             url: $attrs->string('url'),

@@ -22,7 +22,6 @@ use Lakeview\Sdk\Data\WatchLinkData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Videos;
-use SensitiveParameter;
 
 /** Every operation of `videos`: each method sends one request, with retries, and returns its answer. */
 final readonly class VideosResource
@@ -65,7 +64,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function correctTranscript(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): TranscriptData
+    public function correctTranscript(string $videoId, array $payload, ?string $idempotencyKey = null): TranscriptData
     {
         return $this->connector->ask(new Videos\CorrectTranscriptRequest($videoId, $payload, $idempotencyKey));
     }
@@ -80,7 +79,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function create(#[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
+    public function create(array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
     {
         return $this->connector->ask(new Videos\CreateRequest($payload, $include, $idempotencyKey));
     }
@@ -96,7 +95,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function createWatchLink(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): CreatedWatchLinkData
+    public function createWatchLink(string $videoId, array $payload, ?string $idempotencyKey = null): CreatedWatchLinkData
     {
         return $this->connector->ask(new Videos\CreateWatchLinkRequest($videoId, $payload, $idempotencyKey));
     }
@@ -177,13 +176,16 @@ final readonly class VideosResource
      *
      * The API pages this list; the SDK reads every page into one list.
      *
+     * @param  list<string>  $tags
+     * @param  list<string>  $customFieldsMissing
+     * @param  list<string>  $origin
      * @param  array<string, string|int|float|bool|list<string>>  $customFields
      * @param  list<string>  $include
      * @return list<VideoData>
      *
      * @throws LakeviewException
      */
-    public function list(string|false|null $folderId = false, bool $includeSubfolders = false, ?string $tags = null, ?string $customFieldsMissing = null, bool $notMatchingFields = false, ?string $search = null, ?string $status = null, ?string $origin = null, array $customFields = [], array $include = []): array
+    public function list(string|false|null $folderId = false, bool $includeSubfolders = false, array $tags = [], array $customFieldsMissing = [], bool $notMatchingFields = false, ?string $search = null, ?string $status = null, array $origin = [], array $customFields = [], array $include = []): array
     {
         return $this->connector->pages(fn (): Videos\ListRequest => new Videos\ListRequest($folderId, $includeSubfolders, $tags, $customFieldsMissing, $notMatchingFields, $search, $status, $origin, $customFields, $include));
     }
@@ -199,7 +201,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function moveToFolder(string $videoId, #[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
+    public function moveToFolder(string $videoId, array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
     {
         return $this->connector->ask(new Videos\MoveToFolderRequest($videoId, $payload, $include, $idempotencyKey));
     }
@@ -251,7 +253,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function renameTag(string $tagId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): TagData
+    public function renameTag(string $tagId, array $payload, ?string $idempotencyKey = null): TagData
     {
         return $this->connector->ask(new Videos\RenameTagRequest($tagId, $payload, $idempotencyKey));
     }
@@ -286,7 +288,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function replaceChapters(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): ChaptersData
+    public function replaceChapters(string $videoId, array $payload, ?string $idempotencyKey = null): ChaptersData
     {
         return $this->connector->ask(new Videos\ReplaceChaptersRequest($videoId, $payload, $idempotencyKey));
     }
@@ -307,7 +309,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function replaceSource(string $videoId, #[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): OperationData
+    public function replaceSource(string $videoId, array $payload, array $include = [], ?string $idempotencyKey = null): OperationData
     {
         return $this->connector->ask(new Videos\ReplaceSourceRequest($videoId, $payload, $include, $idempotencyKey));
     }
@@ -333,11 +335,13 @@ final readonly class VideosResource
     /**
      * The dry run of reprocess(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
+     * @param  list<string>  $include
+     *
      * @throws LakeviewException
      */
-    public function reprocessDryRun(string $videoId, ?string $idempotencyKey = null): CostEstimateData
+    public function reprocessDryRun(string $videoId, array $include = [], ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\ReprocessDryRunRequest($videoId, $idempotencyKey));
+        return $this->connector->ask(new Videos\ReprocessDryRunRequest($videoId, $include, $idempotencyKey));
     }
 
     /**
@@ -360,7 +364,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function requestCaptionTranslations(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): array
+    public function requestCaptionTranslations(string $videoId, array $payload, ?string $idempotencyKey = null): array
     {
         return $this->connector->ask(new Videos\RequestCaptionTranslationsRequest($videoId, $payload, $idempotencyKey));
     }
@@ -372,7 +376,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function requestCaptionTranslationsDryRun(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): CostEstimateData
+    public function requestCaptionTranslationsDryRun(string $videoId, array $payload, ?string $idempotencyKey = null): CostEstimateData
     {
         return $this->connector->ask(new Videos\RequestCaptionTranslationsDryRunRequest($videoId, $payload, $idempotencyKey));
     }
@@ -401,7 +405,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function retranscribe(string $videoId, #[SensitiveParameter] array $payload = [], array $include = [], ?string $idempotencyKey = null): VideoData
+    public function retranscribe(string $videoId, array $payload = [], array $include = [], ?string $idempotencyKey = null): VideoData
     {
         return $this->connector->ask(new Videos\RetranscribeRequest($videoId, $payload, $include, $idempotencyKey));
     }
@@ -410,12 +414,13 @@ final readonly class VideosResource
      * The dry run of retranscribe(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
      * @param  array{language?: ?string}  $payload
+     * @param  list<string>  $include
      *
      * @throws LakeviewException
      */
-    public function retranscribeDryRun(string $videoId, #[SensitiveParameter] array $payload = [], ?string $idempotencyKey = null): CostEstimateData
+    public function retranscribeDryRun(string $videoId, array $payload = [], array $include = [], ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\RetranscribeDryRunRequest($videoId, $payload, $idempotencyKey));
+        return $this->connector->ask(new Videos\RetranscribeDryRunRequest($videoId, $payload, $include, $idempotencyKey));
     }
 
     /**
@@ -437,11 +442,13 @@ final readonly class VideosResource
     /**
      * The dry run of retryFailed(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
+     * @param  list<string>  $include
+     *
      * @throws LakeviewException
      */
-    public function retryFailedDryRun(string $videoId, ?string $idempotencyKey = null): CostEstimateData
+    public function retryFailedDryRun(string $videoId, array $include = [], ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\RetryFailedDryRunRequest($videoId, $idempotencyKey));
+        return $this->connector->ask(new Videos\RetryFailedDryRunRequest($videoId, $include, $idempotencyKey));
     }
 
     /**
@@ -503,11 +510,13 @@ final readonly class VideosResource
     /**
      * The dry run of transcribeAnyway(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
+     * @param  list<string>  $include
+     *
      * @throws LakeviewException
      */
-    public function transcribeAnywayDryRun(string $videoId, ?string $idempotencyKey = null): CostEstimateData
+    public function transcribeAnywayDryRun(string $videoId, array $include = [], ?string $idempotencyKey = null): CostEstimateData
     {
-        return $this->connector->ask(new Videos\TranscribeAnywayDryRunRequest($videoId, $idempotencyKey));
+        return $this->connector->ask(new Videos\TranscribeAnywayDryRunRequest($videoId, $include, $idempotencyKey));
     }
 
     /**
@@ -564,7 +573,7 @@ final readonly class VideosResource
      *
      * @throws LakeviewException
      */
-    public function update(string $videoId, #[SensitiveParameter] array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
+    public function update(string $videoId, array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
     {
         return $this->connector->ask(new Videos\UpdateRequest($videoId, $payload, $include, $idempotencyKey));
     }

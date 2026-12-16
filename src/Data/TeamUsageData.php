@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TeamUsageData
 {
@@ -18,11 +17,11 @@ final readonly class TeamUsageData
      * @param  ?TeamUsageLiveData  $live  The Live plan's levels, or null on a plan without webinars. `guests_on_stage` is how many guests can be on a Studio Stage at once. `room_level` is how many people can be in a webinar's room at once before Lakeview gets in touch; nobody is turned away. `webinar_emails` counts the registration confirmations and reminders sent this calendar month (`month`, as YYYY-MM) against the plan's monthly `level`; none are held back past it. A null level means the plan sets none. Studio hours are the `studio_seconds` line in `meters`.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public array $meters,
-        #[SensitiveParameter] public TeamUsageEntitlementsData $entitlements,
-        #[SensitiveParameter] public TeamUsageBudgetData $budget,
-        #[SensitiveParameter] public ?TeamUsageLiveData $live,
+        public string $id,
+        public array $meters,
+        public TeamUsageEntitlementsData $entitlements,
+        public TeamUsageBudgetData $budget,
+        public ?TeamUsageLiveData $live,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class TeamUsageData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

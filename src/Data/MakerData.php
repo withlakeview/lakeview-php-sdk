@@ -7,17 +7,16 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
-final readonly class UploadSessionCreatedByData
+final readonly class MakerData
 {
     /**
      * @param  string  $type  What the Maker is: `user` for a person in the dashboard, `api_key` for an API Token.
      * @param  string  $id  The ID of that person or API Token.
      */
     public function __construct(
-        #[SensitiveParameter] public string $type,
-        #[SensitiveParameter] public string $id,
+        public string $type,
+        public string $id,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class UploadSessionCreatedByData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

@@ -22,9 +22,10 @@ final class ManifestForVideoRequest extends ApiRequest
     #[Override]
     protected Method $method = Method::GET;
 
+    /** @param  list<string>  $tiers */
     public function __construct(
         private readonly string $videoId,
-        private readonly ?string $tiers = null,
+        private readonly array $tiers = [],
     ) {}
 
     public function resolveEndpoint(): string
@@ -42,7 +43,7 @@ final class ManifestForVideoRequest extends ApiRequest
     protected function defaultQuery(): array
     {
         return array_filter([
-            'tiers' => $this->tiers,
+            'tiers' => $this->tiers === [] ? null : implode(',', $this->tiers),
         ], static fn (?string $value): bool => $value !== null);
     }
 }

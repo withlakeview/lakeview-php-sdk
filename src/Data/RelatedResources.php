@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
+use SensitiveParameter;
+
 /**
  * The resources a resource's relationships name, looked up in the answer's `included`.
  *
@@ -21,7 +23,7 @@ final readonly class RelatedResources
      * @param  array<string, mixed>  $resource
      * @param  array<int, array<string, mixed>>  $included
      */
-    public function __construct(array $resource, array $included)
+    public function __construct(#[SensitiveParameter] array $resource, #[SensitiveParameter] array $included)
     {
         $this->relationships = (array) ($resource['relationships'] ?? []);
         $index = [];

@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TeamUsageLiveData
 {
@@ -17,9 +16,9 @@ final readonly class TeamUsageLiveData
      * @param  TeamUsageLiveWebinarEmailsData  $webinarEmails  The webinar emails (registration confirmations and reminders) sent this calendar month, against the plan's monthly level. None are held back past it.
      */
     public function __construct(
-        #[SensitiveParameter] public ?int $guestsOnStage,
-        #[SensitiveParameter] public ?int $roomLevel,
-        #[SensitiveParameter] public TeamUsageLiveWebinarEmailsData $webinarEmails,
+        public ?int $guestsOnStage,
+        public ?int $roomLevel,
+        public TeamUsageLiveWebinarEmailsData $webinarEmails,
     ) {}
 
     /**
@@ -27,7 +26,7 @@ final readonly class TeamUsageLiveData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

@@ -10,7 +10,6 @@ use Lakeview\Sdk\Data\AssetData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Assets;
-use SensitiveParameter;
 
 /** Every operation of `assets`: each method sends one request, with retries, and returns its answer. */
 final readonly class AssetsResource
@@ -28,7 +27,7 @@ final readonly class AssetsResource
      *
      * @throws LakeviewException
      */
-    public function attach(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): AssetData
+    public function attach(string $videoId, array $payload, ?string $idempotencyKey = null): AssetData
     {
         return $this->connector->ask(new Assets\AttachRequest($videoId, $payload, $idempotencyKey));
     }
@@ -87,7 +86,7 @@ final readonly class AssetsResource
      *
      * @throws LakeviewException
      */
-    public function update(string $assetId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): AssetData
+    public function update(string $assetId, array $payload, ?string $idempotencyKey = null): AssetData
     {
         return $this->connector->ask(new Assets\UpdateRequest($assetId, $payload, $idempotencyKey));
     }

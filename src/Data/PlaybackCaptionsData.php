@@ -17,10 +17,20 @@ final readonly class PlaybackCaptionsData
      * @param  string  $url  The WebVTT file. It carries the same Playback Token as the other URLs, so it expires with them.
      */
     public function __construct(
-        #[SensitiveParameter] public string $language,
-        #[SensitiveParameter] public string $label,
+        public string $language,
+        public string $label,
         #[SensitiveParameter] public string $url,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'url' => '[secret]'];
+    }
 
     /**
      * @param  array<array-key, mixed>  $data

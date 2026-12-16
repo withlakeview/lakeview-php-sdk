@@ -23,17 +23,27 @@ final readonly class AddedLiveEventRegistrationData
      * @param  string  $joinUrl  The person's own link into the event's room. It lets them in as this person, so send it to them alone. It is shown only in this response: keep it if you send your own emails.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $liveEventId,
-        #[SensitiveParameter] public ?string $firstName,
-        #[SensitiveParameter] public ?string $lastName,
-        #[SensitiveParameter] public ?string $email,
-        #[SensitiveParameter] public string $registeredAt,
-        #[SensitiveParameter] public bool $attended,
-        #[SensitiveParameter] public ?string $firstJoinedAt,
-        #[SensitiveParameter] public float $minutesWatched,
+        public string $id,
+        public string $liveEventId,
+        public ?string $firstName,
+        public ?string $lastName,
+        public ?string $email,
+        public string $registeredAt,
+        public bool $attended,
+        public ?string $firstJoinedAt,
+        public float $minutesWatched,
         #[SensitiveParameter] public string $joinUrl,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'joinUrl' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

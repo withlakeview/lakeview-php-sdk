@@ -7,13 +7,12 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TeamUsageEntitlementsData
 {
     /** @param  bool  $liveStreaming  Whether your Plan includes live streaming. When false, creating a Live Stream fails with a 402 `feature_not_on_plan`. */
     public function __construct(
-        #[SensitiveParameter] public bool $liveStreaming,
+        public bool $liveStreaming,
     ) {}
 
     /**
@@ -21,7 +20,7 @@ final readonly class TeamUsageEntitlementsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

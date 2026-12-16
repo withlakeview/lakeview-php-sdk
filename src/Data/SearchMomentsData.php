@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class SearchMomentsData
 {
@@ -24,16 +23,16 @@ final readonly class SearchMomentsData
      * @param  string  $deepLink  A link that opens the Video in the dashboard at the moment's start.
      */
     public function __construct(
-        #[SensitiveParameter] public string $videoId,
-        #[SensitiveParameter] public string $videoTitle,
-        #[SensitiveParameter] public ?string $audioTrackId,
-        #[SensitiveParameter] public ?string $trackLabel,
-        #[SensitiveParameter] public ?string $language,
-        #[SensitiveParameter] public float $startSeconds,
-        #[SensitiveParameter] public float $endSeconds,
-        #[SensitiveParameter] public string $text,
-        #[SensitiveParameter] public float $score,
-        #[SensitiveParameter] public string $deepLink,
+        public string $videoId,
+        public string $videoTitle,
+        public ?string $audioTrackId,
+        public ?string $trackLabel,
+        public ?string $language,
+        public float $startSeconds,
+        public float $endSeconds,
+        public string $text,
+        public float $score,
+        public string $deepLink,
     ) {}
 
     /**
@@ -41,7 +40,7 @@ final readonly class SearchMomentsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

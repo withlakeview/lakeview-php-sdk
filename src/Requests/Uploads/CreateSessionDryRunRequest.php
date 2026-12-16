@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * The dry run of `POST /uploads`: it starts nothing and answers with what the call would cost.
@@ -29,7 +28,7 @@ final class CreateSessionDryRunRequest extends ApiRequest implements HasBody
 
     /** @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string}  $payload */
     public function __construct(
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

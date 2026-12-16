@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class AssetData
 {
@@ -19,12 +18,12 @@ final readonly class AssetData
      * @param  string  $origin  `auto` when Lakeview generated the Asset, `manual` when a person wrote it. Null when it doesn't apply.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $type,
-        #[SensitiveParameter] public ?string $language,
-        #[SensitiveParameter] public ?int $ordinal,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public string $origin,
+        public string $id,
+        public string $type,
+        public ?string $language,
+        public ?int $ordinal,
+        public string $status,
+        public string $origin,
     ) {}
 
     /**
@@ -32,7 +31,7 @@ final readonly class AssetData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

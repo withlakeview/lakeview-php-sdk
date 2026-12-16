@@ -116,7 +116,7 @@ final class ConformanceCall
             'videos.get' => ['id' => $lakeview->videos()->get($args['video_id'])->id],
             'videos.delete' => $lakeview->videos()->delete($args['video_id']),
             'videos.renditions' => $this->ids($lakeview->videos()->renditions($args['video_id'])),
-            'videos.list' => $this->ids($lakeview->videos()->list()),
+            'videos.list' => $this->ids($lakeview->videos()->list(tags: $args['tags'] ?? [], include: $args['include'] ?? [])),
             'stats.dailyRows' => $this->ids($lakeview->stats()->dailyRows()),
             'liveEvents.list' => $this->ids($lakeview->liveEvents()->list()),
             'liveEvents.createRegistration' => $this->idAndJoinUrl($lakeview->liveEvents()->createRegistration(
