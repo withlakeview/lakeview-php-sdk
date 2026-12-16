@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.16.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.1...v0.16.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* the SDK is generated from the API spec (0.7.0) and is a plain client. What a caller of 0.15.1 changes:
+    - The SDK throws one error, `Lakeview\Sdk\LakeviewException`. Every class under `Lakeview\Sdk\Exceptions`, `StoragePutException` and `StorageGetException` are gone. Tell errors apart by `$exception->kind`, which is the API's error code (`resource_not_found`, `rate_limited`), `unknown`, or the SDK's own `transport`, `missing_field`, `list_paging`, `storage` and `invalid_argument`. The cost estimate of a refusal is in `$exception->meta['cost']`.
+    - Every resource method has the name the SDK hub gives its operation, the same in every Lakeview SDK. A method takes the ids of its path, then the request body as an array with the API's keys, then one argument per query parameter. The methods written by hand are gone, so some calls changed name or arguments, such as `liveEvents()->createRegistration($liveEventId, ['first_name' => ..., 'last_name' => ..., 'email' => ...])`.
+    - A filter that takes several words is a list of strings, and so is `include`, as in `videos()->list(tags: ['onboarding', 'product-demo'], include: ['folder'])`. `videos()->list()` takes `tags`, `customFieldsMissing` and `origin` this way, and `exports()->manifestForVideo()` its `tiers`.
+    - A call that can cost something has its dry run beside it as `...DryRun()`, with the same arguments, returning a `CostEstimateData`. The `preview...()` methods are gone.
+    - Request classes are named `Lakeview\Sdk\Requests\{Resource}\{Method}Request`, such as `Requests\Videos\GetRequest`, with `{Method}DryRunRequest` for a dry run.
+    - There is one Data class per resource or inline object of the API spec, named after it, so several were renamed. `CostEnvelopeData` is `CostEstimateData`, `CreatedByData` is `MakerData`, and the registration `createRegistration()` returns is `AddedLiveEventRegistrationData`. A Data class has no `$meta` array. The fields of a resource's own `meta` are properties, such as `FolderData::$videosCount`.
+    - Every class under `Lakeview\Sdk\Data` has the spec's shape. Constructor arguments follow the spec's order with no defaults, so build one with named arguments and name every argument, or read it with `fromJsonApi()`. A related resource is null, and a related list empty, unless the request asked for it with `include`. `toArray()` is gone.
+    - A nested object of the API is its own Data class, named after its owner and its field. `OperationData::$progress` is an `OperationProgressData`, `$error` an `OperationErrorData`, and an export or import is an `ExportOperationData` or `ImportOperationData` with its counts in `$rollup`. Flattened properties such as `OperationData::$progressPercentage`, `ImportData::$rollupTotal` and `LiveEventData::$ingestServerUrl` are gone.
+    - Every id is a string, as the API spec says, so `$teamId`, `FolderData::$parentId`, `VideoData::$folderId`, `$fieldSchemaId`, `MakerData::$id` and the rest are strings. A payload goes out as you give it, so an id in it must be a string.
+    - An answer without a field the API always sends throws a `LakeviewException` of kind `missing_field`. `TeamUsageMetersData::$unit` (was `UsageMeterData`) and `WebhookDeliveryAttemptData::$event` are such fields and are `string`, not `?string`. `TranscriptSegmentsData` (was `TranscriptSegmentData`) reads an answer without `speaker` or `speaker_name` as null.
+    - A file is uploaded with `$lakeview->multipartUpload()`, which has `start()`, `resume()` and `audioTrack()`. `uploads()->start()`, `resume()` and `preview()` and `audioTracks()->upload()` are gone. `UploadResult` and `UploadProgress` live in `Lakeview\Sdk\Upload`. `UploadResult::isComplete()` is gone, and a paused upload has a null `video`. `UploadPlan` is gone, and an Upload Session's `presignedUrls`, `completedParts`, `partSize` and `totalParts` are on `UploadSessionData`.
+    - `capabilities()->list()` returns one `CapabilityData` with `actions`, `plan` and `testAccount`.
+    - `FolderData::$videosCount` and `$subfoldersCount` are read from the Folder's own `meta` and are null where the API does not send them. `VideoData::$renditionIds`, `$assetIds` and `$latestProcessingJobId` are gone, so ask for `renditions`, `assets` and `latestProcessingJob` (a `ProcessingJobData`) with `include`. `LiveStreamData` has no `availableActions`, and `VideoData::$availableActions` stays.
+    - `WebhookSecretData` is gone, and `webhookEndpoints()->rotateSecret()` returns the `WebhookEndpointData` with the new `signingSecret`. `RestreamDestinationData::fromEmbedded()`, `ScreeningPlaybackData::passRequest()` and `Lakeview\Sdk\Export\ExportPoll` are gone too.
+    - `search()->query()` takes its filters as named arguments (`videoId`, `videoIds`, `folderId`, `language`, `dateFrom`, `dateTo`, `perVideoCap`, `relaxDedup`, `relaxCap`), not an array, and its first argument is named `$q`.
+    - Helpers are removed. The `Lakeview` facade and the `lakeview-sdk` container alias (inject `Lakeview\Sdk\Lakeview`), the `lakeview:test-account` command, the export download (`exports()->video()` and `library()`, so download the URLs of `exports()->manifestForVideo()` yourself), `operations()->wait()` and `track()` with the `OperationStatus` enum (read `operations()->get()` until `status` is final), the `X-Trace-Id` header and `$traceId`, the `WebhookEvent` constants (use the event names as strings), and the random extra wait between retries.
+
+### Features
+
+* a Video's availableActions and a listed Folder's videosCount, read from the resource's own meta ([#276](https://github.com/withlakeview/lakeview-php-sdk/issues/276)) ([ffed915](https://github.com/withlakeview/lakeview-php-sdk/commit/ffed915c3d3c295326060daed2c3ff72c80ebf3d))
+* follow API spec 0.7.0, with list filters as lists and credentials kept out of dumps ([#278](https://github.com/withlakeview/lakeview-php-sdk/issues/278)) ([64c0a36](https://github.com/withlakeview/lakeview-php-sdk/commit/64c0a36e04796411f3ebc0a88f4c509f4f9df1f7))
+* generate every method from the spec and keep one error type ([#277](https://github.com/withlakeview/lakeview-php-sdk/issues/277)) ([0ce32bb](https://github.com/withlakeview/lakeview-php-sdk/commit/0ce32bbefeabd27813835486cd0b623fca067325))
+
 ## [0.15.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.0...v0.15.1) (2026-12-13)
 
 
