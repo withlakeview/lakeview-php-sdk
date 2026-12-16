@@ -14,7 +14,6 @@ use Saloon\Data\MultipartValue;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasMultipartBody;
-use SensitiveParameter;
 
 /**
  * `PUT /assets/{asset}`: Correct a caption track in place.
@@ -31,7 +30,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     /** @param  array<string, string>  $payload */
     public function __construct(
         private readonly string $assetId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

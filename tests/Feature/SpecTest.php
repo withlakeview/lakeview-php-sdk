@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Lakeview\Sdk\Data\FolderData;
 use Lakeview\Sdk\Http\ApiRequest;
 use Lakeview\Sdk\Lakeview;
+use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Http\Faking\MockResponse;
@@ -120,8 +121,7 @@ it('sends a body only where the spec takes one, and only query parameters the sp
     foreach (specRequests() as $name => [$request, $operation]) {
         expect($request instanceof HasBody)->toBe(isset($operation['body']), "the body of {$name}");
 
-        // The spec does not list `include` as a query parameter of any operation.
-        $named = [...array_map(fn (string $wire): string => str_replace('[]', '', $wire), array_column($operation['query'], 'name')), 'include'];
+        $named = array_map(fn (string $wire): string => str_replace('[]', '', $wire), array_column($operation['query'], 'name'));
         expect(array_diff(array_keys($request->query()->all()), $named))->toBe([], "{$name} sends a query parameter the spec does not have");
     }
 });
@@ -148,6 +148,121 @@ it("sends every request and reads the spec's answer for it", function (): void {
         }
         expect($read)->not->toBeEmpty($name)->each->toBeInstanceOf($model);
     }
+});
+
+/**
+ * The spec marks each field that holds a credential. Error reporters capture the arguments
+ * of a stack trace and a `var_dump()` ends up in a log, so neither shows one; a field without
+ * the mark stays readable in both.
+ */
+it('keeps every field the spec marks as a credential out of dumps and stack-trace arguments', function (): void {
+    OpenApiSpec::fake();
+    $connector = fakeConnector();
+    $hidden = [];
+
+    $check = function (object $data) use (&$check, &$hidden): void {
+        expect(print_r($data, true))->not->toContain(OpenApiSpec::CREDENTIAL, $data::class.' prints a credential');
+
+        foreach (new ReflectionClass($data)->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $value = $data->{$parameter->getName()};
+            $holds = str_contains((string) json_encode($value), OpenApiSpec::CREDENTIAL);
+
+            // An object or a list may hold a credential in another answer, so only a plain
+            // value shows that an argument without one stays readable.
+            if ($holds || is_scalar($value)) {
+                expect($parameter->getAttributes(SensitiveParameter::class) !== [])->toBe($holds, $data::class.'::$'.$parameter->getName());
+            }
+            if ($value === OpenApiSpec::CREDENTIAL) {
+                $hidden[$data::class.'::$'.$parameter->getName()] = true;
+            }
+            foreach (is_array($value) ? $value : [$value] as $inside) {
+                if (is_object($inside)) {
+                    $check($inside);
+                }
+            }
+        }
+    };
+
+    foreach (specRequests() as [$request]) {
+        $read = $connector->ask($request);
+        array_map($check, array_filter(is_array($read) ? $read : [$read], is_object(...)));
+    }
+
+    expect($hidden)->toHaveKeys(['Lakeview\\Sdk\\Data\\TestAccountData::$claudeMcpAdd', 'Lakeview\\Sdk\\Data\\PlaybackCaptionsData::$url', 'Lakeview\\Sdk\\Data\\LiveEventIngestData::$streamKey']);
+});
+
+/**
+ * An error reporter stores the arguments of every call in a stack trace. One Live Event of
+ * a list that cannot be read must not put the stream keys of the others there.
+ */
+it('keeps the credentials of a list out of the stack trace when one of its resources cannot be read', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.live-events.index');
+    $body['data'][] = $body['data'][0];
+    unset($body['data'][1]['attributes']['title']);
+    Saloon::fake(['*' => MockResponse::make($body, $status)]);
+
+    try {
+        new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->list();
+    } catch (LakeviewException $exception) {
+    }
+
+    // The error that is thrown and the one it wraps, which has the frames of the read.
+    // Only the values an argument holds as plain data count: an object is recorded by reference.
+    $values = [];
+    $arguments = array_merge(...array_column([...$exception->getTrace(), ...(array) $exception->getPrevious()?->getTrace()], 'args'));
+    array_walk_recursive($arguments, function (mixed $value) use (&$values): void {
+        $values[] = is_scalar($value) ? (string) $value : '';
+    });
+
+    expect($body['data'][0]['attributes']['ingest']['stream_key'])->toBe(OpenApiSpec::CREDENTIAL)
+        ->and($exception->kind)->toBe('missing_field')
+        ->and($values)->toContain('title')->not->toContain(OpenApiSpec::CREDENTIAL);
+});
+
+it('keeps a request body out of stack-trace arguments only when the spec marks a credential in it', function (): void {
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
+    $sensitive = fn (?ReflectionMethod $method): bool => array_any(
+        $method?->getParameters() ?? [],
+        fn (ReflectionParameter $parameter): bool => $parameter->getName() === 'payload' && $parameter->getAttributes(SensitiveParameter::class) !== [],
+    );
+    $marked = [];
+
+    foreach (specRequests() as $name => [$request, $operation, $dryRun]) {
+        $body = $operation['body'] ?? ['fields' => []];
+        $fields = ($body['kind'] ?? null) === 'ref' ? OpenApiSpec::schemas()[$body['schema']]['fields'] : $body['fields'];
+        $secret = array_any($fields, fn (array $field): bool => $field['secret'] ?? false);
+
+        expect($sensitive(new ReflectionClass($request)->getConstructor()))->toBe($secret, "the request of {$name}")
+            ->and($sensitive(new ReflectionMethod($lakeview->{$operation['resource']}(), $operation['method'].($dryRun ? 'DryRun' : ''))))->toBe($secret, "the method of {$name}");
+        if ($secret) {
+            $marked[] = $name;
+        }
+    }
+
+    expect($marked)->toContain('v1.live-streams.restream-destinations.store');
+});
+
+/**
+ * A caller who retries a write on its own passes the key it used before, so the server
+ * applies the write once. The spec says which operations read the key: a read, and the few
+ * writes that ignore it, have none to pass.
+ */
+it('lets the caller set the Idempotency-Key of each operation the spec says reads it, and of no other', function (): void {
+    $taking = [];
+
+    foreach (specRequests() as $name => [$request, $operation]) {
+        $takes = array_any(
+            new ReflectionClass($request)->getConstructor()?->getParameters() ?? [],
+            fn (ReflectionParameter $parameter): bool => $parameter->getName() === 'idempotencyKey',
+        );
+
+        expect($takes)->toBe($operation['idempotency_key'], $name);
+        if ($takes) {
+            $taking[] = $name;
+        }
+    }
+
+    expect($taking)->toContain('v1.videos.store')->not->toContain('v1.test-accounts.store', 'v1.videos.show');
 });
 
 /**

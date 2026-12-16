@@ -11,7 +11,6 @@ use Lakeview\Sdk\Data\ExportOperationData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Exports;
-use SensitiveParameter;
 
 /** Every operation of `exports`: each method sends one request, with retries, and returns its answer. */
 final readonly class ExportsResource
@@ -31,7 +30,7 @@ final readonly class ExportsResource
      *
      * @throws LakeviewException
      */
-    public function create(#[SensitiveParameter] array $payload = [], ?string $idempotencyKey = null): ExportOperationData
+    public function create(array $payload = [], ?string $idempotencyKey = null): ExportOperationData
     {
         return $this->connector->ask(new Exports\CreateRequest($payload, $idempotencyKey));
     }
@@ -61,9 +60,11 @@ final readonly class ExportsResource
      * `?tiers=renditions,assets`. A Video you don't own returns the same 404 as one that
      * doesn't exist. A Video staff have taken down returns 409 until they lift the takedown.
      *
+     * @param  list<string>  $tiers
+     *
      * @throws LakeviewException
      */
-    public function manifestForVideo(string $videoId, ?string $tiers = null): ExportManifestData
+    public function manifestForVideo(string $videoId, array $tiers = []): ExportManifestData
     {
         return $this->connector->ask(new Exports\ManifestForVideoRequest($videoId, $tiers));
     }

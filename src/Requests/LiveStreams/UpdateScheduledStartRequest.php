@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /live-streams/{liveStream}/scheduled-start`: Move a Live Stream's scheduled start.
@@ -30,7 +29,7 @@ final class UpdateScheduledStartRequest extends ApiRequest implements HasBody
     /** @param  array{scheduled_start_at: ?string, planned_minutes?: ?int}  $payload */
     public function __construct(
         private readonly string $liveStreamId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

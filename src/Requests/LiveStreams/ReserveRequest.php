@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /live-streams`: Reserve an encoder Live Stream.
@@ -29,7 +28,7 @@ final class ReserveRequest extends ApiRequest implements HasBody
 
     /** @param  array{title: string, dvr_mode?: bool, source?: string, latency_tier?: string, field_schema_id?: string, custom_fields?: array<string, mixed>, scheduled_start_at?: ?string, planned_minutes?: ?int}  $payload */
     public function __construct(
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

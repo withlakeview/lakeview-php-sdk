@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class DuplicateContentData
 {
@@ -16,9 +15,9 @@ final readonly class DuplicateContentData
      * @param  ?DuplicateContentVideoData  $video  The `id` and `title` of the Video that matches, or null when there is no match.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public bool $duplicate,
-        #[SensitiveParameter] public ?DuplicateContentVideoData $video,
+        public string $id,
+        public bool $duplicate,
+        public ?DuplicateContentVideoData $video,
     ) {}
 
     /**
@@ -26,7 +25,7 @@ final readonly class DuplicateContentData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

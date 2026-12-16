@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ApiTokenData
 {
@@ -18,11 +17,11 @@ final readonly class ApiTokenData
      * @param  string  $createdAt  When the token was created.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $name,
-        #[SensitiveParameter] public array $abilities,
-        #[SensitiveParameter] public ?string $lastUsedAt,
-        #[SensitiveParameter] public string $createdAt,
+        public string $id,
+        public string $name,
+        public array $abilities,
+        public ?string $lastUsedAt,
+        public string $createdAt,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class ApiTokenData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PATCH /live-events/{liveEvent}`: Edit a Live Event.
@@ -30,7 +29,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     /** @param  array{title?: string, description?: ?string, registration_mode?: string, sso_connections?: list<string>, room_features?: array{chat?: bool, qa?: bool, polls?: bool, reactions?: bool, cta?: bool, qa_hold?: bool}, custom_fields?: array<string, mixed>}  $payload */
     public function __construct(
         private readonly string $liveEventId,
-        #[SensitiveParameter] private readonly array $payload = [],
+        private readonly array $payload = [],
         protected ?string $idempotencyKey = null,
     ) {}
 

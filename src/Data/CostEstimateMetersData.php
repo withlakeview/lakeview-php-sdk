@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CostEstimateMetersData
 {
@@ -17,9 +16,9 @@ final readonly class CostEstimateMetersData
      * @param  string  $unit  What `estimated_quantity` counts, which depends on the Meter: `seconds` for `processing_seconds`, `bytes` for `storage_bytes`, and `count` for `caption_translations`.
      */
     public function __construct(
-        #[SensitiveParameter] public string $meter,
-        #[SensitiveParameter] public int $estimatedQuantity,
-        #[SensitiveParameter] public string $unit,
+        public string $meter,
+        public int $estimatedQuantity,
+        public string $unit,
     ) {}
 
     /**
@@ -27,7 +26,7 @@ final readonly class CostEstimateMetersData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

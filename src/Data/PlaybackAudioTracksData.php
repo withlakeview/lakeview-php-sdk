@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class PlaybackAudioTracksData
 {
@@ -19,11 +18,11 @@ final readonly class PlaybackAudioTracksData
      * @param  bool  $isDefault  Whether this is the Video's primary Audio Track, the one the player starts with.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $key,
-        #[SensitiveParameter] public ?string $label,
-        #[SensitiveParameter] public ?string $language,
-        #[SensitiveParameter] public bool $isDefault,
+        public string $id,
+        public string $key,
+        public ?string $label,
+        public ?string $language,
+        public bool $isDefault,
     ) {}
 
     /**
@@ -31,7 +30,7 @@ final readonly class PlaybackAudioTracksData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

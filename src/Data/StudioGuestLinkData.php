@@ -16,10 +16,20 @@ final readonly class StudioGuestLinkData
      * @param  ?string  $expiresAt  When the link stops working: a day after the event's start, or a day after the link was made when that is later. Moving the event moves this too.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
+        public string $id,
         #[SensitiveParameter] public string $url,
-        #[SensitiveParameter] public ?string $expiresAt,
+        public ?string $expiresAt,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'url' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class OperationErrorData
 {
@@ -16,8 +15,8 @@ final readonly class OperationErrorData
      * @param  ?string  $reason  With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap` or `wall-timeout`. Null when no reason was recorded.
      */
     public function __construct(
-        #[SensitiveParameter] public ?string $class,
-        #[SensitiveParameter] public ?string $reason,
+        public ?string $class,
+        public ?string $reason,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class OperationErrorData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

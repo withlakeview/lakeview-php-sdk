@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class LiveEventRegistrationData
 {
@@ -22,15 +21,15 @@ final readonly class LiveEventRegistrationData
      * @param  float  $minutesWatched  How long the person was in the room while the event was live, in minutes, to one decimal.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $liveEventId,
-        #[SensitiveParameter] public ?string $firstName,
-        #[SensitiveParameter] public ?string $lastName,
-        #[SensitiveParameter] public ?string $email,
-        #[SensitiveParameter] public string $registeredAt,
-        #[SensitiveParameter] public bool $attended,
-        #[SensitiveParameter] public ?string $firstJoinedAt,
-        #[SensitiveParameter] public float $minutesWatched,
+        public string $id,
+        public string $liveEventId,
+        public ?string $firstName,
+        public ?string $lastName,
+        public ?string $email,
+        public string $registeredAt,
+        public bool $attended,
+        public ?string $firstJoinedAt,
+        public float $minutesWatched,
     ) {}
 
     /**
@@ -38,7 +37,7 @@ final readonly class LiveEventRegistrationData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

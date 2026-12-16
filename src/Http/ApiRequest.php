@@ -79,7 +79,14 @@ abstract class ApiRequest extends Request
     {
         $included = (array) $response->json('included');
 
-        return array_map(static fn (array $resource): mixed => $reader($resource, $included), array_values((array) $response->json('data')));
+        // A loop, not array_map(): a stack trace records the arguments of array_map(), which
+        // would be every resource of the answer with its credentials.
+        $read = [];
+        foreach ((array) $response->json('data') as $resource) {
+            $read[] = $reader($resource, $included);
+        }
+
+        return $read;
     }
 
     /**

@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /videos/{video}/caption-translations`: Request a caption translation.
@@ -30,7 +29,7 @@ final class RequestCaptionTranslationsRequest extends ApiRequest implements HasB
     /** @param  array{target_languages: list<string>, audio_track_id?: ?string, retranslate?: bool, force?: bool}  $payload */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

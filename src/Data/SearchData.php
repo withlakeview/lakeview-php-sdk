@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class SearchData
 {
@@ -17,10 +16,10 @@ final readonly class SearchData
      * @param  list<SearchMomentsData>  $moments  The matching moments, best match first. Empty when nothing matches or `index_status` is `unavailable`.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $indexStatus,
-        #[SensitiveParameter] public bool $overage,
-        #[SensitiveParameter] public array $moments,
+        public string $id,
+        public string $indexStatus,
+        public bool $overage,
+        public array $moments,
     ) {}
 
     /**
@@ -28,7 +27,7 @@ final readonly class SearchData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

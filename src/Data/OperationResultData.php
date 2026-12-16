@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class OperationResultData
 {
@@ -18,10 +17,10 @@ final readonly class OperationResultData
      * @param  int  $assets  How many Assets the Video has now, such as posters, storyboards, captions and transcripts, counting any from earlier work. It also counts internal working files and Assets still being made, so it can be more than the Video's Asset list shows.
      */
     public function __construct(
-        #[SensitiveParameter] public bool $partial,
-        #[SensitiveParameter] public OperationResultStagesData $stages,
-        #[SensitiveParameter] public int $renditions,
-        #[SensitiveParameter] public int $assets,
+        public bool $partial,
+        public OperationResultStagesData $stages,
+        public int $renditions,
+        public int $assets,
     ) {}
 
     /**
@@ -29,7 +28,7 @@ final readonly class OperationResultData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

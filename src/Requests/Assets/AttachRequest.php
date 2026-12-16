@@ -14,7 +14,6 @@ use Saloon\Data\MultipartValue;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasMultipartBody;
-use SensitiveParameter;
 
 /**
  * `POST /videos/{video}/assets`: Upload a caption track.
@@ -31,7 +30,7 @@ final class AttachRequest extends ApiRequest implements HasBody
     /** @param  array<string, string>  $payload */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

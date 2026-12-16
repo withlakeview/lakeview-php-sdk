@@ -7,20 +7,19 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TagData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?TagCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $name  The tag in its cleaned form: lowercase, with words joined by hyphens. Pass it to `filter[tags]` on the video list.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?TagCreatedByData $createdBy,
-        #[SensitiveParameter] public string $name,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $name,
     ) {}
 
     /**
@@ -28,14 +27,14 @@ final readonly class TagData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', TagCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             name: $attrs->string('name'),
         );
     }

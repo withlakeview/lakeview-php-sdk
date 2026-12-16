@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ScreeningData
 {
@@ -22,15 +21,15 @@ final readonly class ScreeningData
      * @param  bool  $clock  False for a playlist, which each viewer plays from its first Video, with no clock. A playlist is `playing` from the moment it is made, until it is cancelled.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $title,
-        #[SensitiveParameter] public ?string $label,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public string $startsAt,
-        #[SensitiveParameter] public ?string $endedAt,
-        #[SensitiveParameter] public bool $loops,
-        #[SensitiveParameter] public array $items,
-        #[SensitiveParameter] public bool $clock,
+        public string $id,
+        public string $title,
+        public ?string $label,
+        public string $status,
+        public string $startsAt,
+        public ?string $endedAt,
+        public bool $loops,
+        public array $items,
+        public bool $clock,
     ) {}
 
     /**
@@ -38,7 +37,7 @@ final readonly class ScreeningData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

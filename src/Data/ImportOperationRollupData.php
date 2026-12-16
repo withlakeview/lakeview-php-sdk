@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ImportOperationRollupData
 {
@@ -18,10 +17,10 @@ final readonly class ImportOperationRollupData
      * @param  int  $skipped  How many of them were skipped because they are already in your library.
      */
     public function __construct(
-        #[SensitiveParameter] public int $total,
-        #[SensitiveParameter] public int $landed,
-        #[SensitiveParameter] public int $failed,
-        #[SensitiveParameter] public int $skipped,
+        public int $total,
+        public int $landed,
+        public int $failed,
+        public int $skipped,
     ) {}
 
     /**
@@ -29,7 +28,7 @@ final readonly class ImportOperationRollupData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

@@ -16,9 +16,19 @@ final readonly class LiveEventIngestData
      * @param  string  $streamKey  The secret key your encoder sends with the feed. Anyone with the key can broadcast to the event.
      */
     public function __construct(
-        #[SensitiveParameter] public string $serverUrl,
+        public string $serverUrl,
         #[SensitiveParameter] public string $streamKey,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'streamKey' => '[secret]'];
+    }
 
     /**
      * @param  array<array-key, mixed>  $data

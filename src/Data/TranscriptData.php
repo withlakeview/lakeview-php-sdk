@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TranscriptData
 {
@@ -18,11 +17,11 @@ final readonly class TranscriptData
      * @param  list<TranscriptSegmentsData>  $segments  The segments in time order, with times in seconds. `speaker` is the label from the transcription and `speaker_name` is how a person reads it; both are null when the Transcript has no speakers.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $language,
-        #[SensitiveParameter] public int $version,
-        #[SensitiveParameter] public bool $rebuildsCaptions,
-        #[SensitiveParameter] public array $segments,
+        public string $id,
+        public string $language,
+        public int $version,
+        public bool $rebuildsCaptions,
+        public array $segments,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class TranscriptData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

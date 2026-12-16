@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class DuplicateContentVideoData
 {
@@ -16,8 +15,8 @@ final readonly class DuplicateContentVideoData
      * @param  string  $title  The matching Video's title.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $title,
+        public string $id,
+        public string $title,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class DuplicateContentVideoData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

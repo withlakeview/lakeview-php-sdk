@@ -12,7 +12,6 @@ use Lakeview\Sdk\Data\WebhookEndpointData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\WebhookEndpoints;
-use SensitiveParameter;
 
 /** Every operation of `webhookEndpoints`: each method sends one request, with retries, and returns its answer. */
 final readonly class WebhookEndpointsResource
@@ -30,7 +29,7 @@ final readonly class WebhookEndpointsResource
      *
      * @throws LakeviewException
      */
-    public function create(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): WebhookEndpointData
+    public function create(array $payload, ?string $idempotencyKey = null): WebhookEndpointData
     {
         return $this->connector->ask(new WebhookEndpoints\CreateRequest($payload, $idempotencyKey));
     }
@@ -146,7 +145,7 @@ final readonly class WebhookEndpointsResource
      *
      * @throws LakeviewException
      */
-    public function update(string $webhookEndpointId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): WebhookEndpointData
+    public function update(string $webhookEndpointId, array $payload, ?string $idempotencyKey = null): WebhookEndpointData
     {
         return $this->connector->ask(new WebhookEndpoints\UpdateRequest($webhookEndpointId, $payload, $idempotencyKey));
     }

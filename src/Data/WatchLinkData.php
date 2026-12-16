@@ -7,13 +7,12 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class WatchLinkData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?WatchLinkCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  ?string  $label  The name you gave the Watch Link, to tell your links apart, or null if none was given.
      * @param  ?string  $viewerWatermark  Text drawn over the player for everyone who watches through this link, so a leaked recording shows who the link was given to. Null when there is no watermark.
      * @param  string  $status  `active` while the link opens, `expired` once `expires_at` has passed, and `revoked` once it has been revoked.
@@ -22,15 +21,15 @@ final readonly class WatchLinkData
      * @param  string  $createdAt  When the link was created.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?WatchLinkCreatedByData $createdBy,
-        #[SensitiveParameter] public ?string $label,
-        #[SensitiveParameter] public ?string $viewerWatermark,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ?string $expiresAt,
-        #[SensitiveParameter] public ?string $lastAccessedAt,
-        #[SensitiveParameter] public string $createdAt,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public ?string $label,
+        public ?string $viewerWatermark,
+        public string $status,
+        public ?string $expiresAt,
+        public ?string $lastAccessedAt,
+        public string $createdAt,
     ) {}
 
     /**
@@ -38,14 +37,14 @@ final readonly class WatchLinkData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', WatchLinkCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             label: $attrs->nullableString('label'),
             viewerWatermark: $attrs->nullableString('viewer_watermark'),
             status: $attrs->string('status'),

@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /videos/{video}`: Update a Video's metadata.
@@ -33,7 +32,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
      */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         private readonly array $include = [],
         protected ?string $idempotencyKey = null,
     ) {}

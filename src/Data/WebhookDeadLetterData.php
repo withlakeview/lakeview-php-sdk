@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class WebhookDeadLetterData
 {
@@ -20,13 +19,13 @@ final readonly class WebhookDeadLetterData
      * @param  string  $createdAt  When the event became a Dead Letter, after its last attempt failed.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $eventId,
-        #[SensitiveParameter] public string $eventType,
-        #[SensitiveParameter] public int $attemptCount,
-        #[SensitiveParameter] public array $errorHistory,
-        #[SensitiveParameter] public array $payload,
-        #[SensitiveParameter] public string $createdAt,
+        public string $id,
+        public string $eventId,
+        public string $eventType,
+        public int $attemptCount,
+        public array $errorHistory,
+        public array $payload,
+        public string $createdAt,
     ) {}
 
     /**
@@ -34,7 +33,7 @@ final readonly class WebhookDeadLetterData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

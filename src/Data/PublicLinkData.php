@@ -7,24 +7,23 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class PublicLinkData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?PublicLinkCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $url  The link anyone can watch the Video with, on the viewing address. It stays the same until the public link is turned off.
      * @param  ?string  $lastAccessedAt  When someone last started playback through the link, or null if nobody has yet.
      * @param  string  $createdAt  When the public link was turned on.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?PublicLinkCreatedByData $createdBy,
-        #[SensitiveParameter] public string $url,
-        #[SensitiveParameter] public ?string $lastAccessedAt,
-        #[SensitiveParameter] public string $createdAt,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $url,
+        public ?string $lastAccessedAt,
+        public string $createdAt,
     ) {}
 
     /**
@@ -32,14 +31,14 @@ final readonly class PublicLinkData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', PublicLinkCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             url: $attrs->string('url'),
             lastAccessedAt: $attrs->nullableString('last_accessed_at'),
             createdAt: $attrs->string('created_at'),

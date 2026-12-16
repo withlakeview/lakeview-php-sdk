@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /videos/{video}/transcript`: Correct a Video's Transcript.
@@ -30,7 +29,7 @@ final class CorrectTranscriptRequest extends ApiRequest implements HasBody
     /** @param  array{version: int, segments: list<array{id: string, text: string}>}  $payload */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

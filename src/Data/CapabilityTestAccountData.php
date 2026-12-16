@@ -16,9 +16,19 @@ final readonly class CapabilityTestAccountData
      * @param  ?string  $claimUrl  The link a person opens to keep the account. Null when the account has no such link.
      */
     public function __construct(
-        #[SensitiveParameter] public string $expiresAt,
+        public string $expiresAt,
         #[SensitiveParameter] public ?string $claimUrl,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'claimUrl' => $this->claimUrl === null ? null : '[secret]'];
+    }
 
     /**
      * @param  array<array-key, mixed>  $data

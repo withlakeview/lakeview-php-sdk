@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class VideoTotalsData
 {
@@ -17,10 +16,10 @@ final readonly class VideoTotalsData
      * @param  VideoTotalsOnDemandData  $onDemand  The viewing of the Video itself. `viewers` is each distinct `viewer_ref` that played it, plus the anonymous viewers of each day, counted by the edge's daily Viewer Hash, or one for each Play that has neither. `minutes_watched` counts a part played again each time. `completion_rate` is the share of sessions that watched to the end and `average_percent_watched` the mean share of the Video a session watched, both from 0 to 1.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public VideoTotalsWholeData $whole,
-        #[SensitiveParameter] public VideoTotalsLiveData $live,
-        #[SensitiveParameter] public VideoTotalsOnDemandData $onDemand,
+        public string $id,
+        public VideoTotalsWholeData $whole,
+        public VideoTotalsLiveData $live,
+        public VideoTotalsOnDemandData $onDemand,
     ) {}
 
     /**
@@ -28,7 +27,7 @@ final readonly class VideoTotalsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

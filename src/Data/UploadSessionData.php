@@ -13,7 +13,7 @@ final readonly class UploadSessionData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?UploadSessionCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $fileName  The name of the file being uploaded, as you gave it.
      * @param  string  $contentType  The media type of the file being uploaded.
      * @param  int  $fileSize  The size of the whole file in bytes.
@@ -29,22 +29,22 @@ final readonly class UploadSessionData
      * @param  string  $updatedAt  When the Upload Session last changed.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?UploadSessionCreatedByData $createdBy,
-        #[SensitiveParameter] public string $fileName,
-        #[SensitiveParameter] public string $contentType,
-        #[SensitiveParameter] public int $fileSize,
-        #[SensitiveParameter] public int $partSize,
-        #[SensitiveParameter] public int $totalParts,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ?string $videoId,
-        #[SensitiveParameter] public string $purpose,
-        #[SensitiveParameter] public ?string $targetVideoId,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $fileName,
+        public string $contentType,
+        public int $fileSize,
+        public int $partSize,
+        public int $totalParts,
+        public string $status,
+        public ?string $videoId,
+        public string $purpose,
+        public ?string $targetVideoId,
         #[SensitiveParameter] public ?array $presignedUrls,
-        #[SensitiveParameter] public ?array $completedParts,
-        #[SensitiveParameter] public string $createdAt,
-        #[SensitiveParameter] public string $updatedAt,
+        public ?array $completedParts,
+        public string $createdAt,
+        public string $updatedAt,
     ) {}
 
     /**
@@ -59,7 +59,7 @@ final readonly class UploadSessionData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', UploadSessionCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             fileName: $attrs->string('file_name'),
             contentType: $attrs->string('content_type'),
             fileSize: $attrs->int('file_size'),

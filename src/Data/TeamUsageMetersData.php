@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TeamUsageMetersData
 {
@@ -22,14 +21,14 @@ final readonly class TeamUsageMetersData
      * @param  bool  $projectedOverage  Whether `projected` goes past `cap`. Always false when either is null.
      */
     public function __construct(
-        #[SensitiveParameter] public string $label,
-        #[SensitiveParameter] public string $meter,
-        #[SensitiveParameter] public string $unit,
-        #[SensitiveParameter] public int $used,
-        #[SensitiveParameter] public ?int $cap,
-        #[SensitiveParameter] public bool $unlimited,
-        #[SensitiveParameter] public ?int $projected,
-        #[SensitiveParameter] public bool $projectedOverage,
+        public string $label,
+        public string $meter,
+        public string $unit,
+        public int $used,
+        public ?int $cap,
+        public bool $unlimited,
+        public ?int $projected,
+        public bool $projectedOverage,
     ) {}
 
     /**
@@ -37,7 +36,7 @@ final readonly class TeamUsageMetersData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

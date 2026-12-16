@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /videos/{video}/audio-track-uploads/{uploadSession}/finalize`: Finalize a standalone-audio Upload Session.
@@ -31,7 +30,7 @@ final class FinalizeUploadRequest extends ApiRequest implements HasBody
     public function __construct(
         private readonly string $videoId,
         private readonly string $uploadSessionId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

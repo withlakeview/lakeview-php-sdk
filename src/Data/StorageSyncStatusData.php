@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class StorageSyncStatusData
 {
@@ -19,12 +18,12 @@ final readonly class StorageSyncStatusData
      * @param  ?string  $syncedAt  When the counter was last updated, as an ISO 8601 date, or null when you have no storage counter yet.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public int $levelBytes,
-        #[SensitiveParameter] public int $ledgerBytes,
-        #[SensitiveParameter] public int $driftBytes,
-        #[SensitiveParameter] public bool $inSync,
-        #[SensitiveParameter] public ?string $syncedAt,
+        public string $id,
+        public int $levelBytes,
+        public int $ledgerBytes,
+        public int $driftBytes,
+        public bool $inSync,
+        public ?string $syncedAt,
     ) {}
 
     /**
@@ -32,7 +31,7 @@ final readonly class StorageSyncStatusData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

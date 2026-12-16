@@ -17,11 +17,21 @@ final readonly class LiveHostPreviewGrantData
      * @param  string  $passUrl  The viewing domain's URL that swaps the grant for a live pass.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
+        public string $id,
         #[SensitiveParameter] public string $grant,
-        #[SensitiveParameter] public int $exp,
-        #[SensitiveParameter] public string $passUrl,
+        public int $exp,
+        public string $passUrl,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'grant' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

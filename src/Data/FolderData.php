@@ -13,7 +13,7 @@ final readonly class FolderData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?FolderCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $name  The Folder's name, shown in the library.
      * @param  ?string  $parentId  The Folder this one is inside, or null at the top level of the library.
      * @param  string  $createdAt  When the Folder was created.
@@ -25,18 +25,18 @@ final readonly class FolderData
      * @param  ?int  $subfoldersCount  How many Folders are directly in this Folder. Sent only in the Folder read.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?FolderCreatedByData $createdBy,
-        #[SensitiveParameter] public string $name,
-        #[SensitiveParameter] public ?string $parentId,
-        #[SensitiveParameter] public string $createdAt,
-        #[SensitiveParameter] public string $updatedAt,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $name,
+        public ?string $parentId,
+        public string $createdAt,
+        public string $updatedAt,
         #[SensitiveParameter] public ?self $parent,
         #[SensitiveParameter] public array $subfolders,
         #[SensitiveParameter] public array $videos,
-        #[SensitiveParameter] public ?int $videosCount,
-        #[SensitiveParameter] public ?int $subfoldersCount,
+        public ?int $videosCount,
+        public ?int $subfoldersCount,
     ) {}
 
     /**
@@ -54,7 +54,7 @@ final readonly class FolderData
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', FolderCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             name: $attrs->string('name'),
             parentId: $attrs->nullableString('parent_id'),
             createdAt: $attrs->string('created_at'),

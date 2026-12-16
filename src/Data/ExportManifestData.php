@@ -18,10 +18,10 @@ final readonly class ExportManifestData
      * @param  list<ExportManifestObjectsData>  $objects  One entry per stored file, each with a presigned download URL.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public ExportManifestExportData $export,
-        #[SensitiveParameter] public ExportManifestCountsData $counts,
-        #[SensitiveParameter] public array $videos,
+        public string $id,
+        public ExportManifestExportData $export,
+        public ExportManifestCountsData $counts,
+        public array $videos,
         #[SensitiveParameter] public array $objects,
     ) {}
 

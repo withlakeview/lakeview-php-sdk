@@ -11,7 +11,6 @@ use Lakeview\Sdk\Data\UploadSessionData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\AudioTracks;
-use SensitiveParameter;
 
 /** Every operation of `audioTracks`: each method sends one request, with retries, and returns its answer. */
 final readonly class AudioTracksResource
@@ -29,7 +28,7 @@ final readonly class AudioTracksResource
      *
      * @throws LakeviewException
      */
-    public function createUpload(string $videoId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): UploadSessionData
+    public function createUpload(string $videoId, array $payload, ?string $idempotencyKey = null): UploadSessionData
     {
         return $this->connector->ask(new AudioTracks\CreateUploadRequest($videoId, $payload, $idempotencyKey));
     }
@@ -45,7 +44,7 @@ final readonly class AudioTracksResource
      *
      * @throws LakeviewException
      */
-    public function finalizeUpload(string $videoId, string $uploadSessionId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): AudioTrackData
+    public function finalizeUpload(string $videoId, string $uploadSessionId, array $payload, ?string $idempotencyKey = null): AudioTrackData
     {
         return $this->connector->ask(new AudioTracks\FinalizeUploadRequest($videoId, $uploadSessionId, $payload, $idempotencyKey));
     }
@@ -62,7 +61,7 @@ final readonly class AudioTracksResource
      *
      * @throws LakeviewException
      */
-    public function update(string $audioTrackId, #[SensitiveParameter] array $payload = [], ?string $idempotencyKey = null): AudioTrackData
+    public function update(string $audioTrackId, array $payload = [], ?string $idempotencyKey = null): AudioTrackData
     {
         return $this->connector->ask(new AudioTracks\UpdateRequest($audioTrackId, $payload, $idempotencyKey));
     }

@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PATCH /audio-tracks/{audioTrack}`: Relabel an audio track.
@@ -30,7 +29,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     /** @param  array{label?: ?string, language?: ?string}  $payload */
     public function __construct(
         private readonly string $audioTrackId,
-        #[SensitiveParameter] private readonly array $payload = [],
+        private readonly array $payload = [],
         protected ?string $idempotencyKey = null,
     ) {}
 

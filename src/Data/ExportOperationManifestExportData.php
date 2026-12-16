@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ExportOperationManifestExportData
 {
@@ -17,9 +16,9 @@ final readonly class ExportOperationManifestExportData
      * @param  int  $expiresInSeconds  How long the download URLs stay valid, in seconds. Fetch the manifest again for fresh URLs.
      */
     public function __construct(
-        #[SensitiveParameter] public string $scope,
-        #[SensitiveParameter] public array $tiers,
-        #[SensitiveParameter] public int $expiresInSeconds,
+        public string $scope,
+        public array $tiers,
+        public int $expiresInSeconds,
     ) {}
 
     /**
@@ -27,7 +26,7 @@ final readonly class ExportOperationManifestExportData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

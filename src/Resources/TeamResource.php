@@ -13,7 +13,6 @@ use Lakeview\Sdk\Data\TeamUsageData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Team;
-use SensitiveParameter;
 
 /** Every operation of `team`: each method sends one request, with retries, and returns its answer. */
 final readonly class TeamResource
@@ -32,7 +31,7 @@ final readonly class TeamResource
      *
      * @throws LakeviewException
      */
-    public function addEmbedOrigin(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): TeamEmbedOriginsData
+    public function addEmbedOrigin(array $payload, ?string $idempotencyKey = null): TeamEmbedOriginsData
     {
         return $this->connector->ask(new Team\AddEmbedOriginRequest($payload, $idempotencyKey));
     }
@@ -102,7 +101,7 @@ final readonly class TeamResource
      *
      * @throws LakeviewException
      */
-    public function updateOverageBudgetCents(#[SensitiveParameter] array $payload = [], ?string $idempotencyKey = null): TeamOverageBudgetData
+    public function updateOverageBudgetCents(array $payload = [], ?string $idempotencyKey = null): TeamOverageBudgetData
     {
         return $this->connector->ask(new Team\UpdateOverageBudgetCentsRequest($payload, $idempotencyKey));
     }

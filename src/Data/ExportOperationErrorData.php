@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ExportOperationErrorData
 {
@@ -16,8 +15,8 @@ final readonly class ExportOperationErrorData
      * @param  ?string  $reason  Why it was turned down: `too_many_objects` when the library holds more files than one export may list. Export per Video, or in smaller batches. Null when it failed for an unexpected reason.
      */
     public function __construct(
-        #[SensitiveParameter] public ?string $class,
-        #[SensitiveParameter] public ?string $reason,
+        public ?string $class,
+        public ?string $reason,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class ExportOperationErrorData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

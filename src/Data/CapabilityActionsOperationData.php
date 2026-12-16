@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class CapabilityActionsOperationData
 {
@@ -16,8 +15,8 @@ final readonly class CapabilityActionsOperationData
      * @param  string  $path  The path as this document writes it, with a placeholder such as `{video}` for each id you fill in.
      */
     public function __construct(
-        #[SensitiveParameter] public string $method,
-        #[SensitiveParameter] public string $path,
+        public string $method,
+        public string $path,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class CapabilityActionsOperationData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

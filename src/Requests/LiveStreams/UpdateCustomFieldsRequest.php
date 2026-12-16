@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /live-streams/{liveStream}/custom-fields`: Update a Live Stream's custom fields.
@@ -30,7 +29,7 @@ final class UpdateCustomFieldsRequest extends ApiRequest implements HasBody
     /** @param  array{field_schema_id?: string, custom_fields: array<string, mixed>}  $payload */
     public function __construct(
         private readonly string $liveStreamId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

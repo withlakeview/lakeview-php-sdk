@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class RenditionData
 {
@@ -18,11 +17,11 @@ final readonly class RenditionData
      * @param  string  $status  `pending` while the Rendition is encoded, `ready` once it can play, `failed` if encoding it failed.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $kind,
-        #[SensitiveParameter] public ?string $resolutionLabel,
-        #[SensitiveParameter] public ?int $bitrate,
-        #[SensitiveParameter] public string $status,
+        public string $id,
+        public string $kind,
+        public ?string $resolutionLabel,
+        public ?int $bitrate,
+        public string $status,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class RenditionData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

@@ -23,18 +23,21 @@ final class ListRequest extends ApiRequest
     protected Method $method = Method::GET;
 
     /**
+     * @param  list<string>  $tags
+     * @param  list<string>  $customFieldsMissing
+     * @param  list<string>  $origin
      * @param  array<string, string|int|float|bool|list<string>>  $customFields
      * @param  list<string>  $include
      */
     public function __construct(
         private readonly string|false|null $folderId = false,
         private readonly bool $includeSubfolders = false,
-        private readonly ?string $tags = null,
-        private readonly ?string $customFieldsMissing = null,
+        private readonly array $tags = [],
+        private readonly array $customFieldsMissing = [],
         private readonly bool $notMatchingFields = false,
         private readonly ?string $search = null,
         private readonly ?string $status = null,
-        private readonly ?string $origin = null,
+        private readonly array $origin = [],
         private readonly array $customFields = [],
         private readonly array $include = [],
     ) {}
@@ -57,12 +60,12 @@ final class ListRequest extends ApiRequest
         $query = array_filter([
             'filter[folder_id]' => $this->folderId === false ? null : ($this->folderId ?? 'null'),
             'filter[include_subfolders]' => $this->includeSubfolders ? 'true' : null,
-            'filter[tags]' => $this->tags,
-            'filter[custom_fields_missing]' => $this->customFieldsMissing,
+            'filter[tags]' => $this->tags === [] ? null : implode(',', $this->tags),
+            'filter[custom_fields_missing]' => $this->customFieldsMissing === [] ? null : implode(',', $this->customFieldsMissing),
             'filter[not_matching_fields]' => $this->notMatchingFields ? 'true' : null,
             'filter[search]' => $this->search,
             'filter[status]' => $this->status,
-            'filter[origin]' => $this->origin,
+            'filter[origin]' => $this->origin === [] ? null : implode(',', $this->origin),
             'include' => $this->include === [] ? null : implode(',', $this->include),
         ], static fn (string|array|null $value): bool => $value !== null);
         foreach ($this->customFields as $key => $value) {

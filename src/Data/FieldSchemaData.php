@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class FieldSchemaData
 {
@@ -18,11 +17,11 @@ final readonly class FieldSchemaData
      * @param  list<FieldSchemaFieldsData>  $fields  The custom fields, in the order the dashboard shows them. `key` is the name to use in `custom_fields`. `type` is `text`, `number`, `boolean`, `choice` or `choices`. `multiple` means the field takes a list of values. `choices` lists the allowed values of a choice field and is empty for any other type.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public string $name,
-        #[SensitiveParameter] public bool $isDefault,
-        #[SensitiveParameter] public array $fields,
+        public string $id,
+        public string $teamId,
+        public string $name,
+        public bool $isDefault,
+        public array $fields,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class FieldSchemaData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `POST /screenings`: Create a Screening.
@@ -29,7 +28,7 @@ final class CreateRequest extends ApiRequest implements HasBody
 
     /** @param  array{title: string, label?: ?string, starts_at?: ?string, clock?: bool, loops?: bool, video_id?: ?string, items?: list<array{video_id: string}>}  $payload */
     public function __construct(
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

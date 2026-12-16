@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class WebhookDeadLetterErrorHistoryData
 {
@@ -18,10 +17,10 @@ final readonly class WebhookDeadLetterErrorHistoryData
      * @param  ?string  $occurredAt  When the attempt was made.
      */
     public function __construct(
-        #[SensitiveParameter] public int $attempt,
-        #[SensitiveParameter] public ?int $statusCode,
-        #[SensitiveParameter] public ?string $errorMessage,
-        #[SensitiveParameter] public ?string $occurredAt,
+        public int $attempt,
+        public ?int $statusCode,
+        public ?string $errorMessage,
+        public ?string $occurredAt,
     ) {}
 
     /**
@@ -29,7 +28,7 @@ final readonly class WebhookDeadLetterErrorHistoryData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

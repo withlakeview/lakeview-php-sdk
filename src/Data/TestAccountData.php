@@ -19,13 +19,23 @@ final readonly class TestAccountData
      * @param  string  $claudeMcpAdd  A ready command that adds the MCP server to Claude Code with this token.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
+        public string $id,
         #[SensitiveParameter] public string $token,
-        #[SensitiveParameter] public string $expiresAt,
+        public string $expiresAt,
         #[SensitiveParameter] public string $claimUrl,
-        #[SensitiveParameter] public string $mcpUrl,
+        public string $mcpUrl,
         #[SensitiveParameter] public string $claudeMcpAdd,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'token' => '[secret]', 'claimUrl' => '[secret]', 'claudeMcpAdd' => '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

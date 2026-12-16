@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /live-streams/{liveStream}/recording`: Set a Live Stream's recording.
@@ -30,7 +29,7 @@ final class LinkRecordingRequest extends ApiRequest implements HasBody
     /** @param  array{video_id: string}  $payload */
     public function __construct(
         private readonly string $liveStreamId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

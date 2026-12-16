@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * The dry run of `POST /videos/{video}/retranscribe`: it starts nothing and answers with what the call would cost.
@@ -27,10 +26,14 @@ final class RetranscribeDryRunRequest extends ApiRequest implements HasBody
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{language?: ?string}  $payload */
+    /**
+     * @param  array{language?: ?string}  $payload
+     * @param  list<string>  $include
+     */
     public function __construct(
         private readonly string $videoId,
-        #[SensitiveParameter] private readonly array $payload = [],
+        private readonly array $payload = [],
+        private readonly array $include = [],
         protected ?string $idempotencyKey = null,
     ) {}
 
@@ -48,6 +51,15 @@ final class RetranscribeDryRunRequest extends ApiRequest implements HasBody
     protected function defaultBody(): array
     {
         return $this->payload;
+    }
+
+    /** @return array<string, string> */
+    #[Override]
+    protected function defaultQuery(): array
+    {
+        return array_filter([
+            'include' => $this->include === [] ? null : implode(',', $this->include),
+        ], static fn (?string $value): bool => $value !== null);
     }
 
     /** @return array<string, string> */

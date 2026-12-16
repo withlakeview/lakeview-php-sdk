@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TeamOverageBudgetData
 {
@@ -18,11 +17,11 @@ final readonly class TeamOverageBudgetData
      * @param  string  $state  How close the projected Overage is to the budget: `under`, then `warn` at 75%, `critical` at 90% and `paused` at 100%. While `paused`, work that would add more Overage is not started. `off` when no budget is set.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public ?int $budgetCents,
-        #[SensitiveParameter] public int $projectedOverageCents,
-        #[SensitiveParameter] public ?int $headroomCents,
-        #[SensitiveParameter] public string $state,
+        public string $id,
+        public ?int $budgetCents,
+        public int $projectedOverageCents,
+        public ?int $headroomCents,
+        public string $state,
     ) {}
 
     /**
@@ -30,7 +29,7 @@ final readonly class TeamOverageBudgetData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

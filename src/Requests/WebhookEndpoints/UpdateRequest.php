@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PUT /webhook-endpoints/{webhookEndpoint}`: Update a webhook endpoint.
@@ -30,7 +29,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     /** @param  array{url: string, subscriptions: list<string>, status?: string}  $payload */
     public function __construct(
         private readonly string $webhookEndpointId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

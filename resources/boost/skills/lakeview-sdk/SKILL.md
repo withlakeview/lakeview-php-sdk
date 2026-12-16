@@ -33,15 +33,15 @@ $video = $lakeview->videos()->get($videoId, include: ['renditions', 'assets']); 
 
 How every method is shaped:
 
-- Its arguments are the ids of its path, then `$payload` (the request body as an array with the API's own snake_case keys), then one named argument per query parameter, then `include`.
-- Every write takes `idempotencyKey` as its last argument. Left out, the SDK makes one and resends it on each retry. Pass your own when a retry can come from a new call, such as a queued job that runs twice.
+- Its arguments are the ids of its path, then `$payload` (the request body as an array with the API's own snake_case keys), then one named argument per query parameter, `include` among them. A filter that takes several words, and `include`, is a list: `tags: ['onboarding', 'product-demo']`.
+- A write takes `idempotencyKey` as its last argument, unless the API does not read the key on it (`testAccounts()->create()`, `liveStreams()->hostPreviewGrant()`, `uploads()->resumeSession()`). Left out, the SDK makes one and resends it on each retry. Pass your own when a retry can come from a new call, such as a queued job that runs twice.
 - A list method returns a plain `list` of Data objects. Where the API pages a list, the SDK reads every page.
 - A call that can cost something has a dry run beside it, named `...DryRun()`. It sends the same request with `Prefer: dry-run`, starts nothing and returns a `CostEstimateData`.
 - An id that is empty, `.` or `..` throws before anything is sent. Any other id is percent-encoded into the path.
 
 ## Data classes
 
-An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the API spec gives its resource, in camelCase (`$video->createdAt`). A property is null only where the API can send no value. A related resource (`VideoData::$folder`) is null, and a related list (`VideoData::$renditions`) empty, unless the request asked for it with `include`. A field shown once, such as `WebhookEndpointData::$signingSecret` or a stream key, is set only on the answer that creates it: store it then.
+An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the API spec gives its resource, in camelCase (`$video->createdAt`). A property is null only where the API can send no value. A related resource (`VideoData::$folder`) is null, and a related list (`VideoData::$renditions`) empty, unless the request asked for it with `include`. A field shown once, such as `WebhookEndpointData::$signingSecret` or a stream key, is set only on the answer that creates it: store it then. A field that holds a credential prints as `[secret]` in `var_dump()` and `print_r()` and is left out of stack-trace arguments. `dd()`, `dump()`, `json_encode()` and a log context still show it, so never pass such an object to them.
 
 ## Uploading a file
 
@@ -305,17 +305,17 @@ $lakeview->videos()->renditions($videoId); // List a Video's renditions. Returns
 $lakeview->videos()->replaceChapters($videoId, $payload); // Replace a Video's chapters. Returns ChaptersData
 $lakeview->videos()->replaceSource($videoId, $payload, $include); // Replace a Video's Source. Returns OperationData
 $lakeview->videos()->reprocess($videoId, $include); // Reprocess a Video. Returns OperationData
-$lakeview->videos()->reprocessDryRun($videoId); // What reprocess() would cost; starts nothing. Returns CostEstimateData
+$lakeview->videos()->reprocessDryRun($videoId, $include); // What reprocess() would cost; starts nothing. Returns CostEstimateData
 $lakeview->videos()->requestCaptionTranslations($videoId, $payload); // Request a caption translation. Returns list<CaptionTranslationData>
 $lakeview->videos()->requestCaptionTranslationsDryRun($videoId, $payload); // What requestCaptionTranslations() would cost; starts nothing. Returns CostEstimateData
 $lakeview->videos()->retranscribe($videoId, $payload, $include); // Transcribe a Video again. Returns VideoData
-$lakeview->videos()->retranscribeDryRun($videoId, $payload); // What retranscribe() would cost; starts nothing. Returns CostEstimateData
+$lakeview->videos()->retranscribeDryRun($videoId, $payload, $include); // What retranscribe() would cost; starts nothing. Returns CostEstimateData
 $lakeview->videos()->retryFailed($videoId, $include); // Retry a Video's failed stages. Returns OperationData
-$lakeview->videos()->retryFailedDryRun($videoId); // What retryFailed() would cost; starts nothing. Returns CostEstimateData
+$lakeview->videos()->retryFailedDryRun($videoId, $include); // What retryFailed() would cost; starts nothing. Returns CostEstimateData
 $lakeview->videos()->revokeWatchLink($watchLinkId); // Revoke a watch link
 $lakeview->videos()->tags(); // List tags. Returns list<TagData>
 $lakeview->videos()->transcribeAnyway($videoId, $include); // Transcribe a Video anyway. Returns VideoData
-$lakeview->videos()->transcribeAnywayDryRun($videoId); // What transcribeAnyway() would cost; starts nothing. Returns CostEstimateData
+$lakeview->videos()->transcribeAnywayDryRun($videoId, $include); // What transcribeAnyway() would cost; starts nothing. Returns CostEstimateData
 $lakeview->videos()->transcript($videoId); // Fetch a Video's Transcript. Returns TranscriptData
 $lakeview->videos()->turnOffPublicLink($videoId); // Turn off a Video's public link
 $lakeview->videos()->turnOnPublicLink($videoId); // Turn on a Video's public link. Returns PublicLinkData

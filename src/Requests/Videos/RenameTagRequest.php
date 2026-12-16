@@ -13,7 +13,6 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
-use SensitiveParameter;
 
 /**
  * `PATCH /tags/{tag}`: Rename a tag.
@@ -30,7 +29,7 @@ final class RenameTagRequest extends ApiRequest implements HasBody
     /** @param  array{name: string}  $payload */
     public function __construct(
         private readonly string $tagId,
-        #[SensitiveParameter] private readonly array $payload,
+        private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

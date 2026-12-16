@@ -7,17 +7,16 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TranscriptSegmentsData
 {
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public float $start,
-        #[SensitiveParameter] public float $end,
-        #[SensitiveParameter] public string $text,
-        #[SensitiveParameter] public ?string $speaker,
-        #[SensitiveParameter] public ?string $speakerName,
+        public string $id,
+        public float $start,
+        public float $end,
+        public string $text,
+        public ?string $speaker,
+        public ?string $speakerName,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class TranscriptSegmentsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

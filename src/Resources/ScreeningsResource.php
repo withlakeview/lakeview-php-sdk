@@ -12,7 +12,6 @@ use Lakeview\Sdk\Data\ScreeningPlaybackData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Screenings;
-use SensitiveParameter;
 
 /** Every operation of `screenings`: each method sends one request, with retries, and returns its answer. */
 final readonly class ScreeningsResource
@@ -45,7 +44,7 @@ final readonly class ScreeningsResource
      *
      * @throws LakeviewException
      */
-    public function create(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): ScreeningData
+    public function create(array $payload, ?string $idempotencyKey = null): ScreeningData
     {
         return $this->connector->ask(new Screenings\CreateRequest($payload, $idempotencyKey));
     }
@@ -61,7 +60,7 @@ final readonly class ScreeningsResource
      *
      * @throws LakeviewException
      */
-    public function createHlsLink(string $screeningId, #[SensitiveParameter] array $payload, ?string $idempotencyKey = null): HlsLinkData
+    public function createHlsLink(string $screeningId, array $payload, ?string $idempotencyKey = null): HlsLinkData
     {
         return $this->connector->ask(new Screenings\CreateHlsLinkRequest($screeningId, $payload, $idempotencyKey));
     }
@@ -142,7 +141,7 @@ final readonly class ScreeningsResource
      *
      * @throws LakeviewException
      */
-    public function update(string $screeningId, #[SensitiveParameter] array $payload = [], ?string $idempotencyKey = null): ScreeningData
+    public function update(string $screeningId, array $payload = [], ?string $idempotencyKey = null): ScreeningData
     {
         return $this->connector->ask(new Screenings\UpdateRequest($screeningId, $payload, $idempotencyKey));
     }

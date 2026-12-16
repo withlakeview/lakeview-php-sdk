@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class LivePlaybackTranscriptConnectionData
 {
@@ -18,10 +17,10 @@ final readonly class LivePlaybackTranscriptConnectionData
      * @param  string  $scheme  `https` for a secure connection (wss), or `http` for a plain one (ws).
      */
     public function __construct(
-        #[SensitiveParameter] public string $key,
-        #[SensitiveParameter] public string $host,
-        #[SensitiveParameter] public int $port,
-        #[SensitiveParameter] public string $scheme,
+        public string $key,
+        public string $host,
+        public int $port,
+        public string $scheme,
     ) {}
 
     /**
@@ -29,7 +28,7 @@ final readonly class LivePlaybackTranscriptConnectionData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

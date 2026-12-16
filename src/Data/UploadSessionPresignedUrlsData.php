@@ -16,9 +16,19 @@ final readonly class UploadSessionPresignedUrlsData
      * @param  string  $url  The presigned URL to `PUT` the part's bytes to.
      */
     public function __construct(
-        #[SensitiveParameter] public int $partNumber,
+        public int $partNumber,
         #[SensitiveParameter] public string $url,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'url' => '[secret]'];
+    }
 
     /**
      * @param  array<array-key, mixed>  $data

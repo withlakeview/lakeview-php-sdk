@@ -164,7 +164,14 @@ final readonly class WireAttributes
      */
     public function list(string $key, callable $reader): array
     {
-        return array_map($reader, array_values($this->array($key)));
+        // A loop, not array_map(): a stack trace records the arguments of array_map(), which
+        // would be the whole list with its credentials.
+        $read = [];
+        foreach ($this->array($key) as $item) {
+            $read[] = $reader($item);
+        }
+
+        return $read;
     }
 
     /**
@@ -175,9 +182,7 @@ final readonly class WireAttributes
      */
     public function nullableList(string $key, callable $reader): ?array
     {
-        $value = $this->nullableArray($key);
-
-        return $value === null ? null : array_map($reader, array_values($value));
+        return $this->nullableArray($key) === null ? null : $this->list($key, $reader);
     }
 
     /** @return list<string>|null */

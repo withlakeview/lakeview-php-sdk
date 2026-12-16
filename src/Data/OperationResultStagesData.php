@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class OperationResultStagesData
 {
@@ -16,8 +15,8 @@ final readonly class OperationResultStagesData
      * @param  list<string>  $incomplete  The names of the stages that did not complete, for example because they failed.
      */
     public function __construct(
-        #[SensitiveParameter] public array $completed,
-        #[SensitiveParameter] public array $incomplete,
+        public array $completed,
+        public array $incomplete,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class OperationResultStagesData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

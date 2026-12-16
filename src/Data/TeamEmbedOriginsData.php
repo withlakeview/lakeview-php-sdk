@@ -7,14 +7,13 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TeamEmbedOriginsData
 {
     /** @param  list<string>  $origins  The sites allowed to embed your Videos, as origins (scheme, host and an optional port, with no path), newest first. A Video with its own list uses that list instead. */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public array $origins,
+        public string $id,
+        public array $origins,
     ) {}
 
     /**
@@ -22,7 +21,7 @@ final readonly class TeamEmbedOriginsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

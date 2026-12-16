@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class TranscriptExportData
 {
@@ -17,10 +16,10 @@ final readonly class TranscriptExportData
      * @param  string  $content  The whole file, as text.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $format,
-        #[SensitiveParameter] public string $filename,
-        #[SensitiveParameter] public string $content,
+        public string $id,
+        public string $format,
+        public string $filename,
+        public string $content,
     ) {}
 
     /**
@@ -28,7 +27,7 @@ final readonly class TranscriptExportData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

@@ -21,15 +21,25 @@ final readonly class WebhookEndpointData
      * @param  ?string  $signingSecret  The secret Lakeview signs each delivery with, so you can check a request really came from Lakeview. It is returned only when the endpoint is created and when its secret is rotated, so store it then.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $url,
-        #[SensitiveParameter] public array $subscriptions,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public bool $isDefault,
-        #[SensitiveParameter] public string $createdAt,
-        #[SensitiveParameter] public string $updatedAt,
+        public string $id,
+        public string $url,
+        public array $subscriptions,
+        public string $status,
+        public bool $isDefault,
+        public string $createdAt,
+        public string $updatedAt,
         #[SensitiveParameter] public ?string $signingSecret,
     ) {}
+
+    /**
+     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
+    {
+        return [...get_object_vars($this), 'signingSecret' => $this->signingSecret === null ? null : '[secret]'];
+    }
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.

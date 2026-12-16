@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class UploadSessionCompletedPartsData
 {
@@ -16,8 +15,8 @@ final readonly class UploadSessionCompletedPartsData
      * @param  string  $etag  The `ETag` storage gave that part. Send it back in the finalize call.
      */
     public function __construct(
-        #[SensitiveParameter] public int $partNumber,
-        #[SensitiveParameter] public string $etag,
+        public int $partNumber,
+        public string $etag,
     ) {}
 
     /**
@@ -25,7 +24,7 @@ final readonly class UploadSessionCompletedPartsData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromArray(#[SensitiveParameter] array $data): self
+    public static function fromArray(array $data): self
     {
         $attrs = new WireAttributes($data);
 

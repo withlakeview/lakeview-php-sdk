@@ -7,13 +7,12 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class ImportOperationData
 {
     /**
      * @param  string  $teamId  The Team this belongs to.
-     * @param  ?ImportOperationCreatedByData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
+     * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  string  $type  The kind of Operation. Always `import`.
      * @param  string  $status  Where the import is: `queued`, `running`, `succeeded` or `failed`.
      * @param  ImportOperationRollupData  $rollup  The import's Videos counted by outcome: `total`, and how many have `landed` in your library, `failed`, or were `skipped` because they are already in it. The rest are still being pulled.
@@ -22,15 +21,15 @@ final readonly class ImportOperationData
      * @param  ?int  $pollAfterSeconds  How many seconds to wait before polling again. Null once the import has succeeded or failed, when there is nothing more to wait for.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $teamId,
-        #[SensitiveParameter] public ?ImportOperationCreatedByData $createdBy,
-        #[SensitiveParameter] public string $type,
-        #[SensitiveParameter] public string $status,
-        #[SensitiveParameter] public ImportOperationRollupData $rollup,
-        #[SensitiveParameter] public array $videoIds,
-        #[SensitiveParameter] public array $failures,
-        #[SensitiveParameter] public ?int $pollAfterSeconds,
+        public string $id,
+        public string $teamId,
+        public ?MakerData $createdBy,
+        public string $type,
+        public string $status,
+        public ImportOperationRollupData $rollup,
+        public array $videoIds,
+        public array $failures,
+        public ?int $pollAfterSeconds,
     ) {}
 
     /**
@@ -38,14 +37,14 @@ final readonly class ImportOperationData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 
         return new self(
             id: $attrs->id(),
             teamId: $attrs->string('team_id'),
-            createdBy: $attrs->nullableInto('created_by', ImportOperationCreatedByData::fromArray(...)),
+            createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             type: $attrs->string('type'),
             status: $attrs->string('status'),
             rollup: ImportOperationRollupData::fromArray($attrs->array('rollup')),

@@ -7,7 +7,6 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
-use SensitiveParameter;
 
 final readonly class AudioTrackData
 {
@@ -19,12 +18,12 @@ final readonly class AudioTrackData
      * @param  bool  $isPlayable  Whether the track can be played yet. It turns true once its audio Rendition is ready.
      */
     public function __construct(
-        #[SensitiveParameter] public string $id,
-        #[SensitiveParameter] public string $key,
-        #[SensitiveParameter] public ?string $label,
-        #[SensitiveParameter] public ?string $language,
-        #[SensitiveParameter] public bool $isPrimary,
-        #[SensitiveParameter] public bool $isPlayable,
+        public string $id,
+        public string $key,
+        public ?string $label,
+        public ?string $language,
+        public bool $isPrimary,
+        public bool $isPlayable,
     ) {}
 
     /**
@@ -32,7 +31,7 @@ final readonly class AudioTrackData
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(#[SensitiveParameter] array $data): self
+    public static function fromJsonApi(array $data): self
     {
         $attrs = WireAttributes::ofResource($data);
 

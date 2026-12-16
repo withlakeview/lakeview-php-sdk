@@ -41,10 +41,11 @@ function queryArgument(string $wire): string
 /**
  * The query parameters of an operation, each with its constructor argument (PHP type,
  * name, default, PHPDoc type) and the PHP that gives the value to send, or null to
- * leave it out. A `map` parameter stands for one filter per key the caller names.
+ * leave it out. A `map` parameter stands for one filter per key the caller names, and a
+ * `list` parameter can send several values under one name.
  *
  * @param  array<string, mixed>  $operation
- * @return list<array{wire: string, name: string, type: string, default: ?string, doc: ?string, value: string, map: bool, required: bool}>
+ * @return list<array{wire: string, name: string, type: string, default: ?string, doc: ?string, value: string, map: bool, list: bool, required: bool}>
  */
 function queryParameters(array $operation): array
 {
@@ -56,6 +57,8 @@ function queryParameters(array $operation): array
         $required = $parameter['required'];
         [$type, $default, $doc, $value] = match (true) {
             str_contains($wire, '<key>') => ['array', '[]', 'array<string, string|int|float|bool|list<string>>', $get],
+            // One value, the words joined by commas. An empty list is left out: it would name one empty word.
+            $parameter['comma_list'] ?? false => ['array', '[]', 'list<string>', "{$get} === [] ? null : implode(',', {$get})"],
             $parameter['kind'] === 'array' => ['array', '[]', 'list<string>', "{$get} === [] ? null : {$get}"],
             // The server reads the word `null` as "the ones with none"; false leaves the filter out.
             $parameter['null_word'] ?? false => ['string|false|null', 'false', null, "{$get} === false ? null : ({$get} ?? 'null')"],
@@ -66,7 +69,7 @@ function queryParameters(array $operation): array
             in_array($parameter['kind'], ['string', 'ref'], true) => $required ? ['string', null, null, $get] : ['?string', 'null', null, $get],
             default => throw new RuntimeException("generate: no rule for the {$parameter['kind']} query parameter {$wire} of {$operation['operation_id']}"),
         };
-        $parameters[] = ['wire' => str_replace('[]', '', $wire), 'name' => $name, 'type' => $type, 'default' => $default, 'doc' => $doc, 'value' => $value, 'map' => str_contains($wire, '<key>'), 'required' => $required];
+        $parameters[] = ['wire' => str_replace('[]', '', $wire), 'name' => $name, 'type' => $type, 'default' => $default, 'doc' => $doc, 'value' => $value, 'map' => str_contains($wire, '<key>'), 'list' => str_contains($wire, '<key>') || ($parameter['kind'] === 'array' && ! ($parameter['comma_list'] ?? false)), 'required' => $required];
     }
 
     return $parameters;
@@ -117,6 +120,43 @@ function arrayShape(array $fields, array $schemas): string
     return $entries === [] ? 'array<string, mixed>' : 'array{'.implode(', ', $entries).'}';
 }
 
+/**
+ * Whether a type of api.json holds a credential, at any depth: among an object's fields, in
+ * a list's items, or in a resource it is related to. A credential is a field the spec marks
+ * `secret`, or `presigned`: an address that lets whoever has it read or write the file.
+ *
+ * @param  array<string, mixed>  $type
+ * @param  array<string, array<string, mixed>>  $schemas
+ * @param  array<string, true>  $seen  The schemas already looked into: two resources can be related to each other.
+ */
+function holdsSecret(array $type, array $schemas, array &$seen = []): bool
+{
+    if (($type['secret'] ?? false) || ($type['presigned'] ?? false)) {
+        return true;
+    }
+    if ($type['kind'] === 'ref') {
+        if (isset($seen[$type['schema']])) {
+            return false;
+        }
+        $seen[$type['schema']] = true;
+
+        return holdsSecret($schemas[$type['schema']], $schemas, $seen);
+    }
+
+    $parts = [...($type['fields'] ?? []), ...($type['options'] ?? []), ...array_filter([$type['items'] ?? null, $type['values'] ?? null])];
+    foreach ($type['resource']['relationships'] ?? [] as $relationship) {
+        foreach ($schemas as $schema) {
+            if (($schema['resource']['type'] ?? null) === $relationship['type']) {
+                $parts[] = ['kind' => 'ref', 'schema' => $schema['name']];
+            }
+        }
+    }
+
+    return array_any($parts, function (array $part) use ($schemas, &$seen): bool {
+        return holdsSecret($part, $schemas, $seen);
+    });
+}
+
 function studly(string $name): string
 {
     return ucfirst(camel($name));
@@ -130,14 +170,14 @@ function dataClassOf(string $schema): string
 
 /**
  * The constructor arguments of an operation's request, in order, required ones first: each
- * with its PHP type, name, default (null for none), whether it is kept out of stack traces,
- * and its `@param` type (null for none). A resource method takes the same.
+ * with its PHP type, name, default (null for none), whether it is kept out of stack traces
+ * (a body with a credential in it), and its `@param` type (null for none). A resource method takes the same.
  *
  * @param  array<string, mixed>  $operation
  * @param  array<string, array<string, mixed>>  $schemas
  * @return list<array{type: string, name: string, default: ?string, sensitive: bool, doc: ?string}>
  */
-function requestArguments(array $operation, bool $dryRun, array $schemas): array
+function requestArguments(array $operation, array $schemas): array
 {
     $argument = fn (string $type, string $name, ?string $default = null, bool $sensitive = false, ?string $doc = null): array => ['type' => $type, 'name' => $name, 'default' => $default, 'sensitive' => $sensitive, 'doc' => $doc];
 
@@ -151,33 +191,18 @@ function requestArguments(array $operation, bool $dryRun, array $schemas): array
         if ($body['content_type'] === 'multipart/form-data') {
             $shape = 'array<string, string>';
         }
-        // Nothing in the spec marks a secret field yet, so every body is kept out of stack traces.
-        $payload = $argument('array', 'payload', $body['required'] ? null : '[]', true, $shape);
+        $payload = $argument('array', 'payload', $body['required'] ? null : '[]', holdsSecret($body, $schemas), $shape);
         $body['required'] ? $required[] = $payload : $optional[] = $payload;
     }
     foreach (queryParameters($operation) as $parameter) {
         $one = $argument($parameter['type'], $parameter['name'], $parameter['default'], doc: $parameter['doc']);
         $parameter['default'] === null ? $required[] = $one : $optional[] = $one;
     }
-    if (takesInclude($operation, $dryRun)) {
-        $optional[] = $argument('array', 'include', '[]', doc: 'list<string>');
-    }
-    if ($operation['http_method'] !== 'GET') {
+    if ($operation['idempotency_key']) {
         $optional[] = $argument('?string', 'idempotencyKey', 'null');
     }
 
     return [...$required, ...$optional];
-}
-
-/**
- * The spec does not declare `include` as a query parameter yet, so every
- * operation whose answer lists `included` takes it.
- *
- * @param  array<string, mixed>  $operation
- */
-function takesInclude(array $operation, bool $dryRun): bool
-{
-    return in_array('included', array_column($operation[$dryRun ? 'dry_run_answer' : 'answer']['fields'] ?? [], 'name'), true);
 }
 
 /**
@@ -196,7 +221,7 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
 
     $arguments = [];
     $docs = [];
-    foreach (requestArguments($operation, $dryRun, $schemas) as $argument) {
+    foreach (requestArguments($operation, $schemas) as $argument) {
         if ($argument['sensitive']) {
             $imports[] = 'SensitiveParameter';
         }
@@ -248,7 +273,7 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
     $allRequired = true;
     foreach (queryParameters($operation) as $parameter) {
         $allRequired = $allRequired && $parameter['required'];
-        $lists = $lists || $parameter['type'] === 'array';
+        $lists = $lists || $parameter['list'];
         if ($parameter['map']) {
             $maps .= "        foreach ({$parameter['value']} as \$key => \$value) {\n"
                 .'            $query["'.str_replace('<key>', '{$key}', $parameter['wire'])."\"] = match (true) {\n"
@@ -257,10 +282,6 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
             continue;
         }
         $query[$parameter['wire']] = $parameter['value'];
-    }
-    if (takesInclude($operation, $dryRun)) {
-        $query['include'] = "\$this->include === [] ? null : implode(',', \$this->include)";
-        $allRequired = false;
     }
     if ($query !== [] || $maps !== '') {
         $lines = '';
@@ -330,7 +351,7 @@ function resourceMethod(array $operation, bool $dryRun, array $schemas): string
     $declared = [];
     $passed = [];
     $tags = [];
-    foreach (requestArguments($operation, $dryRun, $schemas) as $argument) {
+    foreach (requestArguments($operation, $schemas) as $argument) {
         $declared[] = ($argument['sensitive'] ? '#[SensitiveParameter] ' : '').$argument['type'].' $'.$argument['name'].($argument['default'] === null ? '' : ' = '.$argument['default']);
         $passed[] = '$'.$argument['name'];
         if ($argument['doc'] !== null) {
@@ -426,11 +447,14 @@ function resourceClasses(array $api, array $schemas): array
  * @param  array<string, mixed>  $field
  * @param  array<string, array<string, mixed>>  $schemas
  * @param  array<string, list<array<string, mixed>>>  $inline
- * @return array{name: string, type: string, doc: ?string, read: string, description: ?string}
+ * @return array{name: string, type: string, doc: ?string, read: string, description: ?string, secret: bool, hidden: bool}
  */
 function dataField(array $field, string $owner, array $schemas, array &$inline): array
 {
     $wire = $field['name'];
+    // `hidden` is a credential itself; `secret` is also a field with one somewhere inside it.
+    $hidden = ($field['secret'] ?? false) || ($field['presigned'] ?? false);
+    $secret = holdsSecret($field, $schemas);
     $nullable = ($field['nullable'] ?? false) || ! $field['required'];
     $named = substr($owner, 0, -4).studly($wire).'Data';
     $resolve = function (array $type) use ($schemas, &$named): array {
@@ -474,6 +498,8 @@ function dataField(array $field, string $owner, array $schemas, array &$inline):
         'doc' => $doc === null ? null : ($nullable ? '?' : '').$doc,
         'read' => $code,
         'description' => isset($field['description']) ? trim((string) preg_replace('/\s+/', ' ', $field['description'])) : null,
+        'secret' => $secret,
+        'hidden' => $hidden,
     ];
 }
 
@@ -482,7 +508,11 @@ function dataField(array $field, string $owner, array $schemas, array &$inline):
  * with `fromJsonApi()`; the class of an object inside a model reads with `fromArray()`.
  * A model's relationships come after its attributes, then the fields of its own `meta`.
  *
- * @param  list<array{name: string, type: string, doc: ?string, read: string, description: ?string}>  $properties
+ * A credential, and whatever holds one, is kept out of stack traces, and its class leaves
+ * it out of what `var_dump()` and `print_r()` print. `dd()` and `dump()` read the public
+ * properties themselves, so they still show it.
+ *
+ * @param  list<array{name: string, type: string, doc: ?string, read: string, description: ?string, secret: bool, hidden: bool}>  $properties
  */
 function dataClass(string $class, array $properties, bool $model, bool $related = false, bool $ownMeta = false): string
 {
@@ -493,13 +523,20 @@ function dataClass(string $class, array $properties, bool $model, bool $related 
     $docs = [];
     $arguments = [];
     $reads = [];
+    $hidden = [];
     foreach ($properties as $property) {
         if ($property['doc'] !== null || $property['description'] !== null) {
             $docs[] = rtrim('@param  '.($property['doc'] ?? $property['type']).'  $'.$property['name'].'  '.$property['description']);
         }
-        $arguments[] = '#[SensitiveParameter] public '.$property['type'].' $'.$property['name'];
+        $arguments[] = ($property['secret'] ? '#[SensitiveParameter] ' : '').'public '.$property['type'].' $'.$property['name'];
         $reads[] = $property['name'].': '.$property['read'];
+        if ($property['hidden']) {
+            $hidden[] = "'{$property['name']}' => ".(str_starts_with($property['type'], '?') ? "\$this->{$property['name']} === null ? null : '[secret]'" : "'[secret]'");
+        }
     }
+    $secrets = array_filter($properties, fn (array $property): bool => $property['secret']);
+    $sensitive = $secrets === [] ? '' : '#[SensitiveParameter] ';
+    $sensitiveIncluded = array_any($secrets, fn (array $property): bool => str_starts_with($property['read'], '$related->')) ? '#[SensitiveParameter] ' : '';
     if (str_contains(implode('', $docs), '*/')) {
         throw new RuntimeException("generate: a description of {$class} would end its comment");
     }
@@ -514,16 +551,18 @@ function dataClass(string $class, array $properties, bool $model, bool $related 
         ? "    /**\n     * @param  array<string, mixed>  \$data  One JSON:API resource.\n"
             .($related ? "     * @param  array<int, array<string, mixed>>  \$included  The answer's `included`.\n" : '')
             ."     *\n     * @throws LakeviewException When a field the API always sends is missing.\n     */\n"
-            .'    public static function fromJsonApi(#[SensitiveParameter] array $data'.($related ? ', #[SensitiveParameter] array $included = []' : '')."): self\n"
+            ."    public static function fromJsonApi({$sensitive}array \$data".($related ? ", {$sensitiveIncluded}array \$included = []" : '')."): self\n"
         : "    /**\n     * @param  array<array-key, mixed>  \$data\n     *\n     * @throws LakeviewException When a field the API always sends is missing.\n     */\n"
-            ."    public static function fromArray(#[SensitiveParameter] array \$data): self\n";
+            ."    public static function fromArray({$sensitive}array \$data): self\n";
 
-    // Nothing in the spec marks a secret field yet, so every value is kept out of stack traces.
-    return HEADER.'namespace '.SDK."Data;\n\nuse Lakeview\\Sdk\\LakeviewException;\nuse SensitiveParameter;\n\n"
-        ."final readonly class {$class}\n{\n"
+    $debugInfo = $hidden === [] ? '' : "    /**\n     * What `var_dump()` and `print_r()` show: every property, with `[secret]` for a credential.\n     *\n     * @return array<string, mixed>\n     */\n"
+        ."    public function __debugInfo(): array\n    {\n        return [...get_object_vars(\$this), ".implode(', ', $hidden)."];\n    }\n\n";
+
+    return HEADER.'namespace '.SDK."Data;\n\nuse Lakeview\\Sdk\\LakeviewException;\n".($sensitive === '' ? '' : "use SensitiveParameter;\n")."\n"
+        ."final readonly class {$class}"."\n{\n"
         .$constructorDoc
         ."    public function __construct(\n        ".implode(",\n        ", $arguments).",\n    ) {}\n\n"
-        .$signature."    {\n"
+        .$debugInfo.$signature."    {\n"
         .'        $attrs = '.($model ? 'WireAttributes::ofResource($data)' : 'new WireAttributes($data)').";\n"
         .($related ? "        \$related = new RelatedResources(\$data, \$included);\n" : '')
         .($ownMeta ? "        \$own = new WireAttributes((array) (\$data['meta'] ?? []));\n" : '')
@@ -540,7 +579,8 @@ function dataClass(string $class, array $properties, bool $model, bool $related 
  */
 function dataClasses(array $api, array $schemas): array
 {
-    $types = array_map(dataClassOf(...), array_column($api['resource_types'], 'schema', 'type'));
+    $relatedSchemas = array_column($api['resource_types'], 'schema', 'type');
+    $types = array_map(dataClassOf(...), $relatedSchemas);
 
     $files = [];
     $inline = [];
@@ -553,7 +593,7 @@ function dataClasses(array $api, array $schemas): array
         $attributes = $parts['attributes'];
         $attributes = $attributes['kind'] === 'ref' ? $schemas[$attributes['schema']] : $attributes;
 
-        $properties = [['name' => 'id', 'type' => 'string', 'doc' => null, 'read' => '$attrs->id()', 'description' => null]];
+        $properties = [['name' => 'id', 'type' => 'string', 'doc' => null, 'read' => '$attrs->id()', 'description' => null, 'secret' => false, 'hidden' => false]];
         foreach ($attributes['fields'] as $field) {
             $properties[] = dataField($field, $class, $schemas, $inline);
         }
@@ -566,6 +606,8 @@ function dataClasses(array $api, array $schemas): array
                 'doc' => $relationship['many'] ? "list<{$related}>" : null,
                 'read' => '$related->'.($relationship['many'] ? 'many' : 'one')."('{$relationship['name']}', {$reader})",
                 'description' => trim(($relationship['description'] ?? '').' Only what the answer carries in `included`.'),
+                'secret' => holdsSecret(['kind' => 'ref', 'schema' => $relatedSchemas[$relationship['type']]], $schemas),
+                'hidden' => false,
             ];
         }
         // The resource's own `meta`, beside its attributes. A field is promised only when
