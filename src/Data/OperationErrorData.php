@@ -12,7 +12,7 @@ final readonly class OperationErrorData
 {
     /**
      * @param  ?string  $class  `rejected` when Lakeview turned the Source down, for example for running longer than the Plan allows. `capacity` when the work did not fit the box it ran on, for example because it ran out of memory or time. `deterministic` when the Source is broken, so a retry would fail the same way. Null when the failure was not classified.
-     * @param  ?string  $reason  With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap` or `wall-timeout`. Null when no reason was recorded.
+     * @param  ?string  $reason  With `class` `rejected`, why the Source was turned down: `plan_duration_exceeded`, `plan_frame_rate_exceeded`, `platform_ceiling_exceeded`, `capacity_retries_exhausted` or `scratch_requirement_exceeded`. Otherwise what failed, such as `ffmpeg-exit`, `memory-cap`, `wall-timeout` or `source-truncated` (the file ends before its full length; upload the complete file again). Null when no reason was recorded.
      */
     public function __construct(
         public ?string $class,

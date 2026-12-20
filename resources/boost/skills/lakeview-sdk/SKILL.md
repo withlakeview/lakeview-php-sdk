@@ -207,6 +207,7 @@ $lakeview->liveStreams()->list(); // List the caller's Live Streams. Returns lis
 $lakeview->liveStreams()->markNoRecording($liveStreamId); // Say a Live Stream gets no recording. Returns LiveStreamData
 $lakeview->liveStreams()->meeting($payload); // Bring a meeting live. Returns LiveStreamData
 $lakeview->liveStreams()->playback($liveStreamId, $hlsCopy); // Fetch playback credentials for a Live Stream. Returns LivePlaybackData
+$lakeview->liveStreams()->prepare($liveStreamId); // Prepare now: ready a scheduled Live Stream for its encoder early; read its Live Preparation, preparation['state'], until it is 'ready'. Returns LiveStreamData
 $lakeview->liveStreams()->removeRestreamDestination($liveStreamId, $restreamDestinationId); // Remove a restream destination
 $lakeview->liveStreams()->reserve($payload); // Reserve an encoder Live Stream. Returns LiveStreamCredentialData
 $lakeview->liveStreams()->restreamDestinations($liveStreamId); // List a Live Stream's restream destinations. Returns list<RestreamDestinationData>

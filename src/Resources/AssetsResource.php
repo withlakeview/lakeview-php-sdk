@@ -21,7 +21,8 @@ final readonly class AssetsResource
      *
      * Stores a WebVTT or SubRip file you wrote as a caption Asset on the Video and returns the
      * created resource. SubRip is converted to WebVTT. A later caption regeneration or
-     * re-translation never replaces an uploaded caption.
+     * re-translation never replaces an uploaded caption. While a replacement Source is still
+     * being processed you can get a 409: try again when the Video is ready.
      *
      * @param  array<string, string>  $payload
      *
@@ -36,7 +37,8 @@ final readonly class AssetsResource
      * Delete a caption Asset.
      *
      * Removes a caption track and its stored file. Only captions can be deleted here, so any
-     * other Asset returns 404. Returns no content.
+     * other Asset returns 404. While a replacement Source is still being processed you can get
+     * a 409: try again when the Video is ready. Returns no content.
      *
      * @throws LakeviewException
      */
@@ -80,7 +82,8 @@ final readonly class AssetsResource
      * version of the file, and marks the caption as edited. The caption keeps its origin and,
      * for a translation, its translation details. A later regeneration or re-translation
      * leaves an edited caption alone unless you send `force`. Only captions can be edited, so
-     * any other Asset returns 404. Returns the updated resource.
+     * any other Asset returns 404. While a replacement Source is still being processed you can
+     * get a 409: try again when the Video is ready. Returns the updated resource.
      *
      * @param  array<string, string>  $payload
      *

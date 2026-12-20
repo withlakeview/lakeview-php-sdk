@@ -204,6 +204,22 @@ final readonly class LiveStreamsResource
     }
 
     /**
+     * Prepare now.
+     *
+     * Asks Lakeview to prepare a scheduled stream's live server now instead of 30 minutes before
+     * its start, so the encoder can connect early. Read `preparation.state` on the stream until it
+     * is `ready`. Asking again is safe. A preparation that goes unused expires, and the stream
+     * then reads `not_prepared` until its normal time. A stream that is not scheduled, has a
+     * feed, or runs on a server that prepares itself, returns a 409.
+     *
+     * @throws LakeviewException
+     */
+    public function prepare(string $liveStreamId, ?string $idempotencyKey = null): LiveStreamData
+    {
+        return $this->connector->ask(new LiveStreams\PrepareRequest($liveStreamId, $idempotencyKey));
+    }
+
+    /**
      * Remove a restream destination.
      *
      * The feed stops going there the next time it connects. Returns no content.

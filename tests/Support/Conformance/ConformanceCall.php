@@ -7,6 +7,7 @@ namespace Lakeview\Sdk\Tests\Support\Conformance;
 use Closure;
 use FilesystemIterator;
 use Lakeview\Sdk\Data\AddedLiveEventRegistrationData;
+use Lakeview\Sdk\Data\LiveStreamData;
 use Lakeview\Sdk\Lakeview;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Upload\UploadProgress;
@@ -83,6 +84,12 @@ final class ConformanceCall
         return ['id' => $registration->id, 'join_url' => $registration->joinUrl];
     }
 
+    /** @return array{id: string, preparation: ?array<string, mixed>} */
+    private function idAndPreparation(LiveStreamData $stream): array
+    {
+        return ['id' => $stream->id, 'preparation' => $stream->preparation];
+    }
+
     /** @return array{complete: bool, session_id: string, video_id: ?string} */
     private function upload(UploadResult $result): array
     {
@@ -123,6 +130,7 @@ final class ConformanceCall
                 $args['live_event_id'],
                 array_diff_key($args, ['live_event_id' => true]),
             )),
+            'liveStreams.prepare' => $this->idAndPreparation($lakeview->liveStreams()->prepare($args['live_stream_id'])),
             'uploads.start' => $this->upload($lakeview->multipartUpload()->start(
                 $this->sandbox.'/in/'.$args['file'],
                 $this->onProgress(),

@@ -30,6 +30,7 @@ final readonly class LiveStreamCredentialData
      * @param  ?int  $viewers  How many people are watching now: the viewing sessions whose player signalled in the last two minutes, so it trails a join or a leave by up to two minutes. Your own preview is not counted. Null unless the stream is `live`.
      * @param  ?string  $scheduledStartAt  The planned start time, for a stream scheduled ahead of time. Null for a stream started straight away. A `livestream.scheduling_failed` webhook carries it so you can tell which planned start failed.
      * @param  ?int  $plannedMinutes  How long the stream is planned to run, in minutes, from its scheduled start. A stream booked for later holds room on a live server for this long. Null for a stream with no scheduled start.
+     * @param  ?array<string, mixed>  $preparation  Whether the stream's live server is ready for the encoder. `state` is `not_prepared`, `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is prepared by itself; prepare it sooner with the prepare action. `reason` says why it is `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or ended, and for a stream on a server that needs no preparing.
      * @param  ?string  $feedLastSeenAt  When the feed was last seen arriving, or null if it never has.
      * @param  ?string  $reservedAt  When capacity was reserved for the stream, which happens when it is created.
      * @param  ?string  $feedConnectedAt  When the feed first arrived and the stream moved to `prep`, or null if it hasn't.
@@ -62,6 +63,7 @@ final readonly class LiveStreamCredentialData
         public ?int $viewers,
         public ?string $scheduledStartAt,
         public ?int $plannedMinutes,
+        public ?array $preparation,
         public ?string $feedLastSeenAt,
         public ?string $reservedAt,
         public ?string $feedConnectedAt,
@@ -104,6 +106,7 @@ final readonly class LiveStreamCredentialData
             viewers: $attrs->nullableInt('viewers'),
             scheduledStartAt: $attrs->nullableString('scheduled_start_at'),
             plannedMinutes: $attrs->nullableInt('planned_minutes'),
+            preparation: $attrs->nullableArray('preparation'),
             feedLastSeenAt: $attrs->nullableString('feed_last_seen_at'),
             reservedAt: $attrs->nullableString('reserved_at'),
             feedConnectedAt: $attrs->nullableString('feed_connected_at'),

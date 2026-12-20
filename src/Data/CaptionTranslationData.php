@@ -13,7 +13,7 @@ final readonly class CaptionTranslationData
     /**
      * @param  string  $language  The target language, as a BCP 47 tag from `target_languages`.
      * @param  string  $status  `queued` when a translation was sent off. `skipped` when nothing was done for this language. `requires_confirmation` when it would overwrite a translation someone edited by hand: nothing is sent or charged until you ask again with `force`.
-     * @param  ?string  $detail  Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`), and `edited_translation` with `requires_confirmation`.
+     * @param  ?string  $detail  Why the language was skipped or needs confirmation, or null when it was queued. `same_as_source` when it is the language being translated from, `already_translated` when a caption in that language exists and `retranslate` was not sent, `human_caption` when that caption was uploaded by a person (it is never overwritten, even with `force`; delete that caption to translate the language again), and `edited_translation` with `requires_confirmation`.
      */
     public function __construct(
         public string $id,
