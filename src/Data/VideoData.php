@@ -28,7 +28,7 @@ final readonly class VideoData
      * @param  ?string  $replacedAt  When the Video's Source was last replaced. Null if the Source has never been replaced. Use it to split the Video's analytics into before and after the replacement.
      * @param  ?string  $orientation  The shape of the picture, known once the Source has been probed.
      * @param  ?int  $duration  The length of the Video in whole seconds, or null until it is known.
-     * @param  ?string  $thumbnailUrl  A link to the Video's thumbnail image, or null until it has one. The link stops working an hour after it was made, so fetch the Video again for a fresh one. A webhook delivered late may carry a link that has already stopped working.
+     * @param  ?string  $thumbnailUrl  A link to the Video's thumbnail image. Null until it has one, and it may be null while staff have taken the Video down. Don't keep the link: it can stop working, within an hour at most, so fetch the Video again for a fresh one. A webhook delivered late may carry a link that has already stopped working.
      * @param  ?int  $resolutionWidth  The width of the Source in pixels, or null until it is known.
      * @param  ?int  $resolutionHeight  The height of the Source in pixels, or null until it is known.
      * @param  ?int  $fileSize  The size of the Source file in bytes, or null until it is known.

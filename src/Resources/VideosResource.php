@@ -33,7 +33,9 @@ final readonly class VideosResource
      *
      * Deletes the Video's renditions and storyboard and keeps the Source, poster and thumbnail.
      * The Video can't be played until you reprocess it. Only a Ready Video that didn't come from
-     * a live stream can be archived. Archiving costs nothing. Returns the updated Video.
+     * a live stream can be archived. While a job runs on the Video, such as a retry, a re-encode or
+     * new thumbnails, the answer is 422 even though the Video reads `ready`: archive it once that
+     * job has finished. Archiving costs nothing. Returns the updated Video.
      *
      * @param  list<string>  $include
      *
@@ -300,7 +302,11 @@ final readonly class VideosResource
      * Video's new Source and reprocesses the Video. Corrections to the Transcript are dropped with
      * the old file. Returns an Operation for the new job. A retry with the same Idempotency-Key
      * returns the same Operation and doesn't process the file twice. The Operation's
-     * `preserved_caption_count` says how many captions a person wrote or uploaded were kept. When
+     * `preserved_caption_count` says how many captions were kept: one per language, and a caption
+     * a person uploaded or corrected before a machine translation. When two captions a person
+     * uploaded or corrected share a language, the replace is refused with a 422 that names the
+     * language, and nothing changes: delete the ones you don't need and send it again. Until the
+     * new Source is ready, uploading, correcting or deleting a caption can return 409. When
      * the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
      * estimate in the error document's `meta.cost`.
      *

@@ -118,6 +118,11 @@ Only the answer to `reserve()` carries the address and key for your encoder, so 
 $stream = $lakeview->liveStreams()->reserve(['title' => 'Town hall']);
 echo $stream->ingest->serverUrl.' '.$stream->ingest->streamKey.PHP_EOL;
 
+// A scheduled stream is prepared for its encoder 30 minutes before its start.
+// To connect earlier, prepare it now and wait for 'ready':
+$lakeview->liveStreams()->prepare($stream->id);
+echo $lakeview->liveStreams()->get($stream->id)->preparation['state'] ?? 'needs no preparing';
+
 // Once the encoder is sending:
 $lakeview->liveStreams()->goLive($stream->id);
 echo $lakeview->liveStreams()->playback($stream->id)->masterUrl.PHP_EOL;
