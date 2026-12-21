@@ -173,7 +173,7 @@ final readonly class LiveStreamsResource
      * be reserved, you get the same status the dashboard returns. When the meeting provider can't
      * start the bot, you get a 502 with `live_bridge_dispatch_failed`.
      *
-     * @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, expected_viewers?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
      *
      * @throws LakeviewException
      */

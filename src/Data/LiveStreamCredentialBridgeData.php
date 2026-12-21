@@ -16,6 +16,7 @@ final readonly class LiveStreamCredentialBridgeData
      * @param  ?string  $failureReason  What went wrong and what to do about it, when the bot failed or was turned away. Null otherwise.
      * @param  string  $platform  The meeting service: `zoom`, `teams` or `meet`.
      * @param  bool  $inEnglish  Whether the call is in English, as said when it was booked. Only an English call has a live transcript. Captions for any other call are made from the recording.
+     * @param  ?string  $recordingSource  Which recording the stream's replay came from: `meeting_provider` (the meeting service's recording), `engine` (Lakeview's own recording of the broadcast, used when the meeting service had none) or `relay_dump`. Null until a recording is picked.
      */
     public function __construct(
         public string $status,
@@ -23,6 +24,7 @@ final readonly class LiveStreamCredentialBridgeData
         public ?string $failureReason,
         public string $platform,
         public bool $inEnglish,
+        public ?string $recordingSource,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class LiveStreamCredentialBridgeData
             failureReason: $attrs->nullableString('failure_reason'),
             platform: $attrs->string('platform'),
             inEnglish: $attrs->bool('in_english'),
+            recordingSource: $attrs->nullableString('recording_source'),
         );
     }
 }

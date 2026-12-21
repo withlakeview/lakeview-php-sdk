@@ -43,7 +43,7 @@ final readonly class LiveEventsResource
      * `form`), or with single sign-on when that is the Team's default; change it by updating
      * the event. A plan without webinars gets the `feature_not_on_plan` error.
      *
-     * @param  array{source: string, title: string, scheduled_start_at: string, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{source: string, expected_viewers?: ?int, title: string, scheduled_start_at: string, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload
      *
      * @throws LakeviewException
      */
@@ -167,7 +167,7 @@ final readonly class LiveEventsResource
      * Moves a scheduled event to a new start. The event's `live_stream_id` can change, so read it again from the answer. An event
      * that is no longer scheduled, or whose booking can't move, is a 409.
      *
-     * @param  array{scheduled_start_at: string, timezone?: string}  $payload
+     * @param  array{scheduled_start_at: string, timezone?: string, expected_viewers?: ?int}  $payload
      *
      * @throws LakeviewException
      */

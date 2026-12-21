@@ -26,7 +26,7 @@ final class RescheduleRequest extends ApiRequest implements HasBody
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{scheduled_start_at: string, timezone?: string}  $payload */
+    /** @param  array{scheduled_start_at: string, timezone?: string, expected_viewers?: ?int}  $payload */
     public function __construct(
         private readonly string $liveEventId,
         private readonly array $payload,
