@@ -31,6 +31,7 @@ final readonly class LiveStreamCredentialData
      * @param  ?string  $scheduledStartAt  The planned start time, for a stream scheduled ahead of time. Null for a stream started straight away. A `livestream.scheduling_failed` webhook carries it so you can tell which planned start failed.
      * @param  ?int  $plannedMinutes  How long the stream is planned to run, in minutes, from its scheduled start. A stream booked for later holds room on a live server for this long. Null for a stream with no scheduled start.
      * @param  ?array<string, mixed>  $preparation  Whether the stream's live server is ready for the encoder. `state` is `not_prepared`, `preparing`, `ready` or `unable`. `prepares_at` says when an unprepared stream is prepared by itself; prepare it sooner with the prepare action. `reason` says why it is `unable`, such as `not_bound` or `provider_error`. Null once the stream has a feed or ended, and for a stream on a server that needs no preparing.
+     * @param  ?string  $ingestServerUrl  The RTMP server address to enter in your encoder, with the stream key from the create response. Moving the scheduled start can change it, so read it again after a move. Null for a `meeting_bridge` stream, which Lakeview feeds itself, and while no address is assigned.
      * @param  ?string  $feedLastSeenAt  When the feed was last seen arriving, or null if it never has.
      * @param  ?string  $reservedAt  When capacity was reserved for the stream, which happens when it is created.
      * @param  ?string  $feedConnectedAt  When the feed first arrived and the stream moved to `prep`, or null if it hasn't.
@@ -39,7 +40,7 @@ final readonly class LiveStreamCredentialData
      * @param  ?string  $archivedAt  When the recording became a Video and the stream moved to `archived`, or null if it hasn't.
      * @param  string  $createdAt  When the stream was created.
      * @param  string  $updatedAt  When the stream last changed.
-     * @param  ?LiveStreamCredentialBridgeData  $bridge  The Meeting Bot's status for a meeting stream. Null for an encoder stream. `status` is the bot's state, `status_label` says it in words, `failure_reason` explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and `in_english` says whether the call was booked as English, which gives it a live transcript.
+     * @param  ?LiveStreamCredentialBridgeData  $bridge  The Meeting Bot's status for a meeting stream. Null for an encoder stream. `status` is the bot's state, `status_label` says it in words, `failure_reason` explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and `in_english` says whether the call was booked as English, which gives it a live transcript. `recording_source` says which recording the replay came from: `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
      * @param  list<array<string, mixed>>  $restreamDestinations  Where else the stream's feed is pushed, oldest first, at most 5. Each has the same fields as a restream destination, with its `id`. A change takes effect the next time the feed connects.
      * @param  LiveStreamCredentialIngestData  $ingest  Where your encoder sends the feed: the RTMP server address and the stream key. Only this response returns the key, so store it now.
      */
@@ -64,6 +65,7 @@ final readonly class LiveStreamCredentialData
         public ?string $scheduledStartAt,
         public ?int $plannedMinutes,
         public ?array $preparation,
+        public ?string $ingestServerUrl,
         public ?string $feedLastSeenAt,
         public ?string $reservedAt,
         public ?string $feedConnectedAt,
@@ -107,6 +109,7 @@ final readonly class LiveStreamCredentialData
             scheduledStartAt: $attrs->nullableString('scheduled_start_at'),
             plannedMinutes: $attrs->nullableInt('planned_minutes'),
             preparation: $attrs->nullableArray('preparation'),
+            ingestServerUrl: $attrs->nullableString('ingest_server_url'),
             feedLastSeenAt: $attrs->nullableString('feed_last_seen_at'),
             reservedAt: $attrs->nullableString('reserved_at'),
             feedConnectedAt: $attrs->nullableString('feed_connected_at'),
