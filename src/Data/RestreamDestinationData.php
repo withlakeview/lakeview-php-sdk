@@ -15,6 +15,8 @@ final readonly class RestreamDestinationData
      * @param  string  $platform  The platform: `linkedin`, `youtube`, `facebook` or `other`.
      * @param  string  $url  The platform's ingest address.
      * @param  string  $state  `idle` (not pushing), `pushing` (the feed reaches the platform) or `failing` (the push keeps failing and is retried until the stream ends). A move to `failing` sends `livestream.restream_failed`, and a move from `failing` back to `pushing` sends `livestream.restream_recovered`, with this destination's id and the reason in `meta`. Every destination goes back to `idle` when the stream ends.
+     * @param  string  $delivery  Whether the current settings are pending, applied or refused. After the stream ends, this is the last recorded delivery state. Pending means Lakeview received no confirmation or refusal and will make no further attempts.
+     * @param  ?string  $deliveryRefusal  For `too_many_destinations`, at most five destinations can be on at once. Remove another one and Lakeview sends these settings again. For `stale`, change this destination or remove it and add it again. Null with `delivery: refused` means Lakeview cannot name the reason. Also null when delivery is pending or applied.
      * @param  ?string  $failureReason  Why the last push failed, or null.
      * @param  string  $stateChangedAt  When `state` last changed.
      */
@@ -24,6 +26,8 @@ final readonly class RestreamDestinationData
         public string $platform,
         public string $url,
         public string $state,
+        public string $delivery,
+        public ?string $deliveryRefusal,
         public ?string $failureReason,
         public string $stateChangedAt,
     ) {}
@@ -43,6 +47,8 @@ final readonly class RestreamDestinationData
             platform: $attrs->string('platform'),
             url: $attrs->string('url'),
             state: $attrs->string('state'),
+            delivery: $attrs->string('delivery'),
+            deliveryRefusal: $attrs->nullableString('delivery_refusal'),
             failureReason: $attrs->nullableString('failure_reason'),
             stateChangedAt: $attrs->string('state_changed_at'),
         );

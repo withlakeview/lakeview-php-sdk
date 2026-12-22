@@ -39,7 +39,7 @@ final readonly class LiveStreamData
      * @param  ?string  $archivedAt  When the recording became a Video and the stream moved to `archived`, or null if it hasn't.
      * @param  string  $createdAt  When the stream was created.
      * @param  string  $updatedAt  When the stream last changed.
-     * @param  ?LiveStreamBridgeData  $bridge  The Meeting Bot's status for a meeting stream. Null for an encoder stream. `status` is the bot's state, `status_label` says it in words, `failure_reason` explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and `in_english` says whether the call was booked as English, which gives it a live transcript. `recording_source` says which recording the replay came from: `meeting_provider`, `engine` or `relay_dump`, and null until one is picked.
+     * @param  ?LiveStreamBridgeData  $bridge  The Meeting Bot's status for a meeting stream. Null for an encoder stream. `status` is the bot's state, `status_label` says it in words, `failure_reason` explains a failure (null otherwise), `platform` is `zoom`, `teams` or `meet`, and `in_english` says whether the call was booked as English, which gives it a live transcript. `recording_source` says which recording the replay came from: `meeting_provider` or `engine`, and null until one is picked.
      * @param  list<array<string, mixed>>  $restreamDestinations  Where else the stream's feed is pushed, oldest first, at most 5. Each has the same fields as a restream destination, with its `id`. A change takes effect the next time the feed connects.
      */
     public function __construct(
