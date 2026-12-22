@@ -7,6 +7,7 @@ namespace Lakeview\Sdk\Http;
 use Closure;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
 use Lakeview\Sdk\LakeviewException;
 use Psr\Http\Message\StreamInterface;
@@ -39,7 +40,7 @@ final class PresignedStorage
         $safeUrl = self::scrub($url);
 
         try {
-            $response = self::unobserved(static fn (): Response => Http::withoutRedirecting()
+            $response = self::unobserved(static fn (Factory $http): Response => $http->withoutRedirecting()
                 ->withOptions(['connect_timeout' => self::CONNECT_TIMEOUT, 'timeout' => self::UPLOAD_TIMEOUT])
                 ->withHeaders(['Content-Length' => (string) $contentLength])
                 ->withBody($body, 'application/octet-stream')
@@ -68,18 +69,21 @@ final class PresignedStorage
      * `Http::fake()` and the request recorder live on the same factory, so tests still work.
      * Build the request inside `$send`: global settings are copied into a request when it is created.
      *
-     * @param  Closure(): Response  $send
+     * A script that builds the client itself has no Laravel application, and there the Http
+     * facade has no factory behind it. Such a script gets a factory of its own, which nothing observes.
+     *
+     * @param  Closure(Factory): Response  $send
      */
     private static function unobserved(Closure $send): Response
     {
-        $factory = Http::getFacadeRoot();
+        $factory = Facade::getFacadeApplication() === null ? new Factory : Http::getFacadeRoot();
 
         return Closure::bind(static function () use ($factory, $send): Response {
             $observers = [$factory->dispatcher, $factory->globalMiddleware, $factory->globalOptions];
             [$factory->dispatcher, $factory->globalMiddleware, $factory->globalOptions] = [null, [], []];
 
             try {
-                return $send();
+                return $send($factory);
             } finally {
                 [$factory->dispatcher, $factory->globalMiddleware, $factory->globalOptions] = $observers;
             }
