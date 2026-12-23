@@ -160,7 +160,7 @@ foreach ($lakeview->liveEvents()->registrations($event->id) as $person) {
 
 ### Receive a webhook
 
-Set `LAKEVIEW_SDK_WEBHOOK_SECRET` to the endpoint's signing secret and put the `lakeview.webhook` middleware on the route. It answers 403 unless the `Signature` header matches the raw body.
+Set `LAKEVIEW_SDK_WEBHOOK_SECRET` to the endpoint's signing secret and put the `lakeview.webhook` middleware on the route. It answers 403 unless the delivery is signed with that secret.
 
 ```php
 use Illuminate\Http\Request;
@@ -175,7 +175,16 @@ Route::post('/webhooks/lakeview', function (Request $request) {
 })->middleware('lakeview.webhook');
 ```
 
-Lakeview posts without a CSRF token, so leave the path out of CSRF checks in `bootstrap/app.php`, or Laravel answers 419. A delivery can arrive twice: ignore an event you have already handled.
+Lakeview posts without a CSRF token, so leave the path out of CSRF checks in `bootstrap/app.php`, or Laravel answers 419.
+
+Lakeview signs each delivery twice, with the same secret:
+
+- `Lakeview-Signature` carries the time of sending and a signature over that time and the body. The middleware refuses it when the time is more than 5 minutes from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right.
+- `Signature` is a signature over the body alone. It carries no time, so it passes for ever.
+
+A delivery that has `Lakeview-Signature` is judged by it alone. A delivery without it still passes on `Signature`, and that gives no protection against a replay: someone who captured a delivery can send it again with the new header left out. Set `LAKEVIEW_SDK_WEBHOOK_REQUIRE_TIMESTAMP=true` to refuse such a delivery. Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
+
+Inside the 5 minutes a captured delivery still passes, and Lakeview itself can deliver an event twice. So keep the `meta.event_id` of each event you handle, and ignore one you have seen.
 
 ### Everything else
 
@@ -208,6 +217,8 @@ $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' 
 | `base_url` | `LAKEVIEW_SDK_BASE_URL` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
 | `token` | `LAKEVIEW_SDK_TOKEN` | Your API token. Without it the API answers 401. |
 | `webhook.secret` | `LAKEVIEW_SDK_WEBHOOK_SECRET` | The signing secret the `lakeview.webhook` middleware checks. A list `['new', 'old']` accepts both while you rotate. |
+| `webhook.tolerance` | `LAKEVIEW_SDK_WEBHOOK_TOLERANCE` | How many seconds the time in `Lakeview-Signature` may differ from your server's clock. Defaults to 300. |
+| `webhook.require_timestamp` | `LAKEVIEW_SDK_WEBHOOK_REQUIRE_TIMESTAMP` | `true` refuses a delivery without `Lakeview-Signature`. Defaults to `false`. |
 
 `php artisan vendor:publish --tag=lakeview-sdk-config` copies the file to `config/lakeview-sdk.php`. An API call allows 8 seconds for an answer.
 

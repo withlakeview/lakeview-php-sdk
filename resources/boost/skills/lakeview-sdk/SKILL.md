@@ -18,7 +18,7 @@ LAKEVIEW_SDK_TOKEN=your-api-token
 LAKEVIEW_SDK_WEBHOOK_SECRET=your-webhook-signing-secret
 ```
 
-`config/lakeview-sdk.php` (publish it with `php artisan vendor:publish --tag=lakeview-sdk-config`) maps those to `base_url`, `token` and `webhook.secret`. The service provider binds `Lakeview\Sdk\Lakeview` as a singleton and registers the `lakeview.webhook` middleware alias.
+`config/lakeview-sdk.php` (publish it with `php artisan vendor:publish --tag=lakeview-sdk-config`) maps those to `base_url`, `token` and `webhook.secret`; `webhook.tolerance` and `webhook.require_timestamp` are there too. The service provider binds `Lakeview\Sdk\Lakeview` as a singleton and registers the `lakeview.webhook` middleware alias.
 
 ## The client
 
@@ -99,7 +99,7 @@ A request is tried up to 3 times when the answer says it can be retried (or is a
 
 ## Webhooks
 
-Put the `lakeview.webhook` middleware on the route that receives deliveries. It answers 403 unless the `Signature` header is the HMAC-SHA256 of the raw body under `webhook.secret`. The secret may be a list `['new', 'old']` while you rotate. Match the delivery's `event` against the plain event name, such as `processing.completed`.
+Put the `lakeview.webhook` middleware on the route that receives deliveries. It answers 403 unless the delivery is signed with `webhook.secret`. A delivery with a `Lakeview-Signature` header (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) must match it and be at most `webhook.tolerance` seconds (300) from the server's clock. A delivery without it passes on the `Signature` header, the HMAC-SHA256 of the raw body alone, unless `webhook.require_timestamp` is true; turn that on to stop a replayed delivery, and ignore a `meta.event_id` already handled. The secret may be a list `['new', 'old']` while you rotate. Match the delivery's `event` against the plain event name, such as `processing.completed`.
 
 ```php
 Route::post('/webhooks/lakeview', LakeviewWebhookController::class)->middleware('lakeview.webhook');

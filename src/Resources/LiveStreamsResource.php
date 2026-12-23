@@ -75,7 +75,8 @@ final readonly class LiveStreamsResource
      *
      * A live stream is as public as its link: anyone who has the stream ID can watch it and read
      * its live transcript. Lakeview does not check who is watching, so keep access control in your
-     * own app.
+     * own app. The stream of an Event that requires registration is the exception: its live
+     * transcript goes only to the people in the Event's room.
      *
      * @throws LakeviewException
      */
