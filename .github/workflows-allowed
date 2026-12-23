@@ -1,3 +1,0 @@
-# Files allowed under .github/workflows, one per line: `<file name> <reason>`.
-# Keep this empty. A workflow belongs here only when it cannot run locally (it
-# needs a GitHub-only token or event), and the reason says which.
