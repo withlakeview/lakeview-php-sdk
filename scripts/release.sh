@@ -9,12 +9,12 @@
 #   2. release-please release-pr: open or update the one Release PR with the
 #      next version and changelog from the conventional commits since the last
 #      release.
-#   3. scripts/release-signoff.sh signs that PR when its diff is release-only,
-#      then the PR is squash-merged and step 1 runs again to tag it.
+#   3. Once "CI Gate" has passed on that PR, it is squash-merged and step 1 runs
+#      again to tag it.
 #
 # release-please runs with its own GitHub token, RELEASE_PLEASE_TOKEN: a fine-grained
 # token that can reach this repository and no other. scripts/release-tool/README.md
-# says how to create it. The gh commands here and in release-signoff.sh use your gh login.
+# says how to create it. The gh commands here use your gh login.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -54,14 +54,18 @@ rp() {
 
 rp github-release
 rp release-pr
-if [ "${#dry[@]}" != 0 ]; then
-  scripts/release-signoff.sh -n
-  exit 0
-fi
-scripts/release-signoff.sh
+[ "${#dry[@]}" = 0 ] || exit 0
 
 num="$(gh pr list -R "$repo" --head "$branch" --state open --json number --jq '.[0].number // empty')"
 if [ -n "$num" ]; then
+  echo "release: waiting for CI Gate on the Release PR #$num"
+  bucket=""
+  for _ in $(seq 60); do
+    bucket="$(gh pr checks "$num" -R "$repo" --json name,bucket --jq '.[] | select(.name == "CI Gate") | .bucket' 2>/dev/null || true)"
+    case "$bucket" in pass | fail | cancel) break ;; esac
+    sleep "${RELEASE_WAIT:-15}"
+  done
+  [ "$bucket" = pass ] || die "CI Gate on PR #$num is '${bucket:-missing}', not passed; nothing was merged. Run this again once it has."
   gh pr merge "$num" -R "$repo" --squash
   rp github-release
   echo "release: merged the Release PR and tagged $(gh release view -R "$repo" --json tagName --jq .tagName)"

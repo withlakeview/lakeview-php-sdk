@@ -1,9 +1,7 @@
 # The git hook calls this launcher. Without it, lefthook bakes the binary path of
 # whichever worktree last synced the hook into the hooks every worktree shares.
 # Once that worktree is removed, the hook falls back to `composer exec lefthook`,
-# which does not pass stdin through: the signoff step then sees no pushed refs
-# and refuses to sign. vendor/bin/lefthook is this worktree's own copy, and it
-# hands stdin to lefthook.
+# which does not pass stdin through. vendor/bin/lefthook is this worktree's own copy.
 lefthook: vendor/bin/lefthook
 
 pre-commit:
@@ -30,38 +28,14 @@ commit-msg:
                 || true
 
 # lefthook skips a pre-push command when the push has no changed files it can
-# list, and it does not list deleted files, so a deletion-only push would be
-# neither tested nor signed. Each command therefore lists a file that always
-# exists (`files`) and names it in `run`, which is what makes lefthook use that
-# list; so they run on every push.
+# list, and it does not list deleted files, so a deletion-only push would not
+# be checked. The command therefore lists a file that always exists (`files`) and names it in `run`, which is what makes lefthook use that
+# list; so it runs on every push.
+# Every other check runs on GitHub, on each pull request (.github/workflows/ci.yml).
 pre-push:
-    piped: true
     commands:
         # The tests read the committed spec, names and cases, so they cannot
         # see them fall behind the hub. See scripts/check-hub.sh.
         hub:
-            priority: 1
             files: git ls-files composer.json
             run: test -n "{files}" && bash scripts/check-hub.sh
-        # `composer q` on PHP 8.5, on a fresh resolve.
-        # See scripts/q-all-php.sh.
-        quality:
-            priority: 2
-            files: git ls-files composer.json
-            run: test -n "{files}" && bash scripts/q-all-php.sh
-        # No GitHub Actions run: fails when HEAD carries a workflow that
-        # .github/workflows-allowed does not name with a reason.
-        workflows:
-            priority: 3
-            files: git ls-files composer.json
-            run: test -n "{files}" && bash scripts/check-workflows.sh
-        # Runs only after the gate passed (piped). It reads the pushed refs on stdin,
-        # fails the push on a dirty tree, refuses any pushed SHA other than the
-        # tested HEAD, and detaches a poller that posts the signoff/tests and
-        # signoff/lint statuses once HEAD lands on the remote.
-        # See scripts/signoff-after-push.sh.
-        signoff:
-            priority: 4
-            use_stdin: true
-            files: git ls-files composer.json
-            run: test -n "{files}" && bash scripts/signoff-after-push.sh

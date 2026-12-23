@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Runs scripts/release.sh in a scratch checkout of main whose origin is a local bare repo.
-// npm, gh, the signoff script and release-please are stand-ins that write the arguments they
+// npm, gh and release-please are stand-ins that write the arguments they
 // were started with to `calls`, and a line more when their environment holds the release token.
 
 const RELEASE_TOKEN = 'github_pat_example';
@@ -50,11 +50,19 @@ function runReleaseScript(string $repo, string $token, string $arguments = ''): 
 beforeEach(function (): void {
     $this->repo = sys_get_temp_dir().'/release-'.bin2hex(random_bytes(6));
     mkdir($this->repo);
-    file_put_contents("{$this->repo}/.gitignore", "bin/\ncalls\ntoken-read\nnode_modules/\n");
-    releaseStandIn("{$this->repo}/scripts/release-signoff.sh");
+    file_put_contents("{$this->repo}/.gitignore", "bin/\ncalls\ngate\ntoken-read\nnode_modules/\n");
     runInFolder($this->repo, 'git init -q -b main && git add . && git -c user.name=test -c user.email=test@example.test commit -q -m first');
     releaseStandIn("{$this->repo}/bin/npm");
-    releaseStandIn("{$this->repo}/bin/gh", "echo withlakeview/example\n");
+    // One open Release PR, whose CI Gate ended as the file `gate` says.
+    releaseStandIn("{$this->repo}/bin/gh", <<<'SH'
+        case "$1 $2" in
+          "pr list") echo 7 ;;
+          "pr checks") cat gate ;;
+          "pr merge" | "release view") ;;
+          *) echo withlakeview/example ;;
+        esac
+
+        SH);
     // Copies what it reads from the --token path, as release-please reads it.
     releaseStandIn(
         "{$this->repo}/scripts/release-tool/node_modules/.bin/release-please",
@@ -86,7 +94,6 @@ it('gives release-please the token through a file and keeps it out of every comm
         ->and(trim((string) file_get_contents("{$this->repo}/token-read")))->toBe(RELEASE_TOKEN)
         ->and($calls)->toMatch('{^release-please github-release --token /dev/fd/\d+ .* --dry-run$}m')
         ->and($calls)->toMatch('{^release-please release-pr --token /dev/fd/\d+ .* --dry-run$}m')
-        ->and($calls)->toContain('release-signoff.sh -n')
         ->and($calls)->not->toContain(RELEASE_TOKEN)
         ->and($calls)->not->toContain('has the token')
         ->and($calls)->not->toContain('gh auth token');
@@ -103,3 +110,14 @@ it('installs release-please from its lockfile without running install scripts', 
         ->and($locked['node_modules/release-please']['version'])->toBe($version)
         ->and(array_filter($locked, fn (array $package, string $path): bool => $path !== '' && ! isset($package['integrity']), ARRAY_FILTER_USE_BOTH))->toBe([]);
 });
+
+it('merges the Release PR only once its checks passed on GitHub', function (string $gate, bool $merged): void {
+    file_put_contents("{$this->repo}/gate", $gate);
+    [$status, $output, $calls] = runReleaseScript($this->repo, RELEASE_TOKEN);
+
+    expect($status === 0)->toBe($merged, $output)
+        ->and(str_contains($calls, 'gh pr merge 7'))->toBe($merged);
+})->with([
+    'passed' => ['pass', true],
+    'failed' => ['fail', false],
+]);
