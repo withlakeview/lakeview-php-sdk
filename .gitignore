@@ -1,4 +1,5 @@
 /vendor
+/scripts/release-tool/node_modules
 /.cache
 /.idea
 /.phpunit.cache

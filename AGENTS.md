@@ -18,7 +18,7 @@ Written by hand are only the client and connector (`src/Lakeview.php`, `src/Lake
 
 - Coding standards: `.ai/rules/app.md` (`src/**`), `.ai/rules/tests.md` (`tests/**`), `.ai/rules/comments.md` (`src/**`, `tests/**`, `scripts/**`, `config/**`), `.ai/rules/domain-language.md` (`src/**`, `tests/**`).
 - Every public class and method is used by outside callers (Shorelive and clients). A change that breaks a caller is `feat!`.
-- Commit types follow release-please: any type with a visible changelog section in `release-please-config.json` (`feat:`, `fix:`, `perf:`, `revert:`, `refactor:`, `docs:`) cuts a release, and `scripts/release.sh`, run from a clean checkout of main, opens its release PR, signs it when the diff is only `CHANGELOG.md` and `.release-please-manifest.json`, merges it and tags the release. No GitHub Actions run: every check is in the pre-push gate. Cleanup that must not release is `chore:`, `test:`, `build:`, `ci:` or `style:`.
+- Commit types follow release-please: any type with a visible changelog section in `release-please-config.json` (`feat:`, `fix:`, `perf:`, `revert:`, `refactor:`, `docs:`) cuts a release, and `scripts/release.sh`, run from a clean checkout of main, opens its release PR, signs it when the diff is only `CHANGELOG.md` and `.release-please-manifest.json`, merges it and tags the release. It needs `RELEASE_PLEASE_TOKEN`, a token for this repository alone (`scripts/release-tool/README.md`). No GitHub Actions run: every check is in the pre-push gate. Cleanup that must not release is `chore:`, `test:`, `build:`, `ci:` or `style:`.
 - `resources/boost/` ships to consumers' Laravel Boost; keep it accurate when the public API changes.
 - Never cite a document by section number. Say the rule in plain words, or quote it.
 

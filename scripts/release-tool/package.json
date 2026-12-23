@@ -1,0 +1,8 @@
+{
+  "name": "lakeview-php-sdk-release-tool",
+  "description": "release-please for scripts/release.sh, with every package it needs locked by hash in package-lock.json.",
+  "private": true,
+  "dependencies": {
+    "release-please": "17.11.2"
+  }
+}
