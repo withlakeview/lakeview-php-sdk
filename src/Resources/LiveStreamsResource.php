@@ -191,6 +191,11 @@ final readonly class LiveStreamsResource
      * short time after it ends so viewers can reach the end. At any other time `playable` is false and the URL is null. The
      * URL expires after 20 minutes; call this endpoint again for a fresh one.
      *
+     * The stream of an event that requires registration answers 403 `forbidden` unless the Team
+     * switched on "Playback addresses for events that require registration" on its API tokens
+     * settings page. The URL plays for anyone who holds it, so switch that on only when your
+     * own app checks who may watch.
+     *
      * A `realtime` stream's URL is LL-HLS on its box. Apple's own HLS player stops for good on it,
      * so for a viewer whose browser can play HLS only that way, send `hls_copy=true`.
      *
