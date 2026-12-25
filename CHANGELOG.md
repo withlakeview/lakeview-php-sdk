@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.17.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.16.0...v0.17.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* LakeviewException has no kind live_disabled. The API no longer returns that code; an error with it would now read as kind unknown.
+
+### Features
+
+* Event Files, and more time for a request that carries a file ([#289](https://github.com/withlakeview/lakeview-php-sdk/issues/289)) ([ad3c320](https://github.com/withlakeview/lakeview-php-sdk/commit/ad3c3200975dd0e0fcf07a72b653fa54b3630e83))
+* a restream destination's delivery and deliveryRefusal; the spec copy matches lakeview's ([#283](https://github.com/withlakeview/lakeview-php-sdk/issues/283)) ([d5f53ba](https://github.com/withlakeview/lakeview-php-sdk/commit/d5f53baa407df93516cbb2449f24e3dab2a7d7c5))
+* no live_disabled error kind, which the API no longer returns; the spec copy matches lakeview's, adding expected_viewers and ingest_server_url ([#281](https://github.com/withlakeview/lakeview-php-sdk/issues/281)) ([925a2a6](https://github.com/withlakeview/lakeview-php-sdk/commit/925a2a62860e4ee3e70f774e2902a4d46fa2c9eb))
+* plan how long an event lasts, and the registration.cancelled webhook ([#290](https://github.com/withlakeview/lakeview-php-sdk/issues/290)) ([1f9dcd2](https://github.com/withlakeview/lakeview-php-sdk/commit/1f9dcd20df805ecd775f4e7de3d97afa2c6a9ba5))
+* prepare a live stream now and read its preparation; upload_size_unverified is a kind of its own ([#280](https://github.com/withlakeview/lakeview-php-sdk/issues/280)) ([f3f85d8](https://github.com/withlakeview/lakeview-php-sdk/commit/f3f85d89d5839459b9c03ada6effba1cd9ee95ad))
+* the webhook middleware checks the timestamped signature and refuses an old delivery ([#285](https://github.com/withlakeview/lakeview-php-sdk/issues/285)) ([bc2c1a2](https://github.com/withlakeview/lakeview-php-sdk/commit/bc2c1a238a6c7dcb39ebafdfe301e52ab45efc61))
+
+
+### Bug Fixes
+
+* uploads work without a booted Laravel application ([#282](https://github.com/withlakeview/lakeview-php-sdk/issues/282)) ([3845794](https://github.com/withlakeview/lakeview-php-sdk/commit/3845794f8a25e0c660b1a0c480e15234a2518515))
+
+
+### Documentation
+
+* say when playback of an event that requires registration is refused ([#287](https://github.com/withlakeview/lakeview-php-sdk/issues/287)) ([5dbdcdb](https://github.com/withlakeview/lakeview-php-sdk/commit/5dbdcdb4509272ffb90a530fb3951084c4f92622))
+
 ## [0.16.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.15.1...v0.16.0) (2026-12-16)
 
 
