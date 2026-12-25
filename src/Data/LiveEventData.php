@@ -16,6 +16,7 @@ final readonly class LiveEventData
      * @param  string  $source  How the event goes live: `encoder` for your own encoder (such as OBS), `meeting` for a meeting the Meeting Bot joins and sends on, `studio` for the Studio in the browser, or `video` for a ready Video played at the start time.
      * @param  string  $state  Where the event is: `scheduled` (waiting for its start), `connecting` and `ready` (the feed is on its way in), `live` (viewers are watching), `interrupted` (the feed dropped while live), `ended`, `replay_ready` (the replay can be watched), `cancelled` (called off before it aired) or `failed` (it never aired). An event whose replay was deleted is `ended`.
      * @param  string  $scheduledStartAt  When the event is set to start.
+     * @param  ?int  $plannedMinutes  How long the event is planned to last, in minutes. It sets the end of the entry in registrants' calendars. Null when no length was set: the entry then lasts an hour. The event doesn't stop at that time.
      * @param  string  $timezone  The time zone the event's page shows its times in.
      * @param  ?string  $wentLiveAt  When the event went live. Null until it does.
      * @param  ?string  $endedAt  When the event ended. Null until it does.
@@ -31,6 +32,7 @@ final readonly class LiveEventData
         public string $source,
         public string $state,
         public string $scheduledStartAt,
+        public ?int $plannedMinutes,
         public string $timezone,
         public ?string $wentLiveAt,
         public ?string $endedAt,
@@ -56,6 +58,7 @@ final readonly class LiveEventData
             source: $attrs->string('source'),
             state: $attrs->string('state'),
             scheduledStartAt: $attrs->string('scheduled_start_at'),
+            plannedMinutes: $attrs->nullableInt('planned_minutes'),
             timezone: $attrs->string('timezone'),
             wentLiveAt: $attrs->nullableString('went_live_at'),
             endedAt: $attrs->nullableString('ended_at'),
