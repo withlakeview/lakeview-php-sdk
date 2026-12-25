@@ -179,17 +179,22 @@ $lakeview->imports()->retry($importId); // Retry an Import. Returns ImportOperat
 ### `liveEvents()`
 
 ```php
+$lakeview->liveEvents()->addFile($liveEventId, ['file' => $path]); // Add a PDF for the viewers. Returns EventFileData
 $lakeview->liveEvents()->cancel($liveEventId); // Cancel a Live Event. Returns LiveEventData
 $lakeview->liveEvents()->create($payload); // Create a Live Event. Returns LiveEventData
 $lakeview->liveEvents()->createGuestLink($liveEventId); // Make a Studio guest link. Returns StudioGuestLinkData
 $lakeview->liveEvents()->createRegistration($liveEventId, $payload); // Add a registration. Returns AddedLiveEventRegistrationData
+$lakeview->liveEvents()->deleteFile($liveEventId, $eventFileId); // Remove a file
 $lakeview->liveEvents()->deleteRegistration($liveEventId, $registrationId); // Remove a registration
+$lakeview->liveEvents()->files($liveEventId); // List a Live Event's files. Returns list<EventFileData>
 $lakeview->liveEvents()->get($liveEventId); // Read a Live Event. Returns LiveEventData
 $lakeview->liveEvents()->getRegistration($liveEventId, $registrationId); // Read a registration. Returns LiveEventRegistrationData
 $lakeview->liveEvents()->list($state, $from, $to); // List the caller's Live Events. Returns list<LiveEventData>
 $lakeview->liveEvents()->registrations($liveEventId); // List a Live Event's registrations. Returns list<LiveEventRegistrationData>
+$lakeview->liveEvents()->replaceFile($liveEventId, $eventFileId, ['file' => $path]); // Replace a file. Returns EventFileData
 $lakeview->liveEvents()->reschedule($liveEventId, $payload); // Reschedule a Live Event. Returns LiveEventData
 $lakeview->liveEvents()->revokeGuestLink($liveEventId); // Revoke the Studio guest link
+$lakeview->liveEvents()->shareFile($liveEventId, $eventFileId); // Show a prepared file to the viewers. Returns EventFileData
 $lakeview->liveEvents()->update($liveEventId, $payload); // Edit a Live Event. Returns LiveEventData
 ```
 

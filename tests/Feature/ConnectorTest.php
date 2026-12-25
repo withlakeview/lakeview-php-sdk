@@ -34,6 +34,18 @@ it('sends a caption file and its language as multipart parts', function (): void
         ->and([$parts[1]->name, stream_get_contents($parts[1]->value), $parts[1]->filename])->toBe(['file', "WEBVTT\n\nHi", basename($file)]);
 });
 
+it('sends an Event File as a multipart part, with 300 seconds for the answer', function (string $method, array $ids): void {
+    $mock = OpenApiSpec::fake();
+    $path = tempUploadFile('%PDF-1.4 a', '.pdf');
+
+    new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->{$method}(...[...$ids, ['file' => $path]]);
+
+    $sent = $mock->getLastPendingRequest();
+    $part = $sent?->body()?->all()[0];
+    expect([$part->name, stream_get_contents($part->value), $part->filename])->toBe(['file', '%PDF-1.4 a', basename($path)])
+        ->and($sent->config()->all())->toMatchArray(['connect_timeout' => 3, 'timeout' => 300]);
+})->with(['add' => ['addFile', ['event-1']], 'replace' => ['replaceFile', ['event-1', 'file-1']]]);
+
 it('refuses a file to send that cannot be read, before anything is sent', function (): void {
     Saloon::fake([]);
     $lakeview = new Lakeview('https://example.test/api/v1', 'tok');

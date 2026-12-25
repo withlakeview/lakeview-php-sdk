@@ -16,11 +16,12 @@ final readonly class AddedLiveEventRegistrationData
      * @param  ?string  $firstName  The person's first name. Null once their details are erased, after the event's registration retention window.
      * @param  ?string  $lastName  The person's last name. Null once their details are erased.
      * @param  ?string  $email  The person's email. Null once their details are erased.
+     * @param  ?string  $externalId  Your own user ID for the person: the `sub` your site signed for the embed, or the ID your SSO login gave. Null for a person who has only used the sign-up form or been added through the API. It stays when their details are erased.
      * @param  string  $registeredAt  When the person registered.
      * @param  bool  $attended  Whether the person was in the room while the event was live, as the event's attended list counts it.
      * @param  ?string  $firstJoinedAt  When the person first opened the room. Null until they do.
      * @param  float  $minutesWatched  How long the person was in the room while the event was live, in minutes, to one decimal.
-     * @param  string  $joinUrl  The person's own link into the event's room. It lets them in as this person, so send it to them alone. It is shown only in this response: keep it if you send your own emails.
+     * @param  string  $joinUrl  The person's own link into the event: to its room on Lakeview, or to your own page when the event has an embed page address. It lets them in as this person, so send it to them alone. It is shown only in this response: keep it if you send your own emails.
      */
     public function __construct(
         public string $id,
@@ -28,6 +29,7 @@ final readonly class AddedLiveEventRegistrationData
         public ?string $firstName,
         public ?string $lastName,
         public ?string $email,
+        public ?string $externalId,
         public string $registeredAt,
         public bool $attended,
         public ?string $firstJoinedAt,
@@ -60,6 +62,7 @@ final readonly class AddedLiveEventRegistrationData
             firstName: $attrs->nullableString('first_name'),
             lastName: $attrs->nullableString('last_name'),
             email: $attrs->nullableString('email'),
+            externalId: $attrs->nullableString('external_id'),
             registeredAt: $attrs->string('registered_at'),
             attended: $attrs->bool('attended'),
             firstJoinedAt: $attrs->nullableString('first_joined_at'),
