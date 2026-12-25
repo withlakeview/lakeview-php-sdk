@@ -12,6 +12,7 @@ use Saloon\Enums\Method;
 use Saloon\Http\PendingRequest;
 use Saloon\Http\Request;
 use Saloon\Http\Response;
+use Saloon\Repositories\Body\MultipartBodyRepository;
 
 /**
  * What every generated request shares: its path ids are encoded, a write carries an
@@ -21,6 +22,9 @@ use Saloon\Http\Response;
  */
 abstract class ApiRequest extends Request
 {
+    /** Seconds for Lakeview to answer a request that carries a file: the file has to travel, and Lakeview may check it first. */
+    private const int FILE_REQUEST_TIMEOUT = 300;
+
     protected ?string $idempotencyKey = null;
 
     /**
@@ -41,6 +45,10 @@ abstract class ApiRequest extends Request
     {
         if ($this->method !== Method::GET) {
             $pendingRequest->headers()->add('Idempotency-Key', $this->idempotencyKey ??= (string) Str::uuid());
+        }
+
+        if ($pendingRequest->body() instanceof MultipartBodyRepository) {
+            $pendingRequest->config()->add('timeout', self::FILE_REQUEST_TIMEOUT);
         }
     }
 

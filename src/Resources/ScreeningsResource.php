@@ -120,7 +120,8 @@ final readonly class ScreeningsResource
      * `viewer_ref` is optional; each one that plays gets its own Viewer Row on the Video it watched.
      * A playlist has no clock and no pass: it answers 409, and plays through its HLS links.
      * The Screening of an event that requires registration answers 403 `forbidden`: it plays only in
-     * the event's room, for people who registered.
+     * the event's room, for people who registered. So does the Screening of an event that is embed
+     * only: it plays only in embeds on your team's allowed sites.
      *
      * @throws LakeviewException
      */

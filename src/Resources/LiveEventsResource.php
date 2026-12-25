@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Resources;
 
 use Lakeview\Sdk\Data\AddedLiveEventRegistrationData;
+use Lakeview\Sdk\Data\EventFileData;
 use Lakeview\Sdk\Data\LiveEventData;
 use Lakeview\Sdk\Data\LiveEventRegistrationData;
 use Lakeview\Sdk\Data\StudioGuestLinkData;
@@ -18,6 +19,26 @@ use Lakeview\Sdk\Requests\LiveEvents;
 final readonly class LiveEventsResource
 {
     public function __construct(private LakeviewConnector $connector) {}
+
+    /**
+     * Add a file.
+     *
+     * Uploads a PDF of at most 20 MB, as `multipart/form-data`. An event can have 10 files. Before
+     * the event is live the file is prepared, and viewers see it once you share it. While the event
+     * is live it is shared straight away, and viewers get a notice. After the event it is shared
+     * straight away too, beside the replay, and nobody gets a notice. Once the replay is deleted,
+     * viewers can no longer have files, and an added file stays prepared. The file is checked for
+     * viruses before it is saved. When files cannot be checked, the answer is a 503 with the code
+     * `event_file_check_unavailable`: send the same request again after the `Retry-After` delay.
+     *
+     * @param  array<string, string>  $payload
+     *
+     * @throws LakeviewException
+     */
+    public function addFile(string $liveEventId, array $payload, ?string $idempotencyKey = null): EventFileData
+    {
+        return $this->connector->ask(new LiveEvents\AddFileRequest($liveEventId, $payload, $idempotencyKey));
+    }
 
     /**
      * Cancel a Live Event.
@@ -85,6 +106,19 @@ final readonly class LiveEventsResource
     }
 
     /**
+     * Remove a file.
+     *
+     * Deletes the file and takes it out of the viewers' list, also after the event. Links to it that
+     * viewers already opened stop working too. Returns no content.
+     *
+     * @throws LakeviewException
+     */
+    public function deleteFile(string $liveEventId, string $eventFileId, ?string $idempotencyKey = null): void
+    {
+        $this->connector->ask(new LiveEvents\DeleteFileRequest($liveEventId, $eventFileId, $idempotencyKey));
+    }
+
+    /**
      * Remove a registration.
      *
      * Takes the person off the event. Their join link stops working and they get no more
@@ -96,6 +130,21 @@ final readonly class LiveEventsResource
     public function deleteRegistration(string $liveEventId, string $registrationId, ?string $idempotencyKey = null): void
     {
         $this->connector->ask(new LiveEvents\DeleteRegistrationRequest($liveEventId, $registrationId, $idempotencyKey));
+    }
+
+    /**
+     * List a Live Event's files.
+     *
+     * Returns every file of the event in one answer, oldest first: the shared ones, and the
+     * prepared ones that viewers cannot see yet. Each has the number of times viewers opened it.
+     *
+     * @return list<EventFileData>
+     *
+     * @throws LakeviewException
+     */
+    public function files(string $liveEventId): array
+    {
+        return $this->connector->ask(new LiveEvents\FilesRequest($liveEventId));
     }
 
     /**
@@ -162,6 +211,23 @@ final readonly class LiveEventsResource
     }
 
     /**
+     * Replace a file.
+     *
+     * Puts another PDF in the place of this one, with the same limits and virus check as adding.
+     * The file keeps its id, its place in the list, whether it is shared and its open count.
+     * Viewers get no new notice, and the next time they open the file they get the new version.
+     * A link to the old version that a viewer has just opened works for a few more minutes.
+     *
+     * @param  array<string, string>  $payload
+     *
+     * @throws LakeviewException
+     */
+    public function replaceFile(string $liveEventId, string $eventFileId, array $payload, ?string $idempotencyKey = null): EventFileData
+    {
+        return $this->connector->ask(new LiveEvents\ReplaceFileRequest($liveEventId, $eventFileId, $payload, $idempotencyKey));
+    }
+
+    /**
      * Reschedule a Live Event.
      *
      * Moves a scheduled event to a new start. The event's `live_stream_id` can change, so read it again from the answer. An event
@@ -188,6 +254,24 @@ final readonly class LiveEventsResource
     public function revokeGuestLink(string $liveEventId, ?string $idempotencyKey = null): void
     {
         $this->connector->ask(new LiveEvents\RevokeGuestLinkRequest($liveEventId, $idempotencyKey));
+    }
+
+    /**
+     * Share a file.
+     *
+     * Shows a prepared file to the event's viewers, who get a notice with the file's name and find
+     * it in the Files tab. This works from the moment the event goes live: before that it is a 409
+     * with the code `live_event_not_live`. After the event it works too: viewers find the file
+     * beside the replay, or on the ended page when there is no replay, and get no notice. Once the
+     * replay is deleted, viewers can no longer have files, and sharing is a 409 with the code
+     * `conflict`. A shared file cannot be hidden again, only removed.
+     * Sharing it twice changes nothing and sends no second notice.
+     *
+     * @throws LakeviewException
+     */
+    public function shareFile(string $liveEventId, string $eventFileId, ?string $idempotencyKey = null): EventFileData
+    {
+        return $this->connector->ask(new LiveEvents\ShareFileRequest($liveEventId, $eventFileId, $idempotencyKey));
     }
 
     /**

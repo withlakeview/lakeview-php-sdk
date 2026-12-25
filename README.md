@@ -158,6 +158,21 @@ foreach ($lakeview->liveEvents()->registrations($event->id) as $person) {
 }
 ```
 
+Share PDFs with the viewers of an event. A file added before the event is seen by your Team only, until you share it once the event is live. A file added while the event is live, or after it, is shared straight away.
+
+```php
+$slides = $lakeview->liveEvents()->addFile($event->id, ['file' => storage_path('app/slides.pdf')]);
+
+// Once the event is live:
+$lakeview->liveEvents()->shareFile($event->id, $slides->id);
+
+foreach ($lakeview->liveEvents()->files($event->id) as $file) {
+    echo $file->name.' '.($file->isShared ? 'shared' : 'prepared').' '.$file->opensCount.PHP_EOL;
+}
+```
+
+`replaceFile()` puts a new version in the place of a file, and `deleteFile()` removes it. Lakeview checks each file for viruses before it saves it.
+
 ### Receive a webhook
 
 Set `LAKEVIEW_SDK_WEBHOOK_SECRET` to the endpoint's signing secret and put the `lakeview.webhook` middleware on the route. It answers 403 unless the delivery is signed with that secret.
@@ -220,7 +235,7 @@ $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' 
 | `webhook.tolerance` | `LAKEVIEW_SDK_WEBHOOK_TOLERANCE` | How many seconds the time in `Lakeview-Signature` may differ from your server's clock. Defaults to 300. |
 | `webhook.require_timestamp` | `LAKEVIEW_SDK_WEBHOOK_REQUIRE_TIMESTAMP` | `true` refuses a delivery without `Lakeview-Signature`. Defaults to `false`. |
 
-`php artisan vendor:publish --tag=lakeview-sdk-config` copies the file to `config/lakeview-sdk.php`. An API call allows 8 seconds for an answer.
+`php artisan vendor:publish --tag=lakeview-sdk-config` copies the file to `config/lakeview-sdk.php`. An API call allows 8 seconds for an answer, and 300 seconds when it carries a file.
 
 ### Testing your app
 

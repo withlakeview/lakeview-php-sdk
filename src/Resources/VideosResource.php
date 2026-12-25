@@ -91,7 +91,8 @@ final readonly class VideosResource
      *
      * Creates a link that lets anyone who has it watch this Video without signing in. `expiry`
      * is one of `1h`, `24h`, `7d`, `30d` or `none`. The response is the only time the link's
-     * `url` is shown, because the server keeps only a hash of it.
+     * `url` is shown, because the server keeps only a hash of it. The replay of an event that is
+     * embed only takes no links and answers 403 `forbidden`.
      *
      * @param  array{label?: ?string, viewer_watermark?: ?string, expiry: string}  $payload
      *
@@ -218,6 +219,9 @@ final readonly class VideosResource
      * Anyone holding the token or the URLs can play the Video until it expires, so the response
      * is sent `no-store, private`. That stops any cache from keeping it and replaying it later.
      *
+     * For the replay of an event that is embed only, the token plays only on your team's allowed
+     * sites, as an embed does. A server, an app or a page on another site can't play it.
+     *
      * You can pass your own viewer reference as the `viewer_ref` query parameter, and it is stored
      * in the token. Each `viewer_ref` that plays gets its own Viewer Row, which
      * `GET /videos/{video}/viewers` and the Video's Analytics tab list. A value that is too long or
@@ -234,7 +238,8 @@ final readonly class VideosResource
      * Get a Video's public link.
      *
      * Returns the Video's public link with its `url`. Unlike a watch link, a public link can be
-     * read again at any time. Returns 404 while the Video has no public link.
+     * read again at any time. Returns 404 while the Video has no public link, and for the replay
+     * of an event that is embed only.
      *
      * @throws LakeviewException
      */
@@ -559,7 +564,8 @@ final readonly class VideosResource
      *
      * Gives the Video one public link that never expires and shows no viewer watermark. Anyone
      * who has the link can watch without signing in. Calling this again returns the same link.
-     * On the Free plan it is refused with 422, because links there last 24 hours at most.
+     * On the Free plan it is refused with 422, because links there last 24 hours at most. The
+     * replay of an event that is embed only takes no links and answers 403 `forbidden`.
      *
      * @throws LakeviewException
      */
@@ -588,7 +594,8 @@ final readonly class VideosResource
      * List a Video's watch links.
      *
      * Returns the Video's watch links that are still active, newest first. Revoked and expired
-     * links are left out. A listed link has no `url`: it is shown only once, when created.
+     * links are left out. A listed link has no `url`: it is shown only once, when created. The
+     * list is empty for the replay of an event that is embed only.
      *
      * @return list<WatchLinkData>
      *
