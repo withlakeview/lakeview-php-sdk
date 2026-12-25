@@ -13,6 +13,12 @@ pre-commit:
         rector:
             glob: '*.php'
             run: vendor/bin/rector process --dry-run --no-progress-bar {staged_files}
+        # All of src/, not the staged files: a change can break a caller that is not
+        # staged. PHPStan keeps its results, so this takes about 1 second, and about
+        # 2 the first time in a worktree.
+        phpstan:
+            glob: '{*.php,phpstan*.neon}'
+            run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
 commit-msg:
     commands:
