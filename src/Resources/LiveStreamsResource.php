@@ -76,7 +76,8 @@ final readonly class LiveStreamsResource
      * A live stream is as public as its link: anyone who has the stream ID can watch it and read
      * its live transcript. Lakeview does not check who is watching, so keep access control in your
      * own app. The stream of an Event that requires registration is the exception: its live
-     * transcript goes only to the people in the Event's room.
+     * transcript goes only to the people in the Event's room. The stream of an Event that is embed
+     * only plays only in embeds on your team's allowed sites.
      *
      * @throws LakeviewException
      */
@@ -195,6 +196,9 @@ final readonly class LiveStreamsResource
      * switched on "Playback addresses for events that require registration" on its API tokens
      * settings page. The URL plays for anyone who holds it, so switch that on only when your
      * own app checks who may watch.
+     *
+     * The stream of an event that is embed only always answers 403 `forbidden`, whatever that
+     * setting says: it plays only in embeds on your team's allowed sites.
      *
      * A `realtime` stream's URL is LL-HLS on its box. Apple's own HLS player stops for good on it,
      * so for a viewer whose browser can play HLS only that way, send `hls_copy=true`.
