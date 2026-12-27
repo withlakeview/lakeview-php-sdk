@@ -182,8 +182,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/webhooks/lakeview', function (Request $request) {
-    if ($request->json('event') === 'processing.completed') {
-        // The video is ready.
+    if ($request->json('event') === 'video.updated' && $request->json('data.attributes.status') === 'ready') {
+        $videoId = $request->json('data.id');
+        // The video is ready. Later changes to it arrive here too, so handle repeats.
     }
 
     return response()->noContent();
