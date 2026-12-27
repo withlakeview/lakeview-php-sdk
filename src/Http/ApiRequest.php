@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Http;
 
 use Closure;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Lakeview\Sdk\LakeviewException;
+use Saloon\Config;
 use Saloon\Data\MultipartValue;
 use Saloon\Enums\Method;
 use Saloon\Http\PendingRequest;
@@ -40,8 +39,8 @@ abstract class ApiRequest extends Request
 
     protected ?string $idempotencyKey = null;
 
-    /** When a call that finishes an upload has used its time. */
-    private ?Carbon $deadline = null;
+    /** When a call that finishes an upload has used its time, in seconds since 1970. */
+    private float $deadline = 0.0;
 
     /** True from the moment another try is allowed until it is sent. */
     private bool $triesAgain = false;
@@ -63,7 +62,7 @@ abstract class ApiRequest extends Request
     public function boot(PendingRequest $pendingRequest): void
     {
         if ($this->method !== Method::GET) {
-            $pendingRequest->headers()->add('Idempotency-Key', $this->idempotencyKey ??= (string) Str::uuid());
+            $pendingRequest->headers()->add('Idempotency-Key', $this->idempotencyKey ??= self::uuid());
         }
 
         if ($pendingRequest->body() instanceof MultipartBodyRepository) {
@@ -73,7 +72,7 @@ abstract class ApiRequest extends Request
         if ($this->finishesUpload()) {
             // The same instance can be sent a second time, and that call has its own time.
             if (! $this->triesAgain) {
-                $this->deadline = Carbon::now()->addMilliseconds((int) (self::FINISH_BUDGET * 1000));
+                $this->deadline = self::now() + self::FINISH_BUDGET;
             }
             $this->triesAgain = false;
             $pendingRequest->config()->add('timeout', min(self::FINISH_TIMEOUT, $this->secondsLeft()));
@@ -184,6 +183,22 @@ abstract class ApiRequest extends Request
         return $parts;
     }
 
+    private static function now(): float
+    {
+        return (float) Config::now()->format('U.u');
+    }
+
+    /** A random UUID, version 4. */
+    private static function uuid(): string
+    {
+        $bytes = random_bytes(16);
+        // The version and the variant have fixed bits.
+        $bytes[6] = chr(ord($bytes[6]) & 0x0F | 0x40);
+        $bytes[8] = chr(ord($bytes[8]) & 0x3F | 0x80);
+
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+    }
+
     /** These calls are answered only when storage has put the uploaded parts together. */
     private function finishesUpload(): bool
     {
@@ -193,6 +208,6 @@ abstract class ApiRequest extends Request
     /** At least a millisecond, because a time limit of 0 means none. */
     private function secondsLeft(): float
     {
-        return max(0.001, Carbon::now()->diffInMilliseconds($this->deadline) / 1000);
+        return max(0.001, $this->deadline - self::now());
     }
 }

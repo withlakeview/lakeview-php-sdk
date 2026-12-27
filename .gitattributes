@@ -1,8 +1,9 @@
 # Keep dev-only paths out of the distributed package (composer archive / Packagist
-# dist). Consumers get src/, config/, resources/ and the metadata they need — not
+# dist). Consumers get src/, docs/methods.md and the metadata they need, not
 # the test suite, the 350 KB spec snapshot, CI config, or release tooling.
 /tests            export-ignore
-/docs             export-ignore
+/docs/adr         export-ignore
+/docs/agents      export-ignore
 /openapi          export-ignore
 /conformance      export-ignore
 /names.json       export-ignore

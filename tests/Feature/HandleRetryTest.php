@@ -6,14 +6,13 @@ use Lakeview\Sdk\Requests\Capabilities\ListRequest;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\Request\RequestException;
 use Saloon\Http\Faking\MockResponse;
-use Saloon\Laravel\Facades\Saloon;
 
 /**
  * With tries=1 the send returns the failed Response instead of throwing.
  */
 function requestExceptionForStatus(int $status): RequestException
 {
-    Saloon::fake([
+    fakeLakeview([
         ListRequest::class => MockResponse::make(['errors' => []], $status),
     ]);
 
@@ -45,6 +44,7 @@ it('does not retry a client error (404)', function (): void {
 });
 
 it('retries a transport fault (FatalRequestException)', function (): void {
+    fakeLakeview(['*' => MockResponse::make()]);
     $connector = fakeConnector();
 
     $pendingRequest = $connector->createPendingRequest(new ListRequest);

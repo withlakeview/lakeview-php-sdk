@@ -4,21 +4,18 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Tests\Support\Conformance;
 
-use Carbon\CarbonInterval;
 use Exception;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
-use GuzzleHttp\Psr7\Request as PsrRequest;
-use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
+use GuzzleHttp\Psr7\Response;
 use JsonException;
+use Psr\Http\Message\RequestInterface;
 use Saloon\Config;
 use Saloon\Contracts\Body\BodyRepository;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
-use Saloon\Laravel\Facades\Saloon;
 use stdClass;
 
 /**
@@ -46,23 +43,33 @@ final class ScriptedHttp
     /** @param  list<array<string, mixed>>  $exchanges */
     public function __construct(private readonly array $exchanges) {}
 
-    public static function uninstall(): void
-    {
-        Config::sleepUsing(null);
-    }
-
-    /** Call after the test case's own `Sleep::fake()`, which drops the callbacks registered before it. */
     public function install(): void
     {
-        Saloon::fake(['*' => $this->answerApi(...)]);
-        Http::fake(fn (Request $request): PromiseInterface => $this->answerStorage($request));
-
-        Sleep::whenFakingSleep(function (CarbonInterval $duration): void {
-            $this->sleptMs += $duration->totalMilliseconds;
-        });
+        fakeLakeview(['*' => $this->answerApi(...)]);
         Config::sleepUsing(function (int $microseconds): void {
             $this->sleptMs += $microseconds / 1000;
         });
+    }
+
+    /** The storage handler of the client under test. */
+    public function answerStorage(RequestInterface $request): PromiseInterface
+    {
+        [$url, $query] = array_pad(explode('?', (string) $request->getUri(), 2), 2, '');
+        parse_str($query, $queryValues);
+
+        $response = $this->exchange([
+            'method' => $request->getMethod(),
+            'url' => $url,
+            'query' => $queryValues,
+            'headers' => array_map(static fn (array $values): string => implode(', ', $values), $request->getHeaders()),
+            'body' => (string) $request->getBody(),
+        ]);
+
+        if ($response === null || ($response['network_error'] ?? false) === true) {
+            throw new ConnectException('no answer', $request);
+        }
+
+        return Create::promiseFor(new Response($response['status'], $response['headers'] ?? [], $response['body']));
     }
 
     /**
@@ -153,26 +160,6 @@ final class ScriptedHttp
         }
 
         return MockResponse::make($response['body'], $response['status'], $response['headers'] ?? []);
-    }
-
-    private function answerStorage(Request $request): PromiseInterface
-    {
-        [$url, $query] = array_pad(explode('?', $request->url(), 2), 2, '');
-        parse_str($query, $queryValues);
-
-        $response = $this->exchange([
-            'method' => $request->method(),
-            'url' => $url,
-            'query' => $queryValues,
-            'headers' => array_map(static fn (array $values): string => implode(', ', $values), $request->headers()),
-            'body' => $request->body(),
-        ]);
-
-        if ($response === null || ($response['network_error'] ?? false) === true) {
-            throw new ConnectException('no answer', new PsrRequest($request->method(), $url));
-        }
-
-        return Http::response($response['body'], $response['status'], $response['headers'] ?? []);
     }
 
     /**

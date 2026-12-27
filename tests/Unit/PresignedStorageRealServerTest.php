@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Utils;
-use Illuminate\Support\Facades\Facade;
 use Lakeview\Sdk\Http\PresignedStorage;
 
-// A script that builds the client itself has no Laravel application, so nothing stands behind
-// the Http facade. There is also nothing to fake a request with, so storage is a local server.
+// The other storage tests replace the transfer. This one sends a part over a real connection.
 
 /** @return array{resource, string} The server process and its address. */
 function startStorageServer(): array
@@ -39,13 +37,11 @@ function startStorageServer(): array
     throw new RuntimeException('The storage server did not start.');
 }
 
-it('uploads a part with no Laravel application booted', function (): void {
-    Facade::clearResolvedInstances();
-    Facade::setFacadeApplication(null);
+it('uploads a part to a real server', function (): void {
     [$server, $address] = startStorageServer();
 
     try {
-        $etag = PresignedStorage::put("http://{$address}/parts/1?X-Amz-Signature=deadbeef", Utils::streamFor('part body'), 9);
+        $etag = (new PresignedStorage)->put("http://{$address}/parts/1?X-Amz-Signature=deadbeef", Utils::streamFor('part body'), 9);
     } finally {
         proc_terminate($server);
         proc_close($server);

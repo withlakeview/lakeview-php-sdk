@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Sleep;
 use Lakeview\Sdk\Lakeview;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
+use Lakeview\Sdk\Tests\Support\TestClock;
 use Saloon\Config;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
-use Saloon\Laravel\Facades\Saloon;
 
 /*
 | The three calls that wait for storage to put an uploaded file together. Lakeview may need 25
@@ -20,14 +18,8 @@ use Saloon\Laravel\Facades\Saloon;
 */
 
 beforeEach(function (): void {
-    Carbon::setTestNow(Carbon::now());
-    Sleep::fake(syncWithCarbon: true);
-    Config::sleepUsing(static fn (int $microseconds) => Carbon::setTestNow(Carbon::now()->addMicroseconds($microseconds)));
-});
-
-afterEach(function (): void {
-    Config::sleepUsing(null);
-    Carbon::setTestNow();
+    $clock = TestClock::at(new DateTimeImmutable);
+    Config::sleepUsing($clock->advance(...));
 });
 
 /**
@@ -40,11 +32,11 @@ afterEach(function (): void {
 function lakeviewAnswersAfter(array $answers): ArrayObject
 {
     $tries = new ArrayObject;
-    Saloon::fake(['*' => function (PendingRequest $request) use (&$answers, $tries): MockResponse {
+    fakeLakeview(['*' => function (PendingRequest $request) use (&$answers, $tries): MockResponse {
         $limit = (float) $request->config()->get('timeout');
         $tries[] = ['limit' => round($limit, 3), 'key' => $request->headers()->get('Idempotency-Key')];
         [$seconds, $answer] = array_shift($answers) ?? throw new LogicException('No answer is left for this try.');
-        Carbon::setTestNow(Carbon::now()->addMicroseconds((int) (min($seconds, $limit) * 1_000_000)));
+        Config::sleep((int) (min($seconds, $limit) * 1_000_000));
 
         return $answer !== null && $seconds <= $limit
             ? $answer
@@ -62,11 +54,11 @@ function uploadRefusal(int $status, string $code, int $retryAfter): MockResponse
 /** The error the call threw, and how many seconds it took. */
 function failureOf(Closure $call): array
 {
-    $started = Carbon::now();
+    $started = (float) Config::now()->format('U.u');
     try {
         $call(new Lakeview('https://example.test/api/v1', 'tok'));
     } catch (LakeviewException $exception) {
-        return [$exception, round($started->diffInMilliseconds(Carbon::now()) / 1000, 2)];
+        return [$exception, round((float) Config::now()->format('U.u') - $started, 2)];
     }
 
     throw new LogicException('The call did not fail.');
@@ -124,7 +116,7 @@ it('still tries three times when each try fails fast', function (): void {
 });
 
 it('adds no advice to a refusal that another try cannot change', function (): void {
-    Saloon::fake(['*' => MockResponse::make(['errors' => [['code' => 'conflict', 'title' => 'Upload Session is not in uploading state.']]], 409)]);
+    fakeLakeview(['*' => MockResponse::make(['errors' => [['code' => 'conflict', 'title' => 'Upload Session is not in uploading state.']]], 409)]);
 
     [$error] = failureOf(static fn (Lakeview $lakeview): mixed => $lakeview->uploads()->finalize('ses-1', ['parts' => []]));
 

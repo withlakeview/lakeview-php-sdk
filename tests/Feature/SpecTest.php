@@ -9,7 +9,6 @@ use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Http\Faking\MockResponse;
-use Saloon\Laravel\Facades\Saloon;
 
 /**
  * api.json is the SDK hub's reading of the API spec, and scripts/generate.php writes every
@@ -107,6 +106,7 @@ it('names a generated file api.json no longer produces', function (): void {
 });
 
 it('sends every operation of the spec with its method and path, and each dry run beside it', function (): void {
+    OpenApiSpec::fake();
     $connector = fakeConnector();
 
     foreach (specRequests() as $name => [$request, $operation, $dryRun]) {
@@ -199,7 +199,7 @@ it('keeps the credentials of a list out of the stack trace when one of its resou
     [$status, $body] = OpenApiSpec::answer('v1.live-events.index');
     $body['data'][] = $body['data'][0];
     unset($body['data'][1]['attributes']['title']);
-    Saloon::fake(['*' => MockResponse::make($body, $status)]);
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
 
     try {
         (new Lakeview('https://example.test/api/v1', 'tok'))->liveEvents()->list();
@@ -343,9 +343,14 @@ it('reads the resources a relationship names from the included ones of the answe
     $answer = function (string $operationId, array $changes): void {
         [$status, $body] = OpenApiSpec::answer($operationId);
         foreach ($changes as $key => $value) {
-            data_set($body, $key, $value);
+            $place = &$body;
+            foreach (explode('.', $key) as $step) {
+                $place = &$place[$step];
+            }
+            $place = $value;
+            unset($place);
         }
-        Saloon::fake(['*' => MockResponse::make($body, $status)]);
+        fakeLakeview(['*' => MockResponse::make($body, $status)]);
     };
     $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
 

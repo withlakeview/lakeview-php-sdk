@@ -6,10 +6,10 @@ namespace Lakeview\Sdk;
 
 use Closure;
 use Composer\InstalledVersions;
-use Illuminate\Support\Sleep;
 use JsonException;
 use Lakeview\Sdk\Data\WireAttributes;
 use Lakeview\Sdk\Http\ApiRequest;
+use Saloon\Config;
 use Saloon\Contracts\Authenticator;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\Request\RequestException;
@@ -154,7 +154,7 @@ final class LakeviewConnector extends Connector
             return false;
         }
         if ($wait > 0) {
-            Sleep::for($wait)->seconds();
+            Config::sleep($wait * 1_000_000);
         }
 
         return true;
@@ -169,7 +169,7 @@ final class LakeviewConnector extends Connector
     /** @return array<string, string> */
     protected function defaultHeaders(): array
     {
-        $version = InstalledVersions::isInstalled('lakeview/laravel-sdk') ? InstalledVersions::getPrettyVersion('lakeview/laravel-sdk') : null;
+        $version = InstalledVersions::isInstalled('lakeview/php-sdk') ? InstalledVersions::getPrettyVersion('lakeview/php-sdk') : null;
 
         return [
             'Accept' => 'application/vnd.api+json',

@@ -28,8 +28,11 @@ final class ConformanceCall
 
     private readonly string $sandbox;
 
-    /** @param  array<string, mixed>  $case */
-    public function __construct(private readonly array $case)
+    /**
+     * @param  array<string, mixed>  $case
+     * @param  Closure  $storageHandler  Answers the file parts.
+     */
+    public function __construct(private readonly array $case, private readonly Closure $storageHandler)
     {
         $this->sandbox = sys_get_temp_dir().'/lkv-conformance-'.bin2hex(random_bytes(6));
 
@@ -46,7 +49,7 @@ final class ConformanceCall
     public function run(): array
     {
         try {
-            $outcome = ['result' => $this->send(new Lakeview('https://api.example.test/api/v1', 'test-token'))];
+            $outcome = ['result' => $this->send(new Lakeview('https://api.example.test/api/v1', 'test-token', $this->storageHandler))];
         } catch (LakeviewException $thrown) {
             $outcome = ['error' => $this->errorFrom($thrown)];
         }

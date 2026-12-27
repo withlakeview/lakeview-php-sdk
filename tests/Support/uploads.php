@@ -3,48 +3,44 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Psr7\Request as PsrRequest;
-use Illuminate\Http\Client\Request;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Response;
+use Psr\Http\Message\RequestInterface;
 
 /**
- * Stubs every presigned storage URL: a PUT answers with the next ETag (`put-etag-1`,
- * `put-etag-2`, ...). A URL listed in `$failuresByUrl` fails that many times first, with
- * `$failureStatus`, or as a refused connection when it is null.
+ * A storage handler that answers each PUT with the next ETag (`put-etag-1`, `put-etag-2`, ...).
+ * A URL listed in `$failuresByUrl` fails that many times first, with `$failureStatus`, or as
+ * a refused connection when it is null.
  *
  * @param  array<string, int>  $failuresByUrl
+ * @return Closure(RequestInterface): PromiseInterface
  */
-function fakeStorage(array $failuresByUrl = [], ?int $failureStatus = 503): void
+function fakeStorage(array $failuresByUrl = [], ?int $failureStatus = 503): Closure
 {
     $etags = 0;
-    $attempts = storageAttemptLog();
-    $attempts->exchangeArray([]);
+    $log = storageLog();
+    $log->exchangeArray([]);
 
-    Http::fake(['storage.test/*' => function (Request $request) use (&$failuresByUrl, $failureStatus, &$etags, $attempts) {
-        $url = $request->url();
-        $attempts[] = $url;
+    return static function (RequestInterface $request) use (&$failuresByUrl, $failureStatus, &$etags, $log): PromiseInterface {
+        $url = (string) $request->getUri();
+        $fails = ($failuresByUrl[$url] ?? 0) > 0;
+        $log[] = ['request' => $request, 'stored' => ! $fails];
 
-        if (($failuresByUrl[$url] ?? 0) > 0) {
-            $failuresByUrl[$url]--;
-
-            if ($failureStatus === null) {
-                throw new ConnectException("cURL error 7: refused for {$url}", new PsrRequest($request->method(), $url));
-            }
-
-            return Http::response('', $failureStatus);
+        if (! $fails) {
+            return Create::promiseFor(new Response(200, ['ETag' => 'put-etag-'.(++$etags)]));
         }
 
-        return Http::response('', 200, ['ETag' => 'put-etag-'.(++$etags)]);
-    }]);
+        $failuresByUrl[$url]--;
+
+        return $failureStatus === null
+            ? throw new ConnectException("cURL error 7: refused for {$url}", $request)
+            : Create::promiseFor(new Response($failureStatus));
+    };
 }
 
-/**
- * Http::recorded() only sees requests that got a response, so refused ones are counted here.
- *
- * @return ArrayObject<int, string>
- */
-function storageAttemptLog(): ArrayObject
+/** @return ArrayObject<int, array{request: RequestInterface, stored: bool}> */
+function storageLog(): ArrayObject
 {
     static $log = new ArrayObject;
 
@@ -54,31 +50,28 @@ function storageAttemptLog(): ArrayObject
 /** Every storage request sent, refused ones included. */
 function storageAttempts(): int
 {
-    return count(storageAttemptLog());
+    return count(storageLog());
 }
 
 /**
  * Storage requests that succeeded, in the order they were sent.
  *
- * @return list<array{url: string, contentLength: int, content: string, streamClass: class-string, streamSize: int|null}>
+ * @return list<array{contentLength: int, content: string, streamClass: class-string, streamSize: int|null}>
  */
 function storageCalls(): array
 {
-    return Http::recorded(static fn (Request $request, ?Response $response): bool => $response?->successful() === true)
-        ->map(static function (array $pair): array {
-            [$request] = $pair;
-            $body = $request->toPsrRequest()->getBody();
+    $stored = array_filter(storageLog()->getArrayCopy(), static fn (array $sent): bool => $sent['stored']);
 
-            return [
-                'url' => $request->url(),
-                'contentLength' => (int) $request->toPsrRequest()->getHeaderLine('Content-Length'),
-                'content' => $request->body(),
-                'streamClass' => $body::class,
-                'streamSize' => $body->getSize(),
-            ];
-        })
-        ->values()
-        ->all();
+    return array_map(static function (array $sent): array {
+        $body = $sent['request']->getBody();
+
+        return [
+            'contentLength' => (int) $sent['request']->getHeaderLine('Content-Length'),
+            'content' => (string) $body,
+            'streamClass' => $body::class,
+            'streamSize' => $body->getSize(),
+        ];
+    }, array_values($stored));
 }
 
 /**

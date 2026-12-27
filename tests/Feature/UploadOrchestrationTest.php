@@ -15,9 +15,9 @@ use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Lakeview\Sdk\Upload\MultipartUploader;
 use Lakeview\Sdk\Upload\UploadProgress;
 use Lakeview\Sdk\Upload\UploadResult;
+use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
-use Saloon\Laravel\Facades\Saloon;
 
 /**
  * Fakes the API for an upload of the 10-byte file and gives the uploader. The session is
@@ -28,19 +28,17 @@ use Saloon\Laravel\Facades\Saloon;
  */
 function uploader(array $failuresByUrl = [], ?int $failureStatus = 503, ?array $session = null): MultipartUploader
 {
-    fakeStorage($failuresByUrl, $failureStatus);
-
     $finalized = OpenApiSpec::answer('v1.uploads.finalize')[1];
     $finalized['data']['id'] = 'vid-1';
     $session ??= uploadSessionEnvelope([1, 2, 3]);
 
-    Saloon::fake([
+    fakeLakeview([
         CreateSessionRequest::class => MockResponse::make($session, 201),
         ResumeSessionRequest::class => MockResponse::make($session, 200),
         FinalizeRequest::class => MockResponse::make($finalized, 201),
     ]);
 
-    return (new Lakeview('https://example.test/api/v1', 'tok'))->multipartUpload();
+    return (new Lakeview('https://example.test/api/v1', 'tok', fakeStorage($failuresByUrl, $failureStatus)))->multipartUpload();
 }
 
 /**
@@ -65,7 +63,7 @@ function sessionMissingPartThree(): array
 function sentBody(string $class): array
 {
     $body = [];
-    Saloon::assertSent(function (Request $request) use ($class, &$body): bool {
+    MockClient::getGlobal()->assertSent(function (Request $request) use ($class, &$body): bool {
         if (! $request instanceof $class) {
             return false;
         }
@@ -84,8 +82,8 @@ it('runs the full multipart flow from a file path and returns the created Video'
         ->and($result->video->id)->toBe('vid-1')
         ->and($result->session->id)->toBe('u-1');
 
-    Saloon::assertSent(CreateSessionRequest::class);
-    Saloon::assertSent(FinalizeRequest::class);
+    MockClient::getGlobal()->assertSent(CreateSessionRequest::class);
+    MockClient::getGlobal()->assertSent(FinalizeRequest::class);
 });
 
 it('derives the create payload (file_name, file_size, content_type) from the file path', function (string $ending, string $contentType): void {
@@ -113,7 +111,7 @@ it('refuses a file before any request is sent', function (string $content, strin
                 ->and($exception->getMessage())->toContain($message);
         });
 
-    Saloon::assertNothingSent();
+    MockClient::getGlobal()->assertNothingSent();
 })->with([
     'an ending with no known content type' => ['0123456789', '.bin', "No content type is known for a file ending in 'bin'"],
     'an empty file' => ['', '.mp4', 'missing, unreadable, or empty'],
@@ -226,7 +224,7 @@ it('gives up on a part that keeps failing, and never finalizes', function (int $
     expect(storageAttempts())->toBe($attempts)
         ->and(storageCalls())->toBeEmpty();
 
-    Saloon::assertNotSent(FinalizeRequest::class);
+    MockClient::getGlobal()->assertNotSent(FinalizeRequest::class);
 })->with([
     'after three tries of a 503' => [503, 3],
     // An expired upload URL gives a 403 that will not change: one try, then give up.
@@ -258,7 +256,7 @@ it('pauses after the current part when the progress callback returns false, with
         // Only the first part still to send was PUT before the pause.
         ->and(storageCalls())->toHaveCount(1);
 
-    Saloon::assertNotSent(FinalizeRequest::class);
+    MockClient::getGlobal()->assertNotSent(FinalizeRequest::class);
 })->with([
     'on start' => ['start', uploadSessionEnvelope([1, 2, 3])],
     'on resume' => ['resume', uploadSessionEnvelope([2, 3], [['part_number' => 1, 'etag' => 'srv-etag-1']])],
@@ -281,15 +279,14 @@ it('uses an explicit contentType override instead of guessing from the extension
 });
 
 it('uploads an audio file as an Audio Track of a Video, with its length', function (): void {
-    fakeStorage();
     $track = OpenApiSpec::answer('v1.videos.audio-track-uploads.finalize')[1];
-    Saloon::fake([
+    fakeLakeview([
         CreateUploadRequest::class => MockResponse::make(uploadSessionEnvelope([1, 2, 3], purpose: 'audio_track'), 201),
         FinalizeUploadRequest::class => MockResponse::make($track, 201),
     ]);
     $file = tempUploadFile('0123456789', '.mp3');
 
-    $read = (new Lakeview('https://example.test/api/v1', 'tok'))->multipartUpload()->audioTrack('vid-1', $file, 95);
+    $read = (new Lakeview('https://example.test/api/v1', 'tok', fakeStorage()))->multipartUpload()->audioTrack('vid-1', $file, 95);
 
     expect($read->id)->toBe($track['data']['id'])
         ->and(sentBody(CreateUploadRequest::class))->toBe(['file_name' => basename($file), 'file_size' => 10, 'content_type' => 'audio/mpeg'])
