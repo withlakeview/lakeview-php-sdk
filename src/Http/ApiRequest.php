@@ -35,7 +35,7 @@ abstract class ApiRequest extends Request
     /** Seconds for one such try. Lakeview waits up to 25 seconds for storage to put the parts together. */
     private const float FINISH_TIMEOUT = 26.0;
 
-    /** Seconds that must be left for another try: the longest wait the SDK adds by itself, and a second for the answer. */
+    /** Seconds that must be left for another try: half a second for the longest wait between two tries, and one for the answer. */
     private const float NEXT_TRY = 1.5;
 
     protected ?string $idempotencyKey = null;
@@ -80,14 +80,15 @@ abstract class ApiRequest extends Request
         }
     }
 
-    /** Whether another try, after a wait of this many seconds, still fits in the time the call has. */
-    public function hasTimeToTryAgain(int $wait): bool
+    /**
+     * Allows another try after a wait of this many seconds, or refuses it when it does not fit in
+     * the time the call has. An allowed try keeps the time of the call it belongs to.
+     */
+    public function allowAnotherTry(int $wait): bool
     {
-        if (! $this->finishesUpload()) {
-            return true;
-        }
+        $this->triesAgain = ! $this->finishesUpload() || $this->secondsLeft() >= $wait + self::NEXT_TRY;
 
-        return $this->triesAgain = $wait + self::NEXT_TRY <= $this->secondsLeft();
+        return $this->triesAgain;
     }
 
     /**
@@ -96,13 +97,15 @@ abstract class ApiRequest extends Request
      */
     public function adviceAfterFailure(): string
     {
-        if (preg_match('#/([^/]+)/finalize$#', $this->resolveEndpoint(), $matches) === 1) {
-            return " Lakeview may still finish this upload, so don't upload the file again. Read its Upload Session with uploads()->get('{$matches[1]}'): `completed` means it worked, `uploading` means you can finalize it again.";
+        if (! $this->finishesUpload()) {
+            return '';
         }
+        $statuses = '`completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that you can send this call again, and `failed` or `cancelled` that you need a new upload.';
+        $endpoint = explode('/', $this->resolveEndpoint());
 
-        return $this->finishesUpload()
-            ? " Lakeview may still replace the Source, so don't upload the file again. Read the Upload Session you sent with uploads()->get(): `completed` means the replacement has started, `uploading` means you can send this call again."
-            : '';
+        return array_pop($endpoint) === 'finalize'
+            ? " Don't upload the file again before you read its Upload Session with uploads()->get('".array_pop($endpoint)."'): {$statuses}"
+            : " Don't upload the file again before you read the Upload Session you sent, with uploads()->get(): {$statuses}";
     }
 
     /**

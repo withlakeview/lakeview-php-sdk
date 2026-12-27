@@ -97,7 +97,7 @@ try {
 
 A request is tried up to 3 times when the answer says it can be retried (or is a 429 or 5xx without saying), or when no answer arrives. Only the last failure is thrown.
 
-Finalizing an upload (also through `multipartUpload()`) and `videos()->replaceSource()` can take Lakeview 25 seconds. The SDK gives each of these calls 29 seconds in all, tries included. After a retryable error, Lakeview may still do the work: do not upload the file again. Read the Upload Session with `uploads()->get($id)`; the error's message names it after a finalize. `completed` means it worked, `uploading` means the call can be sent again.
+Finalizing an upload (also through `multipartUpload()`) and `videos()->replaceSource()` can take Lakeview 25 seconds. The SDK gives each of these calls 29 seconds in all, tries included. After a retryable error, Lakeview may still do the work: do not upload the file again before you read the Upload Session with `uploads()->get($id)`; the error's message names it after a finalize. `completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that the call can be sent again, and `failed` or `cancelled` that a new upload is needed.
 
 ## Webhooks
 

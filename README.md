@@ -102,7 +102,7 @@ try {
 }
 ```
 
-When an upload ends with a retryable error, Lakeview may still finish it. Don't upload the file again: the error's message names the Upload Session to read, and its status says what happened.
+When finalizing an upload or replacing a Video's Source ends with a retryable error, Lakeview may still do it. Read the Upload Session before you upload the file again. The error's message says what each status means, and names the Upload Session after a finalize.
 
 ### Ask what a call would cost
 

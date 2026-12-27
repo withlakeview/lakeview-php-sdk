@@ -75,7 +75,7 @@ function failureOf(Closure $call): array
 dataset('calls that finish an upload', [
     'finalize' => ['v1.uploads.finalize', static fn (Lakeview $lakeview): mixed => $lakeview->uploads()->finalize('ses-1', ['parts' => []]), "uploads()->get('ses-1')"],
     'finalize an audio track' => ['v1.videos.audio-track-uploads.finalize', static fn (Lakeview $lakeview): mixed => $lakeview->audioTracks()->finalizeUpload('vid-1', 'ses-1', ['parts' => [], 'declared_duration_seconds' => 9]), "uploads()->get('ses-1')"],
-    'replace the Source' => ['v1.videos.replaceSource', static fn (Lakeview $lakeview): mixed => $lakeview->videos()->replaceSource('vid-1', ['upload_session_id' => 'ses-1', 'parts' => []]), 'the replacement has started'],
+    'replace the Source' => ['v1.videos.replaceSource', static fn (Lakeview $lakeview): mixed => $lakeview->videos()->replaceSource('vid-1', ['upload_session_id' => 'ses-1', 'parts' => []]), 'the Upload Session you sent'],
 ]);
 
 it('waits for an answer that takes 25 seconds', function (string $operation, Closure $call): void {
@@ -92,7 +92,7 @@ it('ends within 29 seconds and says where to look, when no answer comes', functi
     [$error, $seconds] = failureOf($call);
 
     expect([$error->kind, $error->retryable, $seconds])->toBe(['transport', true, 29.0])
-        ->and($error->getMessage())->toContain("don't upload the file again", $advice)
+        ->and($error->getMessage())->toContain("Don't upload the file again", 'finalizing', 'failed', $advice)
         ->and(array_column($tries->getArrayCopy(), 'limit'))->toBe([26.0, 2.75])
         ->and($tries[0]['key'])->not->toBeNull()
         ->and($tries[1]['key'])->toBe($tries[0]['key']);

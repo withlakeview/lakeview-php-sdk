@@ -155,7 +155,7 @@ final class LakeviewConnector extends Connector
             return false;
         }
         $wait = $error->retryAfterSeconds ?? 0;
-        if ($request instanceof ApiRequest && ! $request->hasTimeToTryAgain($wait)) {
+        if ($request instanceof ApiRequest && ! $request->allowAnotherTry($wait)) {
             return false;
         }
         if ($wait > 0) {
