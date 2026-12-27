@@ -82,7 +82,7 @@ it('fails a PUT whose response carries no ETag, keeping the status', function ()
 it('classifies a failed PUT by its status', function (?int $status, bool $retryable): void {
     fakeStorageCapturingOptions(static fn (Request $request): mixed => $status === null
         ? connectFault($request)
-        : Http::response('', $status));
+        : Http::response('', $status, ['ETag' => '"part-1"']));
 
     $caught = catchStoragePutFailure();
 
@@ -90,6 +90,7 @@ it('classifies a failed PUT by its status', function (?int $status, bool $retrya
         ->and($caught->status)->toBe($status)
         ->and($caught->retryable)->toBe($retryable);
 })->with([
+    'redirect, which is not followed' => [307, false],
     'expired URL' => [403, false],
     'request timeout' => [408, true],
     'too many requests' => [429, true],

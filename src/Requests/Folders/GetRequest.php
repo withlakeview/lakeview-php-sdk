@@ -35,7 +35,7 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): FolderData
     {
-        return $this->one($response, FolderData::fromJsonApi(...));
+        return $this->one($response, FolderData::fromJsonApi(...), included: true);
     }
 
     /** @return array<string, string> */

@@ -128,7 +128,11 @@ final class LakeviewConnector extends Connector
             if (! array_key_exists('next_cursor', $meta)) {
                 throw LakeviewException::missingField('next_cursor')->withStatus($response->status());
             }
-            $cursor = $meta['next_cursor'] === null ? null : (string) $meta['next_cursor'];
+            $cursor = $meta['next_cursor'];
+            if ($cursor !== null && ! is_scalar($cursor)) {
+                throw new LakeviewException('The server sent a `meta.next_cursor` that is no text, so the rest of the list cannot be read.', 'list_paging');
+            }
+            $cursor = $cursor === null ? null : (string) $cursor;
             // Following an empty cursor, or one already followed, would ask for the same pages without end.
             if ($cursor === '' || ($cursor !== null && isset($followed[$cursor]))) {
                 throw new LakeviewException('The server sent an empty `meta.next_cursor`, or one it had already sent, so the rest of the list cannot be read.', 'list_paging');
@@ -231,7 +235,8 @@ final class LakeviewConnector extends Connector
         } catch (FatalRequestException $exception) {
             throw new LakeviewException('No answer arrived from Lakeview on any try.', 'transport', retryable: true, previous: $exception);
         }
-        if ($response->failed()) {
+        // Not failed(): a redirect that is not followed has no answer in it either.
+        if (! $response->successful()) {
             throw LakeviewException::fromResponse($response);
         }
 

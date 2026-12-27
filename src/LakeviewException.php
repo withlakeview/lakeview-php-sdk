@@ -108,9 +108,10 @@ final class LakeviewException extends RuntimeException
         }
         $title = $error->stringOrNull('title');
         $detail = $error->stringOrNull('detail');
+        $reason = $detail === null || $detail === '' ? (string) $title : $detail;
 
         return new self(
-            message: "Lakeview answered {$status} ({$kind})".($detail ?? $title ?? '' ? ': '.($detail ?? $title) : '.'),
+            message: "Lakeview answered {$status} ({$kind})".($reason === '' ? '.' : ": {$reason}"),
             kind: $kind,
             errorCode: $code,
             status: $status,

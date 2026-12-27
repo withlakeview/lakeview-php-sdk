@@ -43,7 +43,7 @@ final class CreateRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): FolderData
     {
-        return $this->one($response, FolderData::fromJsonApi(...));
+        return $this->one($response, FolderData::fromJsonApi(...), included: true);
     }
 
     /** @return array<string, mixed> */

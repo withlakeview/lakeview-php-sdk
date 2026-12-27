@@ -69,29 +69,34 @@ abstract class ApiRequest extends Request
     /**
      * @template R
      *
-     * @param  Closure(array<string, mixed>, array<int, array<string, mixed>>): R  $reader
+     * @param  Closure(array<string, mixed>, array<int, array<string, mixed>>=): R  $reader
+     * @param  bool  $included  Whether the reader takes the answer's `included`. Given to one that doesn't, it would
+     *                          stand in a stack trace with its credentials in the open.
      * @return R
      */
-    protected function one(Response $response, Closure $reader): mixed
+    protected function one(Response $response, Closure $reader, bool $included = false): mixed
     {
-        return $reader((array) $response->json('data'), (array) $response->json('included'));
+        $data = (array) $response->json('data');
+
+        return $included ? $reader($data, (array) $response->json('included')) : $reader($data);
     }
 
     /**
      * @template R
      *
-     * @param  Closure(array<string, mixed>, array<int, array<string, mixed>>): R  $reader
+     * @param  Closure(array<string, mixed>, array<int, array<string, mixed>>=): R  $reader
+     * @param  bool  $included  As in `one()`.
      * @return list<R>
      */
-    protected function many(Response $response, Closure $reader): array
+    protected function many(Response $response, Closure $reader, bool $included = false): array
     {
-        $included = (array) $response->json('included');
+        $related = $included ? [(array) $response->json('included')] : [];
 
         // A loop, not array_map(): a stack trace records the arguments of array_map(), which
         // would be every resource of the answer with its credentials.
         $read = [];
         foreach ((array) $response->json('data') as $resource) {
-            $read[] = $reader($resource, $included);
+            $read[] = $reader($resource, ...$related);
         }
 
         return $read;

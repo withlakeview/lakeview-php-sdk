@@ -36,7 +36,7 @@ final class ListRequest extends ApiRequest
     /** @return list<FolderData> */
     public function read(Response $response): array
     {
-        return $this->many($response, FolderData::fromJsonApi(...));
+        return $this->many($response, FolderData::fromJsonApi(...), included: true);
     }
 
     /** @return array<string, string> */

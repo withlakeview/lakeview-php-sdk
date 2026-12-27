@@ -49,7 +49,7 @@ final class PresignedStorage
             throw self::failure("Storage PUT to {$safeUrl} failed before a response was received (".$exception::class.').');
         }
 
-        if ($response->failed()) {
+        if (! $response->successful()) {
             throw self::failure("Storage PUT to {$safeUrl} failed with HTTP {$response->status()}.", $response->status());
         }
 

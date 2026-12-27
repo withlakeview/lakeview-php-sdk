@@ -44,7 +44,7 @@ final class MoveToFolderRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): VideoData
     {
-        return $this->one($response, VideoData::fromJsonApi(...));
+        return $this->one($response, VideoData::fromJsonApi(...), included: true);
     }
 
     /** @return array<string, mixed> */
