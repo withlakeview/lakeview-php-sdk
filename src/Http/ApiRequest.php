@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Http;
 
 use Closure;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Lakeview\Sdk\LakeviewException;
 use Saloon\Data\MultipartValue;
@@ -25,7 +26,25 @@ abstract class ApiRequest extends Request
     /** Seconds for Lakeview to answer a request that carries a file: the file has to travel, and Lakeview may check it first. */
     private const int FILE_REQUEST_TIMEOUT = 300;
 
+    /**
+     * Seconds for all tries of a call that finishes an upload, waits included. PHP may end a web
+     * request after 30 seconds, and an SDK error tells the caller more than that does.
+     */
+    private const float FINISH_BUDGET = 29.0;
+
+    /** Seconds for one such try. Lakeview waits up to 25 seconds for storage to put the parts together. */
+    private const float FINISH_TIMEOUT = 26.0;
+
+    /** Seconds that must be left for another try: the longest wait the SDK adds by itself, and a second for the answer. */
+    private const float NEXT_TRY = 1.5;
+
     protected ?string $idempotencyKey = null;
+
+    /** When a call that finishes an upload has used its time. */
+    private ?Carbon $deadline = null;
+
+    /** True from the moment another try is allowed until it is sent. */
+    private bool $triesAgain = false;
 
     /**
      * Reads the successful answer.
@@ -50,6 +69,40 @@ abstract class ApiRequest extends Request
         if ($pendingRequest->body() instanceof MultipartBodyRepository) {
             $pendingRequest->config()->add('timeout', self::FILE_REQUEST_TIMEOUT);
         }
+
+        if ($this->finishesUpload()) {
+            // The same instance can be sent a second time, and that call has its own time.
+            if (! $this->triesAgain) {
+                $this->deadline = Carbon::now()->addMilliseconds((int) (self::FINISH_BUDGET * 1000));
+            }
+            $this->triesAgain = false;
+            $pendingRequest->config()->add('timeout', min(self::FINISH_TIMEOUT, $this->secondsLeft()));
+        }
+    }
+
+    /** Whether another try, after a wait of this many seconds, still fits in the time the call has. */
+    public function hasTimeToTryAgain(int $wait): bool
+    {
+        if (! $this->finishesUpload()) {
+            return true;
+        }
+
+        return $this->triesAgain = $wait + self::NEXT_TRY <= $this->secondsLeft();
+    }
+
+    /**
+     * What to do after a failure of a call that finishes an upload, and nothing for any other
+     * call. Lakeview may still do the work, so a caller who uploads the file again can get it twice.
+     */
+    public function adviceAfterFailure(): string
+    {
+        if (preg_match('#/([^/]+)/finalize$#', $this->resolveEndpoint(), $matches) === 1) {
+            return " Lakeview may still finish this upload, so don't upload the file again. Read its Upload Session with uploads()->get('{$matches[1]}'): `completed` means it worked, `uploading` means you can finalize it again.";
+        }
+
+        return $this->finishesUpload()
+            ? " Lakeview may still replace the Source, so don't upload the file again. Read the Upload Session you sent with uploads()->get(): `completed` means the replacement has started, `uploading` means you can send this call again."
+            : '';
     }
 
     /**
@@ -126,5 +179,17 @@ abstract class ApiRequest extends Request
         }
 
         return $parts;
+    }
+
+    /** These calls are answered only when storage has put the uploaded parts together. */
+    private function finishesUpload(): bool
+    {
+        return $this->method === Method::POST && preg_match('#/(finalize|replace-source)$#', $this->resolveEndpoint()) === 1;
+    }
+
+    /** At least a millisecond, because a time limit of 0 means none. */
+    private function secondsLeft(): float
+    {
+        return max(0.001, Carbon::now()->diffInMilliseconds($this->deadline) / 1000);
     }
 }

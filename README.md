@@ -102,6 +102,8 @@ try {
 }
 ```
 
+When an upload ends with a retryable error, Lakeview may still finish it. Don't upload the file again: the error's message names the Upload Session to read, and its status says what happened.
+
 ### Ask what a call would cost
 
 A call that can cost something has a dry run beside it. It starts nothing and returns the cost estimate.
@@ -235,7 +237,7 @@ $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' 
 | `webhook.tolerance` | `LAKEVIEW_SDK_WEBHOOK_TOLERANCE` | How many seconds the time in `Lakeview-Signature` may differ from your server's clock. Defaults to 300. |
 | `webhook.require_timestamp` | `LAKEVIEW_SDK_WEBHOOK_REQUIRE_TIMESTAMP` | `true` refuses a delivery without `Lakeview-Signature`. Defaults to `false`. |
 
-`php artisan vendor:publish --tag=lakeview-sdk-config` copies the file to `config/lakeview-sdk.php`. An API call allows 8 seconds for an answer, and 300 seconds when it carries a file.
+`php artisan vendor:publish --tag=lakeview-sdk-config` copies the file to `config/lakeview-sdk.php`. An API call allows 8 seconds for an answer, and 300 seconds when it carries a file. A call that finalizes an upload or replaces a Video's Source has 29 seconds in all, tries included.
 
 ### Testing your app
 

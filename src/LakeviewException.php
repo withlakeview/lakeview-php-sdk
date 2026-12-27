@@ -85,8 +85,12 @@ final class LakeviewException extends RuntimeException
         parent::__construct($message, 0, $previous);
     }
 
-    /** The error an error answer of the API stands for. A body that is no error document reads as `unknown`. */
-    public static function fromResponse(Response $response): self
+    /**
+     * The error an error answer of the API stands for. A body that is no error document reads as `unknown`.
+     *
+     * @param  string  $advice  Ends the message when another try can work.
+     */
+    public static function fromResponse(Response $response, string $advice = ''): self
     {
         try {
             $body = $response->json();
@@ -102,6 +106,7 @@ final class LakeviewException extends RuntimeException
         $kind = isset(self::CATEGORIES[$code]) ? $code : 'unknown';
         $status = $response->status();
         $retryable = $meta->raw('retryable');
+        $retryable = is_bool($retryable) ? $retryable : ($status === 429 || $status >= 500);
         $seconds = $meta->raw('retry_after_seconds');
         if (! is_numeric($seconds)) {
             $seconds = $response->header('Retry-After');
@@ -111,7 +116,7 @@ final class LakeviewException extends RuntimeException
         $reason = $detail === null || $detail === '' ? (string) $title : $detail;
 
         return new self(
-            message: "Lakeview answered {$status} ({$kind})".($reason === '' ? '.' : ": {$reason}"),
+            message: "Lakeview answered {$status} ({$kind})".($reason === '' ? '.' : ": {$reason}").($retryable ? $advice : ''),
             kind: $kind,
             errorCode: $code,
             status: $status,
@@ -119,7 +124,7 @@ final class LakeviewException extends RuntimeException
             title: $title,
             detail: $detail,
             remediation: $meta->stringOrNull('remediation'),
-            retryable: is_bool($retryable) ? $retryable : ($status === 429 || $status >= 500),
+            retryable: $retryable,
             // Rounded up and kept between 1 and 300 seconds, so one hint can neither spin nor hold the caller.
             retryAfterSeconds: is_numeric($seconds) ? (int) max(1, min(300, ceil((float) $seconds))) : null,
             docsUrl: $error->object('links')->stringOrNull('about'),

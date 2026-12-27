@@ -146,18 +146,23 @@ final class LakeviewConnector extends Connector
     /**
      * Tries again when the answer's `meta.retryable` says so, and without it on a 429 or a 5xx.
      * Saloon sets its backoff before the first try, so the delay the server asks for is slept here.
+     * A call that finishes an upload is tried again only while its time lasts.
      */
     public function handleRetry(FatalRequestException|RequestException $exception, Request $request): bool
     {
-        if ($exception instanceof FatalRequestException) {
-            return true;
+        $error = $exception instanceof RequestException ? LakeviewException::fromResponse($exception->getResponse()) : null;
+        if ($error instanceof LakeviewException && ! $error->retryable) {
+            return false;
         }
-        $error = LakeviewException::fromResponse($exception->getResponse());
-        if ($error->retryable && $error->retryAfterSeconds !== null) {
-            Sleep::for($error->retryAfterSeconds)->seconds();
+        $wait = $error->retryAfterSeconds ?? 0;
+        if ($request instanceof ApiRequest && ! $request->hasTimeToTryAgain($wait)) {
+            return false;
+        }
+        if ($wait > 0) {
+            Sleep::for($wait)->seconds();
         }
 
-        return $error->retryable;
+        return true;
     }
 
     /** Without a token the request goes out unauthenticated. */
@@ -233,11 +238,11 @@ final class LakeviewConnector extends Connector
         try {
             $response = $this->send($request);
         } catch (FatalRequestException $exception) {
-            throw new LakeviewException('No answer arrived from Lakeview on any try.', 'transport', retryable: true, previous: $exception);
+            throw new LakeviewException('No answer arrived from Lakeview on any try.'.$request->adviceAfterFailure(), 'transport', retryable: true, previous: $exception);
         }
         // Not failed(): a redirect that is not followed has no answer in it either.
         if (! $response->successful()) {
-            throw LakeviewException::fromResponse($response);
+            throw LakeviewException::fromResponse($response, $request->adviceAfterFailure());
         }
 
         return $response;
