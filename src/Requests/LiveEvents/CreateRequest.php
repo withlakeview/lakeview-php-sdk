@@ -13,6 +13,7 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
+use SensitiveParameter;
 
 /**
  * `POST /live-events`: Create a Live Event.
@@ -26,9 +27,9 @@ final class CreateRequest extends ApiRequest implements HasBody
     #[Override]
     protected Method $method = Method::POST;
 
-    /** @param  array{source: string, expected_viewers?: ?int, title: string, scheduled_start_at: string, planned_minutes?: ?int, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload */
+    /** @param  array{source: string, expected_viewers?: ?int, title: string, scheduled_start_at: string, planned_minutes?: ?int, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, participants_told?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload */
     public function __construct(
-        private readonly array $payload,
+        #[SensitiveParameter] private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

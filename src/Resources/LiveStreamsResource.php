@@ -25,8 +25,10 @@ final readonly class LiveStreamsResource
      * Add a restream destination.
      *
      * Pushes the stream's feed to another platform too, such as LinkedIn, YouTube or Facebook.
-     * Every kind of live stream can have up to 5. A 6th is a 422. The change takes effect the next
-     * time the feed connects.
+     * Every kind of live stream can have up to 5. A 6th is a 422, and so is a stream of a team with
+     * dedicated live machines, or of any team while Lakeview does not send live events on. A stream
+     * that Lakeview Engine sends takes the change within seconds, any other the next time its feed
+     * connects.
      *
      * @param  array{label: string, platform: string, url: string, stream_key: string}  $payload
      *
@@ -40,8 +42,9 @@ final readonly class LiveStreamsResource
     /**
      * Change a restream destination.
      *
-     * Changes its label, its address or its stream key. Send only the fields that change. The
-     * change takes effect the next time the feed connects.
+     * Changes its label, its address or its stream key. Send only the fields that change. A
+     * stream that Lakeview Engine sends takes the change within seconds, any other the next time
+     * its feed connects.
      *
      * @param  array{label?: string, url?: string, stream_key?: string}  $payload
      *
@@ -175,11 +178,11 @@ final readonly class LiveStreamsResource
      * be reserved, you get the same status the dashboard returns. When the meeting provider can't
      * start the bot, you get a 502 with `live_bridge_dispatch_failed`.
      *
-     * @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, expected_viewers?: ?int, in_english: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{title: string, meeting_url: string, layout: string, start: string, scheduled_start_at?: ?string, planned_minutes?: ?int, expected_viewers?: ?int, in_english: bool, participants_told?: bool, restream_from?: ?string, screen_share?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
      *
      * @throws LakeviewException
      */
-    public function meeting(array $payload, ?string $idempotencyKey = null): LiveStreamData
+    public function meeting(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveStreamData
     {
         return $this->connector->ask(new LiveStreams\MeetingRequest($payload, $idempotencyKey));
     }
@@ -232,7 +235,8 @@ final readonly class LiveStreamsResource
     /**
      * Remove a restream destination.
      *
-     * The feed stops going there the next time it connects. Returns no content.
+     * A stream that Lakeview Engine sends stops going there within seconds, any other the next time
+     * its feed connects. Returns no content.
      *
      * @throws LakeviewException
      */

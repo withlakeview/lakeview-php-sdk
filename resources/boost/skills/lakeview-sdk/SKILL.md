@@ -194,6 +194,7 @@ $lakeview->liveEvents()->registrations($liveEventId); // List a Live Event's reg
 $lakeview->liveEvents()->replaceFile($liveEventId, $eventFileId, ['file' => $path]); // Replace a file. Returns EventFileData
 $lakeview->liveEvents()->reschedule($liveEventId, $payload); // Reschedule a Live Event. Returns LiveEventData
 $lakeview->liveEvents()->revokeGuestLink($liveEventId); // Revoke the Studio guest link
+$lakeview->liveEvents()->sendRegistrationLink($liveEventId, $registrationId); // Send a registrant their link again
 $lakeview->liveEvents()->shareFile($liveEventId, $eventFileId); // Show a prepared file to the viewers. Returns EventFileData
 $lakeview->liveEvents()->update($liveEventId, $payload); // Edit a Live Event. Returns LiveEventData
 ```
@@ -327,6 +328,12 @@ $lakeview->videos()->turnOffPublicLink($videoId); // Turn off a Video's public l
 $lakeview->videos()->turnOnPublicLink($videoId); // Turn on a Video's public link. Returns PublicLinkData
 $lakeview->videos()->update($videoId, $payload, $include); // Update a Video's metadata. Returns VideoData
 $lakeview->videos()->watchLinks($videoId); // List a Video's watch links. Returns list<WatchLinkData>
+```
+
+### `viewers()`
+
+```php
+$lakeview->viewers()->delete($viewerRef); // Delete a viewer
 ```
 
 ### `webhookEndpoints()`

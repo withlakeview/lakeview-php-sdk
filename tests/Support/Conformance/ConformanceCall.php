@@ -121,10 +121,11 @@ final class ConformanceCall
 
         return match ($call['resource'].'.'.$call['method']) {
             'videos.get' => ['id' => $lakeview->videos()->get($args['video_id'])->id],
-            'videos.delete' => $lakeview->videos()->delete($args['video_id']),
+            'videos.delete' => $lakeview->videos()->delete($args['video_id'], $args['idempotency_key'] ?? null),
             'videos.renditions' => $this->ids($lakeview->videos()->renditions($args['video_id'])),
             'videos.list' => $this->ids($lakeview->videos()->list(tags: $args['tags'] ?? [], include: $args['include'] ?? [])),
             'stats.dailyRows' => $this->ids($lakeview->stats()->dailyRows()),
+            'audioTracks.upload' => ['id' => $lakeview->multipartUpload()->audioTrack($args['video_id'], $this->sandbox.'/in/'.$args['file'], $args['duration_seconds'])->id],
             'liveEvents.list' => $this->ids($lakeview->liveEvents()->list()),
             'liveEvents.createRegistration' => $this->idAndJoinUrl($lakeview->liveEvents()->createRegistration(
                 $args['live_event_id'],

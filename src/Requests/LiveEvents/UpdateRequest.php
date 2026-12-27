@@ -26,7 +26,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     #[Override]
     protected Method $method = Method::PATCH;
 
-    /** @param  array{title?: string, description?: ?string, registration_mode?: string, sso_connections?: list<string>, room_features?: array{chat?: bool, qa?: bool, polls?: bool, reactions?: bool, cta?: bool, qa_hold?: bool}, custom_fields?: array<string, mixed>}  $payload */
+    /** @param  array{title?: string, description?: ?string, registration_mode?: string, registration_limit?: ?int, sso_connections?: list<string>, room_features?: array{chat?: bool, qa?: bool, polls?: bool, reactions?: bool, cta?: bool, qa_hold?: bool}, custom_fields?: array<string, mixed>}  $payload */
     public function __construct(
         private readonly string $liveEventId,
         private readonly array $payload = [],

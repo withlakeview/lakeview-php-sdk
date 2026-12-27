@@ -17,6 +17,8 @@ final readonly class LiveStreamBridgeData
      * @param  string  $platform  The meeting service: `zoom`, `teams` or `meet`.
      * @param  bool  $inEnglish  Whether the call is in English, as said when it was booked. Only an English call has a live transcript. Captions for any other call are made from the recording.
      * @param  ?string  $recordingSource  Which recording the stream's replay came from: `meeting_provider` (the meeting service's recording) or `engine` (Engine's own recording of the broadcast, used when the meeting service had none). Null until a recording is picked.
+     * @param  ?string  $participantsToldAt  When you confirmed, with `participants_told`, that the people in the call are told it is recorded and shown live. Null when nobody confirmed it.
+     * @param  ?string  $chatNotice  What became of the message the bot writes in the call's chat when it joins, which says that the call is recorded and shown live: `sent` or `failed`. `sent` means the meeting service took it, not that everyone saw it. Null until the bot is in the call.
      */
     public function __construct(
         public string $status,
@@ -25,6 +27,8 @@ final readonly class LiveStreamBridgeData
         public string $platform,
         public bool $inEnglish,
         public ?string $recordingSource,
+        public ?string $participantsToldAt,
+        public ?string $chatNotice,
     ) {}
 
     /**
@@ -43,6 +47,8 @@ final readonly class LiveStreamBridgeData
             platform: $attrs->string('platform'),
             inEnglish: $attrs->bool('in_english'),
             recordingSource: $attrs->nullableString('recording_source'),
+            participantsToldAt: $attrs->nullableString('participants_told_at'),
+            chatNotice: $attrs->nullableString('chat_notice'),
         );
     }
 }

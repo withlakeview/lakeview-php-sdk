@@ -10,6 +10,7 @@ use Lakeview\Sdk\Data\ImportOperationData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Imports;
+use SensitiveParameter;
 
 /** Every operation of `imports`: each method sends one request, with retries, and returns its answer. */
 final readonly class ImportsResource
@@ -27,7 +28,7 @@ final readonly class ImportsResource
      *
      * @throws LakeviewException
      */
-    public function createFromUrl(array $payload, ?string $idempotencyKey = null): ImportOperationData
+    public function createFromUrl(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): ImportOperationData
     {
         return $this->connector->ask(new Imports\CreateFromUrlRequest($payload, $idempotencyKey));
     }

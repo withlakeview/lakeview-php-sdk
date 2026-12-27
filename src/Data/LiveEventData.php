@@ -22,6 +22,7 @@ final readonly class LiveEventData
      * @param  ?string  $endedAt  When the event ended. Null until it does.
      * @param  ?string  $pageUrl  The page you send people to: the sign-up page while people can register, otherwise the watch page. It is on your Team's own address when you have one. Null for a `failed` event, which has no page, and for an `embed_only` event, which people watch on your own site.
      * @param  bool  $embedOnly  Whether the event and its replay play only in embeds on your Team's allowed sites.
+     * @param  ?int  $registrationLimit  How many people can register for the event. Null for no limit.
      * @param  ?string  $liveStreamId  The Live Stream the event goes live on; go live and end with its calls. Null for a `video` event, which needs none, and for a `studio` event until the Studio first opens.
      * @param  ?string  $replayVideoId  The Video viewers watch as the replay: once the event is `replay_ready`, or for a `video` event, the Video it played once it has ended. Null before then, and again once the replay is deleted.
      * @param  ?LiveEventIngestData  $ingest  Where your encoder sends: the server address and the stream key. Set only on the answer that creates an `encoder` event, and shown once: store the stream key then. Null on every other answer.
@@ -38,6 +39,7 @@ final readonly class LiveEventData
         public ?string $endedAt,
         public ?string $pageUrl,
         public bool $embedOnly,
+        public ?int $registrationLimit,
         public ?string $liveStreamId,
         public ?string $replayVideoId,
         #[SensitiveParameter] public ?LiveEventIngestData $ingest,
@@ -64,6 +66,7 @@ final readonly class LiveEventData
             endedAt: $attrs->nullableString('ended_at'),
             pageUrl: $attrs->nullableString('page_url'),
             embedOnly: $attrs->bool('embed_only'),
+            registrationLimit: $attrs->nullableInt('registration_limit'),
             liveStreamId: $attrs->nullableString('live_stream_id'),
             replayVideoId: $attrs->nullableString('replay_video_id'),
             ingest: $attrs->nullableInto('ingest', LiveEventIngestData::fromArray(...)),

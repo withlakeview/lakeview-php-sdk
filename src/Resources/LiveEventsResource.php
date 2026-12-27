@@ -14,6 +14,7 @@ use Lakeview\Sdk\Data\StudioGuestLinkData;
 use Lakeview\Sdk\LakeviewConnector;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\LiveEvents;
+use SensitiveParameter;
 
 /** Every operation of `liveEvents`: each method sends one request, with retries, and returns its answer. */
 final readonly class LiveEventsResource
@@ -64,11 +65,11 @@ final readonly class LiveEventsResource
      * `form`), or with single sign-on when that is the Team's default; change it by updating
      * the event. A plan without webinars gets the `feature_not_on_plan` error.
      *
-     * @param  array{source: string, expected_viewers?: ?int, title: string, scheduled_start_at: string, planned_minutes?: ?int, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{source: string, expected_viewers?: ?int, title: string, scheduled_start_at: string, planned_minutes?: ?int, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, participants_told?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload
      *
      * @throws LakeviewException
      */
-    public function create(array $payload, ?string $idempotencyKey = null): LiveEventData
+    public function create(#[SensitiveParameter] array $payload, ?string $idempotencyKey = null): LiveEventData
     {
         return $this->connector->ask(new LiveEvents\CreateRequest($payload, $idempotencyKey));
     }
@@ -93,7 +94,7 @@ final readonly class LiveEventsResource
      * Signs a person up for the event and returns their join link. Lakeview emails them the
      * confirmation and the reminders before the start, as it does for the sign-up page, unless
      * you send `"notify": false`. Adding an email already signed up returns that registration
-     * with a 200 and sends nothing. An event that is open to everyone, that people join with an
+     * with a 200 and sends nothing. An event that has reached its `registration_limit`, is open to everyone, that people join with an
      * SSO login, or that is cancelled or over is a 409.
      *
      * @param  array{first_name: string, last_name: string, email: string, notify?: bool}  $payload
@@ -262,6 +263,20 @@ final readonly class LiveEventsResource
     }
 
     /**
+     * Send a registrant their link again.
+     *
+     * Emails the person the confirmation again, with the same join link, to the address on the
+     * registration. Works once a minute for each person: sooner is a 429. A person added with
+     * `"notify": false`, and an event nobody can join any more, are a 409. Returns no content.
+     *
+     * @throws LakeviewException
+     */
+    public function sendRegistrationLink(string $liveEventId, string $registrationId, ?string $idempotencyKey = null): void
+    {
+        $this->connector->ask(new LiveEvents\SendRegistrationLinkRequest($liveEventId, $registrationId, $idempotencyKey));
+    }
+
+    /**
      * Share a file.
      *
      * Shows a prepared file to the event's viewers, who get a notice with the file's name and find
@@ -282,12 +297,13 @@ final readonly class LiveEventsResource
     /**
      * Edit a Live Event.
      *
-     * Changes a scheduled event's title, description, how people register and which room features
-     * are on. Fields left out keep their value. Once someone has registered, how they register can
-     * no longer change. A `video` event takes its room setup from the event whose replay it plays,
-     * so it can't be edited here. An event that is no longer scheduled is a 409.
+     * Changes a scheduled event's title, description, how people register, how many can, and which
+     * room features are on. Fields left out keep their value. Once someone has registered, how they
+     * register can no longer change. A `video` event takes its room setup from the event whose
+     * replay it plays, so only its `title` and `registration_limit` change here. An event that is
+     * no longer scheduled is a 409, unless you send `registration_limit` on its own.
      *
-     * @param  array{title?: string, description?: ?string, registration_mode?: string, sso_connections?: list<string>, room_features?: array{chat?: bool, qa?: bool, polls?: bool, reactions?: bool, cta?: bool, qa_hold?: bool}, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{title?: string, description?: ?string, registration_mode?: string, registration_limit?: ?int, sso_connections?: list<string>, room_features?: array{chat?: bool, qa?: bool, polls?: bool, reactions?: bool, cta?: bool, qa_hold?: bool}, custom_fields?: array<string, mixed>}  $payload
      *
      * @throws LakeviewException
      */

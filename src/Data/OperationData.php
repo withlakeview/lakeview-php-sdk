@@ -7,13 +7,14 @@ declare(strict_types=1);
 namespace Lakeview\Sdk\Data;
 
 use Lakeview\Sdk\LakeviewException;
+use SensitiveParameter;
 
 final readonly class OperationData
 {
     /**
      * @param  string  $type  The kind of work this Operation tracks.
      * @param  string  $status  Where the work stands. `succeeded`, `failed` and `cancelled` are final; poll until you see one of them.
-     * @param  ?string  $statusReason  Why unfinished work is waiting, for example for processing capacity, so a poll that stays at 0% is not mistaken for a stuck one. Null when there is nothing to explain, and always null once the Operation has finished.
+     * @param  ?string  $statusReason  Always null: Lakeview gives no reason why work waits, and never sends the words listed here. Poll until `status` is final. The field and its words stay so that existing clients and SDKs keep working.
      * @param  OperationProgressData  $progress  How far the work has got, overall and for each stage.
      * @param  ?OperationResultData  $result  What the work produced, or null until the Operation has succeeded.
      * @param  ?OperationErrorData  $error  Why the Operation failed, or null unless it has.
@@ -21,6 +22,7 @@ final readonly class OperationData
      * @param  bool  $partial  True when the Operation succeeded with some stages incomplete; they are listed in `result.stages.incomplete`. False in every other case, also while the work is still running.
      * @param  ?OperationCostData  $cost  What the work used, read back from the usage ledger, or null until the Operation has finished. Its `verdict` is always `allowed`, and `meters` is empty when no usage was recorded.
      * @param  ?int  $preservedCaptionCount  Only in the answer to a replace-source call: how many captions a person wrote or uploaded were kept by the replace. The new Source may not match their timings, so they may need a review. Null in every other answer, also when the same Operation is polled later.
+     * @param  ?VideoData  $subject  The Video the work is for. Only in the answer to a call with `include=subject`. Only what the answer carries in `included`.
      */
     public function __construct(
         public string $id,
@@ -34,16 +36,19 @@ final readonly class OperationData
         public bool $partial,
         public ?OperationCostData $cost,
         public ?int $preservedCaptionCount,
+        #[SensitiveParameter] public ?VideoData $subject,
     ) {}
 
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.
+     * @param  array<int, array<string, mixed>>  $included  The answer's `included`.
      *
      * @throws LakeviewException When a field the API always sends is missing.
      */
-    public static function fromJsonApi(array $data): self
+    public static function fromJsonApi(#[SensitiveParameter] array $data, #[SensitiveParameter] array $included = []): self
     {
         $attrs = WireAttributes::ofResource($data);
+        $related = new RelatedResources($data, $included);
 
         return new self(
             id: $attrs->id(),
@@ -57,6 +62,7 @@ final readonly class OperationData
             partial: $attrs->bool('partial'),
             cost: $attrs->nullableInto('cost', OperationCostData::fromArray(...)),
             preservedCaptionCount: $attrs->nullableInt('preserved_caption_count'),
+            subject: $related->one('subject', VideoData::fromJsonApi(...)),
         );
     }
 }

@@ -106,8 +106,10 @@ final readonly class VideosResource
     /**
      * Delete a Video.
      *
-     * Deletes the Video and all its files, including the Source, and stops any processing still
-     * running. The files can't be recovered. Returns no content.
+     * The Video leaves the library at once, stops playing within about a minute, stops counting as
+     * storage, and any processing still running stops. It can't be brought back. Lakeview deletes
+     * its files, including the Source, 7 days later, unless it must keep them as evidence. Returns
+     * no content.
      *
      * @throws LakeviewException
      */

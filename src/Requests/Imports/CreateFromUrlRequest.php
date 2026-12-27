@@ -13,6 +13,7 @@ use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 use Saloon\Traits\Body\HasJsonBody;
+use SensitiveParameter;
 
 /**
  * `POST /imports`: Create a Video from a caller-controlled URL.
@@ -28,7 +29,7 @@ final class CreateFromUrlRequest extends ApiRequest implements HasBody
 
     /** @param  array{url: string}  $payload */
     public function __construct(
-        private readonly array $payload,
+        #[SensitiveParameter] private readonly array $payload,
         protected ?string $idempotencyKey = null,
     ) {}
 

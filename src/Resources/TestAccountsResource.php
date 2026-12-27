@@ -23,7 +23,6 @@ final readonly class TestAccountsResource
      * token and no body. The account can upload, caption, search and embed on localhost only,
      * every Video carries a TEST mark, and the account is deleted with everything in it when
      * it expires, unless a person opens `claim_url` first and keeps it as a Free account.
-     * Making one accepts the acceptable use policy.
      *
      * @throws LakeviewException
      */

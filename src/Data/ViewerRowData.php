@@ -12,7 +12,7 @@ final readonly class ViewerRowData
 {
     /**
      * @param  string  $viewerRef  The id your page passed to the player for this viewer, as it was sent.
-     * @param  int  $liveSecondsWatched  The seconds this viewer watched of the Live Stream the Video was recorded from: 60 for each minute of the live they watched, a minute counted once. 0 for a Video that was not recorded from a live.
+     * @param  int  $liveSecondsWatched  The seconds this viewer watched of the Live Stream the Video was recorded from. Each minute of the live they watched any part of counts as 60 seconds, once. 0 for a Video that was not recorded from a live. Do not add it to `on_demand_seconds_watched`: the same part can be in both.
      * @param  int  $onDemandSecondsWatched  The seconds of the Video this viewer has played, in any session or on any device. A part played again counts once. Exact to one hundredth of the Video's duration.
      * @param  ?string  $changedAt  When the nightly count last changed this row's viewing.
      */

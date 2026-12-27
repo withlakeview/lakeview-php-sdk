@@ -108,6 +108,11 @@ trait Resources
         return new VideosResource($this->connector());
     }
 
+    public function viewers(): ViewersResource
+    {
+        return new ViewersResource($this->connector());
+    }
+
     public function webhookEndpoints(): WebhookEndpointsResource
     {
         return new WebhookEndpointsResource($this->connector());

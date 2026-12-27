@@ -73,7 +73,8 @@ final readonly class StatsResource
      * on another day counts again. A Play without that hash counts as one viewer. The totals are
      * counted each night for finished UTC days, so today's viewing is not in them yet, unless
      * Lakeview counted today early by hand. A Video that was not recorded from a live answers in
-     * the same shape, with an empty `live` part.
+     * the same shape, with an empty `live` part. The totals stay after the Video is deleted, and
+     * this call still returns them.
      *
      * @throws LakeviewException
      */
@@ -91,8 +92,10 @@ final readonly class StatsResource
      * viewer, however often and on however many devices it was played. Viewing without a
      * `viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's
      * viewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter[viewer_ref]` for one viewer, or
-     * `filter[changed_since]` for the rows that changed since your last read. To get a percent,
-     * divide the seconds by the Video's `duration`.
+     * `filter[changed_since]` for the rows that changed since your last read. For a share
+     * of the Video, divide `on_demand_seconds_watched` by its `duration`. For a share of the live,
+     * divide `live_seconds_watched` by the time the Live Stream was on air. Never add the two.
+     * The rows stay after the Video is deleted, and this call still returns them.
      *
      * The API pages this list; the SDK reads every page into one list.
      *

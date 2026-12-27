@@ -36,7 +36,7 @@ final class RetryFailedRequest extends ApiRequest
 
     public function read(Response $response): OperationData
     {
-        return $this->one($response, OperationData::fromJsonApi(...), included: false);
+        return $this->one($response, OperationData::fromJsonApi(...));
     }
 
     /** @return array<string, string> */
