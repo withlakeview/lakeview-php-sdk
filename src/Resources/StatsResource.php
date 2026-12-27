@@ -91,8 +91,10 @@ final readonly class StatsResource
      * viewer, however often and on however many devices it was played. Viewing without a
      * `viewer_ref` has no row. The rows are counted each night for finished UTC days, so today's
      * viewing is not in them yet, unless Lakeview counted today early by hand. Pass `filter[viewer_ref]` for one viewer, or
-     * `filter[changed_since]` for the rows that changed since your last read. To get a percent,
-     * divide the seconds by the Video's `duration`.
+     * `filter[changed_since]` for the rows that changed since your last read. For a percent, divide
+     * the on-demand seconds by the Video's `duration`, and the live seconds by the time the live
+     * was on air. Never add the two: a certificate at 50% takes half of the live or half of the
+     * recording.
      *
      * The API pages this list; the SDK reads every page into one list.
      *
