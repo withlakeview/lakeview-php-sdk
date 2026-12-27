@@ -19,7 +19,6 @@ use Saloon\Http\Response;
  */
 final class CheckDuplicateRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function __construct(private readonly string $contentHash) {}

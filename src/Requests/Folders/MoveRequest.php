@@ -23,7 +23,6 @@ final class MoveRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PATCH;
 
     /**

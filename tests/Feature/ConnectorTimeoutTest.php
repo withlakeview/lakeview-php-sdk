@@ -17,7 +17,7 @@ test('a call to Lakeview gives up on a connect after 3 seconds and on an answer 
         }
     };
 
-    $config = new LakeviewConnector('https://example.test/api/v1', 'tok')->createPendingRequest($request)->config()->all();
+    $config = (new LakeviewConnector('https://example.test/api/v1', 'tok'))->createPendingRequest($request)->config()->all();
 
     expect($config)->toMatchArray(['connect_timeout' => 3, 'timeout' => 8]);
 });

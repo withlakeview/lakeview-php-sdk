@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Videos;
 
 use Lakeview\Sdk\Data\PublicLinkData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class TurnOnPublicLinkRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::PUT;
 
     public function __construct(

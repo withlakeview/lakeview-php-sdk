@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Capabilities;
 
 use Lakeview\Sdk\Data\CapabilityData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class ListRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function resolveEndpoint(): string

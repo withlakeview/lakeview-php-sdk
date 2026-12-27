@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Imports;
 
 use Lakeview\Sdk\Data\ImportOperationData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class RetryRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::POST;
 
     public function __construct(

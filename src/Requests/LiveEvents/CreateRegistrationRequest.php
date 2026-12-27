@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveEvents;
 
 use Lakeview\Sdk\Data\AddedLiveEventRegistrationData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class CreateRegistrationRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{first_name: string, last_name: string, email: string, notify?: bool}  $payload */

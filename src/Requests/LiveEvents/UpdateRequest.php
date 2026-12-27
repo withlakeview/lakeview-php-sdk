@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveEvents;
 
 use Lakeview\Sdk\Data\LiveEventData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class UpdateRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PATCH;
 
     /** @param  array{title?: string, description?: ?string, registration_mode?: string, registration_limit?: ?int, sso_connections?: list<string>, room_features?: array{chat?: bool, qa?: bool, polls?: bool, reactions?: bool, cta?: bool, qa_hold?: bool}, custom_fields?: array<string, mixed>}  $payload */

@@ -19,7 +19,6 @@ use Saloon\Http\Response;
  */
 final class GetRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     /** @param  list<string>  $include */

@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Videos;
 
 use Lakeview\Sdk\Data\ChaptersData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class ReplaceChaptersRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PUT;
 
     /** @param  array{chapters: list<array{start: float, title: string, description?: ?string}>}  $payload */

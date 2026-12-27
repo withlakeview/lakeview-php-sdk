@@ -19,7 +19,7 @@ function readmePhpSnippets(): array
 }
 
 it('has only PHP snippets that parse in the README', function (): void {
-    $parser = new ParserFactory()->createForHostVersion();
+    $parser = (new ParserFactory())->createForHostVersion();
     $broken = [];
 
     foreach (readmePhpSnippets() as $snippet) {

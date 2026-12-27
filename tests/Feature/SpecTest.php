@@ -63,7 +63,7 @@ function requestOf(array $operation, bool $dryRun = false): ApiRequest
 {
     $class = 'Lakeview\\Sdk\\Requests\\'.ucfirst((string) $operation['resource']).'\\'.ucfirst((string) $operation['method']).($dryRun ? 'DryRun' : '').'Request';
 
-    return new $class(...numberedArguments(new ReflectionClass($class)->getConstructor()));
+    return new $class(...numberedArguments((new ReflectionClass($class))->getConstructor()));
 }
 
 /**
@@ -163,7 +163,7 @@ it('keeps every field the spec marks as a credential out of dumps and stack-trac
     $check = function (object $data) use (&$check, &$hidden): void {
         expect(print_r($data, true))->not->toContain(OpenApiSpec::CREDENTIAL, $data::class.' prints a credential');
 
-        foreach (new ReflectionClass($data)->getConstructor()?->getParameters() ?? [] as $parameter) {
+        foreach ((new ReflectionClass($data))->getConstructor()?->getParameters() ?? [] as $parameter) {
             $value = $data->{$parameter->getName()};
             $holds = str_contains((string) json_encode($value), OpenApiSpec::CREDENTIAL);
 
@@ -202,7 +202,7 @@ it('keeps the credentials of a list out of the stack trace when one of its resou
     Saloon::fake(['*' => MockResponse::make($body, $status)]);
 
     try {
-        new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->list();
+        (new Lakeview('https://example.test/api/v1', 'tok'))->liveEvents()->list();
     } catch (LakeviewException $exception) {
     }
 
@@ -221,18 +221,18 @@ it('keeps the credentials of a list out of the stack trace when one of its resou
 
 it('keeps a request body out of stack-trace arguments only when the spec marks a credential in it', function (): void {
     $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
-    $sensitive = fn (?ReflectionMethod $method): bool => array_any(
+    $sensitive = fn (?ReflectionMethod $method): bool => array_filter(
         $method?->getParameters() ?? [],
         fn (ReflectionParameter $parameter): bool => $parameter->getName() === 'payload' && $parameter->getAttributes(SensitiveParameter::class) !== [],
-    );
+    ) !== [];
     $marked = [];
 
     foreach (specRequests() as $name => [$request, $operation, $dryRun]) {
         $body = $operation['body'] ?? ['fields' => []];
         $fields = ($body['kind'] ?? null) === 'ref' ? OpenApiSpec::schemas()[$body['schema']]['fields'] : $body['fields'];
-        $secret = array_any($fields, fn (array $field): bool => $field['secret'] ?? false);
+        $secret = array_filter($fields, fn (array $field): bool => $field['secret'] ?? false) !== [];
 
-        expect($sensitive(new ReflectionClass($request)->getConstructor()))->toBe($secret, "the request of {$name}")
+        expect($sensitive((new ReflectionClass($request))->getConstructor()))->toBe($secret, "the request of {$name}")
             ->and($sensitive(new ReflectionMethod($lakeview->{$operation['resource']}(), $operation['method'].($dryRun ? 'DryRun' : ''))))->toBe($secret, "the method of {$name}");
         if ($secret) {
             $marked[] = $name;
@@ -251,10 +251,10 @@ it('lets the caller set the Idempotency-Key of each operation the spec says read
     $taking = [];
 
     foreach (specRequests() as $name => [$request, $operation]) {
-        $takes = array_any(
-            new ReflectionClass($request)->getConstructor()?->getParameters() ?? [],
+        $takes = array_filter(
+            (new ReflectionClass($request))->getConstructor()?->getParameters() ?? [],
             fn (ReflectionParameter $parameter): bool => $parameter->getName() === 'idempotencyKey',
-        );
+        ) !== [];
 
         expect($takes)->toBe($operation['idempotency_key'], $name);
         if ($takes) {

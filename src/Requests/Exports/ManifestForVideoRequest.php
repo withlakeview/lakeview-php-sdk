@@ -19,7 +19,6 @@ use Saloon\Http\Response;
  */
 final class ManifestForVideoRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     /** @param  list<string>  $tiers */

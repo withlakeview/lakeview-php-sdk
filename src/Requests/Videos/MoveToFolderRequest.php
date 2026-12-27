@@ -23,7 +23,6 @@ final class MoveToFolderRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PUT;
 
     /**

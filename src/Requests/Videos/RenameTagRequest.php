@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Videos;
 
 use Lakeview\Sdk\Data\TagData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class RenameTagRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PATCH;
 
     /** @param  array{name: string}  $payload */

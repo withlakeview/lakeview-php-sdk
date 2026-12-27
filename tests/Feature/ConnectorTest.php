@@ -19,7 +19,7 @@ it('sends the token as a Bearer header, and no Authorization header without one'
     expect($mock->getLastPendingRequest()?->headers()->get('Authorization'))->toBe('Bearer tok')
         ->and($mock->getLastPendingRequest()?->headers()->get('Accept'))->toBe('application/vnd.api+json');
 
-    new LakeviewConnector('https://example.test/api/v1')->send(new ListRequest);
+    (new LakeviewConnector('https://example.test/api/v1'))->send(new ListRequest);
     expect($mock->getLastPendingRequest()?->headers()->get('Authorization'))->toBeNull();
 });
 
@@ -27,7 +27,7 @@ it('sends a caption file and its language as multipart parts', function (): void
     $mock = OpenApiSpec::fake();
     $file = tempUploadFile("WEBVTT\n\nHi", '.vtt');
 
-    new Lakeview('https://example.test/api/v1', 'tok')->assets()->attach('vid-1', ['language' => 'en', 'file' => $file]);
+    (new Lakeview('https://example.test/api/v1', 'tok'))->assets()->attach('vid-1', ['language' => 'en', 'file' => $file]);
 
     $parts = $mock->getLastPendingRequest()?->body()?->all();
     expect([$parts[0]->name, $parts[0]->value])->toBe(['language', 'en'])
@@ -38,7 +38,7 @@ it('sends an Event File as a multipart part, with 300 seconds for the answer', f
     $mock = OpenApiSpec::fake();
     $path = tempUploadFile('%PDF-1.4 a', '.pdf');
 
-    new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->{$method}(...[...$ids, ['file' => $path]]);
+    (new Lakeview('https://example.test/api/v1', 'tok'))->liveEvents()->{$method}(...[...$ids, ['file' => $path]]);
 
     $sent = $mock->getLastPendingRequest();
     $part = $sent?->body()?->all()[0];
@@ -107,7 +107,7 @@ it('throws on a redirect that was not followed, which carries no answer', functi
 it('ends a list whose next cursor is no text or number', function (): void {
     Saloon::fake(['*' => MockResponse::make(['data' => [], 'meta' => ['next_cursor' => ['page-2']]])]);
 
-    expect(fn (): mixed => new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->list())
+    expect(fn (): mixed => (new Lakeview('https://example.test/api/v1', 'tok'))->liveEvents()->list())
         ->toThrow(function (LakeviewException $exception): void {
             expect($exception->kind)->toBe('list_paging');
         });
@@ -125,7 +125,7 @@ it('keeps the included resources out of the stack trace of a reader that does no
     Saloon::fake(['*' => MockResponse::make(['data' => ['id' => 'end-1'], 'included' => [['signing_secret' => 'whsec_1']]])]);
 
     try {
-        new Lakeview('https://example.test/api/v1', 'tok')->webhookEndpoints()->get('end-1');
+        (new Lakeview('https://example.test/api/v1', 'tok'))->webhookEndpoints()->get('end-1');
         $this->fail('The answer lacks every field.');
     } catch (LakeviewException $exception) {
         $readers = array_filter($exception->getPrevious()?->getTrace() ?? [], fn (array $frame): bool => $frame['function'] === 'fromJsonApi');

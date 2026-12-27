@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Uploads;
 
 use Lakeview\Sdk\Data\UploadSessionData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class CreateSessionRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string}  $payload */

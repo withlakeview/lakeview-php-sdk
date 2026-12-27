@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\WebhookEndpoints;
 
 use Lakeview\Sdk\Data\WebhookEndpointData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class GetRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function __construct(private readonly string $webhookEndpointId) {}

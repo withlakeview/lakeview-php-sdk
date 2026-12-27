@@ -19,7 +19,6 @@ use Saloon\Http\Response;
  */
 final class RemoveEmbedOriginRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::DELETE;
 
     public function __construct(

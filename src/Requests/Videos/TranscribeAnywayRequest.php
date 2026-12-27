@@ -19,7 +19,6 @@ use Saloon\Http\Response;
  */
 final class TranscribeAnywayRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  list<string>  $include */

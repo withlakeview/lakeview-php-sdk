@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveEvents;
 
 use Lakeview\Sdk\Data\LiveEventData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -24,7 +23,6 @@ final class CreateRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{source: string, expected_viewers?: ?int, title: string, scheduled_start_at: string, planned_minutes?: ?int, timezone?: string, meeting_url?: string, layout?: string, screen_share?: string, in_english?: bool, participants_told?: bool, keep_recording?: bool, video_id?: string, prerecorded_label?: string, custom_fields?: array<string, mixed>}  $payload */

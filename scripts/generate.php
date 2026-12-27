@@ -152,9 +152,13 @@ function holdsSecret(array $type, array $schemas, array &$seen = []): bool
         }
     }
 
-    return array_any($parts, function (array $part) use ($schemas, &$seen): bool {
-        return holdsSecret($part, $schemas, $seen);
-    });
+    foreach ($parts as $part) {
+        if (holdsSecret($part, $schemas, $seen)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 function studly(string $name): string
@@ -214,7 +218,7 @@ function requestArguments(array $operation, array $schemas): array
 function requestClass(array $operation, bool $dryRun, array $schemas): string
 {
     $name = studly($operation['method']).($dryRun ? 'DryRun' : '').'Request';
-    $imports = ['Override', SALOON.'Enums\\Method', SALOON.'Http\\Response', SDK.'Http\\ApiRequest'];
+    $imports = [SALOON.'Enums\\Method', SALOON.'Http\\Response', SDK.'Http\\ApiRequest'];
     $traits = [];
     $implements = '';
     $methods = [];
@@ -300,6 +304,9 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
         $methods[] = "    /** @return array<string, string> */\n    #[Override]\n    protected function defaultHeaders(): array\n    {\n        return ['Prefer' => 'dry-run'];\n    }\n";
     }
 
+    if (str_contains(implode('', $methods), '#[Override]')) {
+        $imports[] = 'Override';
+    }
     $imports = array_unique($imports);
     sort($imports);
 
@@ -324,7 +331,7 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
         ."/**\n * {$about}\n *\n * @extends ApiRequest<{$reads}>\n */\n"
         ."final class {$name} extends ApiRequest{$implements}\n{\n"
         .implode('', array_map(fn (string $trait): string => "    use {$trait};\n\n", $traits))
-        ."    #[Override]\n    protected Method \$method = Method::{$operation['http_method']};\n\n"
+        ."    protected Method \$method = Method::{$operation['http_method']};\n\n"
         .$constructor
         .implode("\n", $methods)."}\n";
 }
@@ -537,7 +544,7 @@ function dataClass(string $class, array $properties, bool $model, bool $related 
     }
     $secrets = array_filter($properties, fn (array $property): bool => $property['secret']);
     $sensitive = $secrets === [] ? '' : '#[SensitiveParameter] ';
-    $sensitiveIncluded = array_any($secrets, fn (array $property): bool => str_starts_with($property['read'], '$related->')) ? '#[SensitiveParameter] ' : '';
+    $sensitiveIncluded = array_filter($secrets, fn (array $property): bool => str_starts_with($property['read'], '$related->')) !== [] ? '#[SensitiveParameter] ' : '';
     if (str_contains(implode('', $docs), '*/')) {
         throw new RuntimeException("generate: a description of {$class} would end its comment");
     }

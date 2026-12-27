@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveStreams;
 
 use Lakeview\Sdk\Data\RestreamDestinationData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -24,7 +23,6 @@ final class AddRestreamDestinationRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{label: string, platform: string, url: string, stream_key: string}  $payload */

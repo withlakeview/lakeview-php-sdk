@@ -10,7 +10,6 @@ use Illuminate\Support\Sleep;
 use JsonException;
 use Lakeview\Sdk\Data\WireAttributes;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Authenticator;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\Request\RequestException;
@@ -29,17 +28,13 @@ final class LakeviewConnector extends Connector
     /** How many times in all a page-numbered list is read from page 1 before the SDK gives up on one that keeps getting shorter. */
     private const int PAGED_LIST_READS = 3;
 
-    #[Override]
     public ?int $tries = 3;
 
-    #[Override]
     public ?int $retryInterval = 250;
 
-    #[Override]
     public ?bool $useExponentialBackoff = true;
 
     /** An error answer that won't be tried again comes back as a Response; `ask()` turns it into a LakeviewException. */
-    #[Override]
     public ?bool $throwOnMaxTries = false;
 
     /** Seconds to reach Lakeview. A caller often waits inside a web request, so an unreachable Lakeview must fail fast. */

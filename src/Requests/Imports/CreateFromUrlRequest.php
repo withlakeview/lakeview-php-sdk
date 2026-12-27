@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Imports;
 
 use Lakeview\Sdk\Data\ImportOperationData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -24,7 +23,6 @@ final class CreateFromUrlRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{url: string}  $payload */

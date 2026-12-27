@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveStreams;
 
 use Lakeview\Sdk\Data\LiveStreamData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class LinkRecordingRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PUT;
 
     /** @param  array{video_id: string}  $payload */

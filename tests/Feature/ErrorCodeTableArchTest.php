@@ -15,7 +15,7 @@ it('maps exactly the error codes the spec lists', function (): void {
         'components', 'schemas', 'ApiError', 'properties', 'errors', 'items', 'properties', 'code',
     ])['enum'];
 
-    $tableCodes = array_keys(new ReflectionClassConstant(LakeviewException::class, 'CATEGORIES')->getValue());
+    $tableCodes = array_keys((new ReflectionClassConstant(LakeviewException::class, 'CATEGORIES'))->getValue());
 
     expect(array_values(array_diff($specCodes, $tableCodes)))->toBe([], 'Spec error codes with no row in the table of codes.')
         ->and(array_values(array_diff($tableCodes, $specCodes)))->toBe([], 'Rows of the table for codes the spec does not list.');

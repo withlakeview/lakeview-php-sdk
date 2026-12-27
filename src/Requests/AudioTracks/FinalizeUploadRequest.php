@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\AudioTracks;
 
 use Lakeview\Sdk\Data\AudioTrackData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class FinalizeUploadRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{parts: list<array{part_number: int, etag: string}>, declared_duration_seconds: int}  $payload */

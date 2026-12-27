@@ -19,7 +19,6 @@ use Saloon\Http\Response;
  */
 final class PlaybackRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function __construct(

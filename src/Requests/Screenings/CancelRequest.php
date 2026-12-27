@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Screenings;
 
 use Lakeview\Sdk\Data\ScreeningData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class CancelRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::POST;
 
     public function __construct(

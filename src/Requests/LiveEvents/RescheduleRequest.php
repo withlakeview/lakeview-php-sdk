@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveEvents;
 
 use Lakeview\Sdk\Data\LiveEventData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class RescheduleRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{scheduled_start_at: string, planned_minutes?: ?int, timezone?: string, expected_viewers?: ?int}  $payload */

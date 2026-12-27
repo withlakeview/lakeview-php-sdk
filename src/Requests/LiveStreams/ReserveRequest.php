@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveStreams;
 
 use Lakeview\Sdk\Data\LiveStreamCredentialData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class ReserveRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{title: string, dvr_mode?: bool, source?: string, latency_tier?: string, field_schema_id?: string, custom_fields?: array<string, mixed>, scheduled_start_at?: ?string, planned_minutes?: ?int}  $payload */

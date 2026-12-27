@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Exports;
 
 use Lakeview\Sdk\Data\ExportOperationData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class CreateRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{tiers?: list<string>}  $payload */

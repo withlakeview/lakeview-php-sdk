@@ -23,7 +23,6 @@ final class RequestCaptionTranslationsDryRunRequest extends ApiRequest implement
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{target_languages: list<string>, audio_track_id?: ?string, retranslate?: bool, force?: bool}  $payload */

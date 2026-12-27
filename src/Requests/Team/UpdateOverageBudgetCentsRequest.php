@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Team;
 
 use Lakeview\Sdk\Data\TeamOverageBudgetData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class UpdateOverageBudgetCentsRequest extends ApiRequest implements HasBod
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PUT;
 
     /** @param  array{budget_cents?: ?int}  $payload */

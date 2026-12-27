@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Screenings;
 
 use Lakeview\Sdk\Data\ScreeningData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class UpdateRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::PATCH;
 
     /** @param  array{starts_at?: string, items?: list<array{video_id: string}>, title?: string, label?: ?string, loops?: bool}  $payload */

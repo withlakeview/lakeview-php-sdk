@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\TestAccounts;
 
 use Lakeview\Sdk\Data\TestAccountData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class CreateRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::POST;
 
     public function resolveEndpoint(): string

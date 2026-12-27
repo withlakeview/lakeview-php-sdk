@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Uploads;
 
 use Lakeview\Sdk\Data\UploadSessionData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class GetRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function __construct(private readonly string $uploadSessionId) {}

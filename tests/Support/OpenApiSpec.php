@@ -100,7 +100,7 @@ final class OpenApiSpec
                 continue;
             }
 
-            $schema = self::fullest(array_first($response['content'] ?? [])['schema'] ?? null);
+            $schema = self::fullest(array_values($response['content'] ?? [])[0]['schema'] ?? null);
             $body = self::valueFor($schema);
             if (is_array($body) && array_key_exists('next_cursor', $body['meta'] ?? [])) {
                 $body['meta']['next_cursor'] = null;
@@ -184,10 +184,10 @@ final class OpenApiSpec
             return $schema['const'];
         }
         if (isset($schema['enum'])) {
-            return array_first(array_filter($schema['enum'], fn (mixed $value): bool => $value !== null));
+            return array_values(array_filter($schema['enum'], fn (mixed $value): bool => $value !== null))[0] ?? null;
         }
 
-        $type = array_first(array_diff((array) ($schema['type'] ?? []), ['null'])) ?? null;
+        $type = array_values(array_diff((array) ($schema['type'] ?? []), ['null']))[0] ?? null;
 
         // An object or a list the spec does not spell out takes the spec's own example.
         $open = fn (array $schema): bool => ! isset($schema['properties']) && ! isset($schema['$ref']) && ! isset($schema['anyOf']);

@@ -13,7 +13,7 @@ use Lakeview\Sdk\Requests\LiveStreams\EndRequest;
 const PATH_INJECTION_PAYLOAD = '../team/tokens';
 
 it('percent-encodes a malicious id when the parameter sits in the middle of the path', function (): void {
-    $endpoint = new AttachRequest(PATH_INJECTION_PAYLOAD, [])->resolveEndpoint();
+    $endpoint = (new AttachRequest(PATH_INJECTION_PAYLOAD, []))->resolveEndpoint();
 
     expect($endpoint)->toBe('/videos/..%2Fteam%2Ftokens/assets')
         ->and($endpoint)->not->toContain('../team')
@@ -22,7 +22,7 @@ it('percent-encodes a malicious id when the parameter sits in the middle of the 
 });
 
 it('percent-encodes a malicious id when the path has a fixed suffix', function (): void {
-    $endpoint = new EndRequest(PATH_INJECTION_PAYLOAD)->resolveEndpoint();
+    $endpoint = (new EndRequest(PATH_INJECTION_PAYLOAD))->resolveEndpoint();
 
     expect($endpoint)->toBe('/live-streams/..%2Fteam%2Ftokens/end')
         ->and($endpoint)->not->toContain('../team')

@@ -13,7 +13,7 @@ Written by hand are only the client and connector (`src/Lakeview.php`, `src/Lake
 - `composer q` runs everything: Rector and Pint in check mode, PHPStan on `src/`, and Pest without the `live` group.
 - `composer lint` applies Rector and Pint.
 - `composer install` installs the lefthook hooks: before a commit, Pint and Rector on staged files and, when PHP is staged, PHPStan on all of `src/`; a conventional subject on commit; and before a push `scripts/check-hub.sh` (the hub's files match the hub checkout beside this repo; skipped with a note when there is none).
-- GitHub runs `scripts/q-all-php.sh` (`composer q` on PHP 8.5, on a fresh resolve) on each pull request that is ready for review (`.github/workflows/ci.yml`). `main` requires it to pass.
+- GitHub runs `scripts/q-all-php.sh` on a fresh resolve (`composer q` on PHP 8.5, the tests on 8.4 and 8.3, and once more on 8.3 with the oldest packages allowed, Laravel 12 among them) on each pull request that is ready for review (`.github/workflows/ci.yml`). `main` requires it to pass.
 
 ## Rules
 

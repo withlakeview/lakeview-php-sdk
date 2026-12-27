@@ -14,7 +14,7 @@ use PhpParser\ParserFactory;
 const METHOD_LINE_LIMIT = 50;
 
 it('keeps every method in src/ at or under 50 lines', function (): void {
-    $parser = new ParserFactory()->createForHostVersion();
+    $parser = (new ParserFactory())->createForHostVersion();
     $finder = new NodeFinder;
 
     $long = [];

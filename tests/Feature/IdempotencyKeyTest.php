@@ -74,7 +74,7 @@ it('mints a distinct Idempotency-Key per request instance', function (): void {
 it('sends the Idempotency-Key the caller sets', function (): void {
     $mock = OpenApiSpec::fake();
 
-    new Lakeview('https://example.test/api/v1', 'tok')->liveEvents()->createRegistration(
+    (new Lakeview('https://example.test/api/v1', 'tok'))->liveEvents()->createRegistration(
         'le-1',
         ['first_name' => 'Ada', 'last_name' => 'Lovelace', 'email' => 'ada@example.com'],
         idempotencyKey: 'key-1',

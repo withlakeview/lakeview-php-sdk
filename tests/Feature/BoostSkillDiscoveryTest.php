@@ -42,14 +42,14 @@ it('shows a call to every public resource method', function () use ($skillPath):
     $skill = (string) file_get_contents($skillPath);
     $missing = [];
 
-    foreach (new ReflectionClass(Lakeview::class)->getMethods(ReflectionMethod::IS_PUBLIC) as $entry) {
+    foreach ((new ReflectionClass(Lakeview::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $entry) {
         $resource = (string) $entry->getReturnType();
 
         if (! str_starts_with($resource, 'Lakeview\\Sdk\\Resources\\')) {
             continue;
         }
 
-        foreach (new ReflectionClass($resource)->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        foreach ((new ReflectionClass($resource))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
             $call = "{$entry->getName()}()->{$method->getName()}(";
 
             if (! $method->isConstructor() && ! str_contains($skill, $call)) {

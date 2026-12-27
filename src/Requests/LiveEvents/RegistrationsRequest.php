@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveEvents;
 
 use Lakeview\Sdk\Data\LiveEventRegistrationData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class RegistrationsRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function __construct(private readonly string $liveEventId) {}

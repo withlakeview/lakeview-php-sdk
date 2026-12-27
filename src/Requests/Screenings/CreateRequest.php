@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Screenings;
 
 use Lakeview\Sdk\Data\ScreeningData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class CreateRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{title: string, label?: ?string, starts_at?: ?string, clock?: bool, loops?: bool, video_id?: ?string, items?: list<array{video_id: string}>}  $payload */

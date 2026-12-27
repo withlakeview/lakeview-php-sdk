@@ -40,7 +40,7 @@ function uploader(array $failuresByUrl = [], ?int $failureStatus = 503, ?array $
         FinalizeRequest::class => MockResponse::make($finalized, 201),
     ]);
 
-    return new Lakeview('https://example.test/api/v1', 'tok')->multipartUpload();
+    return (new Lakeview('https://example.test/api/v1', 'tok'))->multipartUpload();
 }
 
 /**
@@ -289,7 +289,7 @@ it('uploads an audio file as an Audio Track of a Video, with its length', functi
     ]);
     $file = tempUploadFile('0123456789', '.mp3');
 
-    $read = new Lakeview('https://example.test/api/v1', 'tok')->multipartUpload()->audioTrack('vid-1', $file, 95);
+    $read = (new Lakeview('https://example.test/api/v1', 'tok'))->multipartUpload()->audioTrack('vid-1', $file, 95);
 
     expect($read->id)->toBe($track['data']['id'])
         ->and(sentBody(CreateUploadRequest::class))->toBe(['file_name' => basename($file), 'file_size' => 10, 'content_type' => 'audio/mpeg'])

@@ -17,22 +17,48 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gate:
-    name: CI Gate
+  checks:
+    name: PHP ${{ matrix.php }}, ${{ matrix.packages }} packages
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', packages: lowest }
+          - { php: '8.3', packages: newest }
+          - { php: '8.4', packages: newest }
+          - { php: '8.5', packages: newest }
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: ${{ matrix.php }}
           coverage: none
           # One test reads a stack trace's arguments, which the runner's own setting drops.
           ini-values: zend.exception_ignore_args=Off
           tools: composer
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ripgrep
-      - name: Every check, on a fresh resolve
-        run: PHP_85="$(command -v php)" bash scripts/q-all-php.sh
+      - name: Check on a fresh resolve
+        env:
+          VERSION: ${{ matrix.php }}
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          export "PHP_${VERSION/./}=$(command -v php)"
+          bash scripts/q-all-php.sh "$VERSION" "$PACKAGES"
+
+  # The one check main requires. GitHub counts a skipped check as passed, so this
+  # runs also when a version failed, and fails then.
+  gate:
+    name: CI Gate
+    needs: checks
+    if: ${{ always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.checks.result }}
+        run: test "$RESULT" = success

@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\LiveEvents;
 
 use Lakeview\Sdk\Data\EventFileData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Data\MultipartValue;
 use Saloon\Enums\Method;
@@ -24,7 +23,6 @@ final class AddFileRequest extends ApiRequest implements HasBody
 {
     use HasMultipartBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array<string, string>  $payload */

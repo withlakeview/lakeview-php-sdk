@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Folders;
 
 use Lakeview\Sdk\Data\CreatedFolderShareLinkData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
@@ -23,7 +22,6 @@ final class CreateShareLinkRequest extends ApiRequest implements HasBody
 {
     use HasJsonBody;
 
-    #[Override]
     protected Method $method = Method::POST;
 
     /** @param  array{label?: ?string, expiry: string}  $payload */

@@ -8,7 +8,7 @@ The Laravel client for the [Lakeview](https://withlakeview.com) video API. Uploa
 composer require lakeview/laravel-sdk
 ```
 
-It needs PHP 8.5 or newer and Laravel 13. Laravel finds the service provider by itself.
+It needs PHP 8.3 or newer and Laravel 12 or 13. Laravel finds the service provider by itself.
 
 ## Quick start
 

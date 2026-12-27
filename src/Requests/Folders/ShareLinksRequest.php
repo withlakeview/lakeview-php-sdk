@@ -8,7 +8,6 @@ namespace Lakeview\Sdk\Requests\Folders;
 
 use Lakeview\Sdk\Data\FolderShareLinkData;
 use Lakeview\Sdk\Http\ApiRequest;
-use Override;
 use Saloon\Enums\Method;
 use Saloon\Http\Response;
 
@@ -19,7 +18,6 @@ use Saloon\Http\Response;
  */
 final class ShareLinksRequest extends ApiRequest
 {
-    #[Override]
     protected Method $method = Method::GET;
 
     public function __construct(private readonly string $folderId) {}
