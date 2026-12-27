@@ -31,6 +31,6 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): RenditionData
     {
-        return $this->one($response, RenditionData::fromJsonApi(...));
+        return $this->one($response, RenditionData::fromJsonApi(...), included: false);
     }
 }

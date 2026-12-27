@@ -40,7 +40,7 @@ final class CreateShareLinkRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): CreatedFolderShareLinkData
     {
-        return $this->one($response, CreatedFolderShareLinkData::fromJsonApi(...));
+        return $this->one($response, CreatedFolderShareLinkData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

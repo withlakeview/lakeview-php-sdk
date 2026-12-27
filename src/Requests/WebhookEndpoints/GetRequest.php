@@ -31,6 +31,6 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): WebhookEndpointData
     {
-        return $this->one($response, WebhookEndpointData::fromJsonApi(...));
+        return $this->one($response, WebhookEndpointData::fromJsonApi(...), included: false);
     }
 }

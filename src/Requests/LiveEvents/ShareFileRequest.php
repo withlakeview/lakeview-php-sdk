@@ -35,6 +35,6 @@ final class ShareFileRequest extends ApiRequest
 
     public function read(Response $response): EventFileData
     {
-        return $this->one($response, EventFileData::fromJsonApi(...));
+        return $this->one($response, EventFileData::fromJsonApi(...), included: false);
     }
 }

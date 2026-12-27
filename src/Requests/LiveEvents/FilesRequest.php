@@ -32,6 +32,6 @@ final class FilesRequest extends ApiRequest
     /** @return list<EventFileData> */
     public function read(Response $response): array
     {
-        return $this->many($response, EventFileData::fromJsonApi(...));
+        return $this->many($response, EventFileData::fromJsonApi(...), included: false);
     }
 }

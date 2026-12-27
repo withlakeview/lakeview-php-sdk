@@ -40,7 +40,7 @@ final class RequestCaptionTranslationsDryRunRequest extends ApiRequest implement
 
     public function read(Response $response): CostEstimateData
     {
-        return $this->one($response, CostEstimateData::fromJsonApi(...));
+        return $this->one($response, CostEstimateData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

@@ -29,6 +29,6 @@ final class CreateRequest extends ApiRequest
 
     public function read(Response $response): TestAccountData
     {
-        return $this->one($response, TestAccountData::fromJsonApi(...));
+        return $this->one($response, TestAccountData::fromJsonApi(...), included: false);
     }
 }

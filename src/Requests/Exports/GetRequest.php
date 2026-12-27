@@ -31,6 +31,6 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): ExportOperationData
     {
-        return $this->one($response, ExportOperationData::fromJsonApi(...));
+        return $this->one($response, ExportOperationData::fromJsonApi(...), included: false);
     }
 }

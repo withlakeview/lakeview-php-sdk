@@ -34,7 +34,7 @@ final class PlaybackRequest extends ApiRequest
 
     public function read(Response $response): LivePlaybackData
     {
-        return $this->one($response, LivePlaybackData::fromJsonApi(...));
+        return $this->one($response, LivePlaybackData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

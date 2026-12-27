@@ -31,7 +31,7 @@ final class CheckDuplicateRequest extends ApiRequest
 
     public function read(Response $response): DuplicateContentData
     {
-        return $this->one($response, DuplicateContentData::fromJsonApi(...));
+        return $this->one($response, DuplicateContentData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

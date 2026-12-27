@@ -31,6 +31,6 @@ final class HostPreviewGrantRequest extends ApiRequest
 
     public function read(Response $response): LiveHostPreviewGrantData
     {
-        return $this->one($response, LiveHostPreviewGrantData::fromJsonApi(...));
+        return $this->one($response, LiveHostPreviewGrantData::fromJsonApi(...), included: false);
     }
 }

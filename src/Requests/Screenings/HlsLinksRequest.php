@@ -32,6 +32,6 @@ final class HlsLinksRequest extends ApiRequest
     /** @return list<HlsLinkData> */
     public function read(Response $response): array
     {
-        return $this->many($response, HlsLinkData::fromJsonApi(...));
+        return $this->many($response, HlsLinkData::fromJsonApi(...), included: false);
     }
 }

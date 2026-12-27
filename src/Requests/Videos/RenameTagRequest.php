@@ -40,7 +40,7 @@ final class RenameTagRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): TagData
     {
-        return $this->one($response, TagData::fromJsonApi(...));
+        return $this->one($response, TagData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

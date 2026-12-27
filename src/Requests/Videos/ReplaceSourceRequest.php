@@ -44,7 +44,7 @@ final class ReplaceSourceRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): OperationData
     {
-        return $this->one($response, OperationData::fromJsonApi(...));
+        return $this->one($response, OperationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

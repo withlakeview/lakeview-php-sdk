@@ -40,7 +40,7 @@ final class CreateWatchLinkRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): CreatedWatchLinkData
     {
-        return $this->one($response, CreatedWatchLinkData::fromJsonApi(...));
+        return $this->one($response, CreatedWatchLinkData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

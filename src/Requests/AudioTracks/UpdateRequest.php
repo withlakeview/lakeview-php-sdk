@@ -40,7 +40,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): AudioTrackData
     {
-        return $this->one($response, AudioTrackData::fromJsonApi(...));
+        return $this->one($response, AudioTrackData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

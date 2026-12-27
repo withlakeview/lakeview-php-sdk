@@ -32,6 +32,6 @@ final class ShareLinksRequest extends ApiRequest
     /** @return list<FolderShareLinkData> */
     public function read(Response $response): array
     {
-        return $this->many($response, FolderShareLinkData::fromJsonApi(...));
+        return $this->many($response, FolderShareLinkData::fromJsonApi(...), included: false);
     }
 }

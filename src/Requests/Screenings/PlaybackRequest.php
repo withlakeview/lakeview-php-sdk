@@ -31,6 +31,6 @@ final class PlaybackRequest extends ApiRequest
 
     public function read(Response $response): ScreeningPlaybackData
     {
-        return $this->one($response, ScreeningPlaybackData::fromJsonApi(...));
+        return $this->one($response, ScreeningPlaybackData::fromJsonApi(...), included: false);
     }
 }

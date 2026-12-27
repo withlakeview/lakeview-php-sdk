@@ -32,6 +32,6 @@ final class RenditionsRequest extends ApiRequest
     /** @return list<RenditionData> */
     public function read(Response $response): array
     {
-        return $this->many($response, RenditionData::fromJsonApi(...));
+        return $this->many($response, RenditionData::fromJsonApi(...), included: false);
     }
 }

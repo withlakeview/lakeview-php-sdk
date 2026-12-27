@@ -40,7 +40,7 @@ final class CreateHlsLinkRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): HlsLinkData
     {
-        return $this->one($response, HlsLinkData::fromJsonApi(...));
+        return $this->one($response, HlsLinkData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

@@ -40,7 +40,7 @@ final class UpdateCustomFieldsRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): LiveStreamData
     {
-        return $this->one($response, LiveStreamData::fromJsonApi(...));
+        return $this->one($response, LiveStreamData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

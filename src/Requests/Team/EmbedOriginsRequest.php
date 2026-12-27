@@ -29,6 +29,6 @@ final class EmbedOriginsRequest extends ApiRequest
 
     public function read(Response $response): TeamEmbedOriginsData
     {
-        return $this->one($response, TeamEmbedOriginsData::fromJsonApi(...));
+        return $this->one($response, TeamEmbedOriginsData::fromJsonApi(...), included: false);
     }
 }

@@ -30,6 +30,6 @@ final class DeliveryAttemptsRequest extends ApiRequest
     /** @return list<WebhookDeliveryAttemptData> */
     public function read(Response $response): array
     {
-        return $this->many($response, WebhookDeliveryAttemptData::fromJsonApi(...));
+        return $this->many($response, WebhookDeliveryAttemptData::fromJsonApi(...), included: false);
     }
 }

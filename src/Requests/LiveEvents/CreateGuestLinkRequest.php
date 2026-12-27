@@ -34,6 +34,6 @@ final class CreateGuestLinkRequest extends ApiRequest
 
     public function read(Response $response): StudioGuestLinkData
     {
-        return $this->one($response, StudioGuestLinkData::fromJsonApi(...));
+        return $this->one($response, StudioGuestLinkData::fromJsonApi(...), included: false);
     }
 }

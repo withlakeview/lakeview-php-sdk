@@ -34,6 +34,6 @@ final class GoLiveRequest extends ApiRequest
 
     public function read(Response $response): LiveStreamData
     {
-        return $this->one($response, LiveStreamData::fromJsonApi(...));
+        return $this->one($response, LiveStreamData::fromJsonApi(...), included: false);
     }
 }

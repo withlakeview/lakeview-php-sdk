@@ -31,6 +31,6 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): ScreeningData
     {
-        return $this->one($response, ScreeningData::fromJsonApi(...));
+        return $this->one($response, ScreeningData::fromJsonApi(...), included: false);
     }
 }

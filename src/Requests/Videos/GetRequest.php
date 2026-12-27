@@ -35,7 +35,7 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): VideoData
     {
-        return $this->one($response, VideoData::fromJsonApi(...), included: true);
+        return $this->one($response, VideoData::fromJsonApi(...));
     }
 
     /** @return array<string, string> */

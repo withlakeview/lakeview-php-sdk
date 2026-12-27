@@ -31,6 +31,6 @@ final class TotalsRequest extends ApiRequest
 
     public function read(Response $response): VideoTotalsData
     {
-        return $this->one($response, VideoTotalsData::fromJsonApi(...));
+        return $this->one($response, VideoTotalsData::fromJsonApi(...), included: false);
     }
 }

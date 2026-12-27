@@ -34,7 +34,7 @@ final class ExportTranscriptRequest extends ApiRequest
 
     public function read(Response $response): TranscriptExportData
     {
-        return $this->one($response, TranscriptExportData::fromJsonApi(...));
+        return $this->one($response, TranscriptExportData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

@@ -42,7 +42,7 @@ final class ChangeRestreamDestinationRequest extends ApiRequest implements HasBo
 
     public function read(Response $response): RestreamDestinationData
     {
-        return $this->one($response, RestreamDestinationData::fromJsonApi(...));
+        return $this->one($response, RestreamDestinationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

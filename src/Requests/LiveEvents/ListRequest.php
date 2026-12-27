@@ -36,7 +36,7 @@ final class ListRequest extends ApiRequest
     /** @return list<LiveEventData> */
     public function read(Response $response): array
     {
-        return $this->many($response, LiveEventData::fromJsonApi(...));
+        return $this->many($response, LiveEventData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

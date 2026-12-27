@@ -39,7 +39,7 @@ final class CreateFromUrlRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): ImportOperationData
     {
-        return $this->one($response, ImportOperationData::fromJsonApi(...));
+        return $this->one($response, ImportOperationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

@@ -31,6 +31,6 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): UploadSessionData
     {
-        return $this->one($response, UploadSessionData::fromJsonApi(...));
+        return $this->one($response, UploadSessionData::fromJsonApi(...), included: false);
     }
 }

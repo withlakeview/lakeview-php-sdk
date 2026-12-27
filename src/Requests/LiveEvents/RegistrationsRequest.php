@@ -32,6 +32,6 @@ final class RegistrationsRequest extends ApiRequest
     /** @return list<LiveEventRegistrationData> */
     public function read(Response $response): array
     {
-        return $this->many($response, LiveEventRegistrationData::fromJsonApi(...));
+        return $this->many($response, LiveEventRegistrationData::fromJsonApi(...), included: false);
     }
 }

@@ -34,6 +34,6 @@ final class ReplayDeadLetterRequest extends ApiRequest
 
     public function read(Response $response): WebhookDeadLetterData
     {
-        return $this->one($response, WebhookDeadLetterData::fromJsonApi(...));
+        return $this->one($response, WebhookDeadLetterData::fromJsonApi(...), included: false);
     }
 }

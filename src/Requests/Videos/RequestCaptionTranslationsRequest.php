@@ -41,7 +41,7 @@ final class RequestCaptionTranslationsRequest extends ApiRequest implements HasB
     /** @return list<CaptionTranslationData> */
     public function read(Response $response): array
     {
-        return $this->many($response, CaptionTranslationData::fromJsonApi(...));
+        return $this->many($response, CaptionTranslationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

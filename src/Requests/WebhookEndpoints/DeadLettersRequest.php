@@ -30,6 +30,6 @@ final class DeadLettersRequest extends ApiRequest
     /** @return list<WebhookDeadLetterData> */
     public function read(Response $response): array
     {
-        return $this->many($response, WebhookDeadLetterData::fromJsonApi(...));
+        return $this->many($response, WebhookDeadLetterData::fromJsonApi(...), included: false);
     }
 }

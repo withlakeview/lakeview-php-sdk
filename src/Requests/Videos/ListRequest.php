@@ -50,7 +50,7 @@ final class ListRequest extends ApiRequest
     /** @return list<VideoData> */
     public function read(Response $response): array
     {
-        return $this->many($response, VideoData::fromJsonApi(...), included: true);
+        return $this->many($response, VideoData::fromJsonApi(...));
     }
 
     /** @return array<string, string|list<string>> */

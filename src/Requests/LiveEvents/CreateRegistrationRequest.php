@@ -40,7 +40,7 @@ final class CreateRegistrationRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): AddedLiveEventRegistrationData
     {
-        return $this->one($response, AddedLiveEventRegistrationData::fromJsonApi(...));
+        return $this->one($response, AddedLiveEventRegistrationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

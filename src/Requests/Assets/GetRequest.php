@@ -31,6 +31,6 @@ final class GetRequest extends ApiRequest
 
     public function read(Response $response): AssetData
     {
-        return $this->one($response, AssetData::fromJsonApi(...));
+        return $this->one($response, AssetData::fromJsonApi(...), included: false);
     }
 }

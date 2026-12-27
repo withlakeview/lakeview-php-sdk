@@ -42,7 +42,7 @@ final class ReplaceFileRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): EventFileData
     {
-        return $this->one($response, EventFileData::fromJsonApi(...));
+        return $this->one($response, EventFileData::fromJsonApi(...), included: false);
     }
 
     /** @return list<MultipartValue> */

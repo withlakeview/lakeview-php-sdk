@@ -30,6 +30,6 @@ final class TagsRequest extends ApiRequest
     /** @return list<TagData> */
     public function read(Response $response): array
     {
-        return $this->many($response, TagData::fromJsonApi(...));
+        return $this->many($response, TagData::fromJsonApi(...), included: false);
     }
 }

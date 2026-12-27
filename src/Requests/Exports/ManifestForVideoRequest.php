@@ -35,7 +35,7 @@ final class ManifestForVideoRequest extends ApiRequest
 
     public function read(Response $response): ExportManifestData
     {
-        return $this->one($response, ExportManifestData::fromJsonApi(...));
+        return $this->one($response, ExportManifestData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

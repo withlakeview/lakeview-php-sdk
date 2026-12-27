@@ -29,6 +29,6 @@ final class StorageRequest extends ApiRequest
 
     public function read(Response $response): StorageSyncStatusData
     {
-        return $this->one($response, StorageSyncStatusData::fromJsonApi(...));
+        return $this->one($response, StorageSyncStatusData::fromJsonApi(...), included: false);
     }
 }

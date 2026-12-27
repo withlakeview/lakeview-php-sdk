@@ -40,7 +40,7 @@ final class RescheduleRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): LiveEventData
     {
-        return $this->one($response, LiveEventData::fromJsonApi(...));
+        return $this->one($response, LiveEventData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

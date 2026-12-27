@@ -39,7 +39,7 @@ final class ReserveRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): LiveStreamCredentialData
     {
-        return $this->one($response, LiveStreamCredentialData::fromJsonApi(...));
+        return $this->one($response, LiveStreamCredentialData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

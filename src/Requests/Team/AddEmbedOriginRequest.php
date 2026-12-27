@@ -39,7 +39,7 @@ final class AddEmbedOriginRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): TeamEmbedOriginsData
     {
-        return $this->one($response, TeamEmbedOriginsData::fromJsonApi(...));
+        return $this->one($response, TeamEmbedOriginsData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

@@ -7,7 +7,7 @@ paths:
 
 ## Test our rules, not Saloon's
 
-A test covers behaviour the SDK owns: the endpoint and body a request sends, how a DTO reads the wire, which exception an error code maps to, how polling and retries pace themselves. Saloon's own sending, Laravel's container and PHP's type checks get no test.
+A test covers behaviour the SDK owns: the endpoint and body a request sends, how a DTO reads the wire, which category an error code maps to, how polling and retries pace themselves. Saloon's own sending, Laravel's container and PHP's type checks get no test.
 
 ## One behaviour, one test
 

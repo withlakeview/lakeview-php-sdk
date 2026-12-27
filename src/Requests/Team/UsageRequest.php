@@ -29,6 +29,6 @@ final class UsageRequest extends ApiRequest
 
     public function read(Response $response): TeamUsageData
     {
-        return $this->one($response, TeamUsageData::fromJsonApi(...));
+        return $this->one($response, TeamUsageData::fromJsonApi(...), included: false);
     }
 }

@@ -31,6 +31,6 @@ final class TranscriptRequest extends ApiRequest
 
     public function read(Response $response): TranscriptData
     {
-        return $this->one($response, TranscriptData::fromJsonApi(...));
+        return $this->one($response, TranscriptData::fromJsonApi(...), included: false);
     }
 }

@@ -30,6 +30,6 @@ final class ListRequest extends ApiRequest
     /** @return list<FieldSchemaData> */
     public function read(Response $response): array
     {
-        return $this->many($response, FieldSchemaData::fromJsonApi(...));
+        return $this->many($response, FieldSchemaData::fromJsonApi(...), included: false);
     }
 }

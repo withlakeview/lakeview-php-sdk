@@ -30,6 +30,6 @@ final class ListRequest extends ApiRequest
     /** @return list<ApiTokenData> */
     public function read(Response $response): array
     {
-        return $this->many($response, ApiTokenData::fromJsonApi(...));
+        return $this->many($response, ApiTokenData::fromJsonApi(...), included: false);
     }
 }

@@ -40,7 +40,7 @@ final class ReplaceChaptersRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): ChaptersData
     {
-        return $this->one($response, ChaptersData::fromJsonApi(...));
+        return $this->one($response, ChaptersData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

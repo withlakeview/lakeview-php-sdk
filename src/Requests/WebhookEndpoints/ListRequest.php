@@ -30,6 +30,6 @@ final class ListRequest extends ApiRequest
     /** @return list<WebhookEndpointData> */
     public function read(Response $response): array
     {
-        return $this->many($response, WebhookEndpointData::fromJsonApi(...));
+        return $this->many($response, WebhookEndpointData::fromJsonApi(...), included: false);
     }
 }

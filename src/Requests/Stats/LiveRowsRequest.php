@@ -37,7 +37,7 @@ final class LiveRowsRequest extends ApiRequest
     /** @return list<LiveRowData> */
     public function read(Response $response): array
     {
-        return $this->many($response, LiveRowData::fromJsonApi(...));
+        return $this->many($response, LiveRowData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

@@ -36,7 +36,7 @@ final class DailyRowsRequest extends ApiRequest
     /** @return list<DailyRowData> */
     public function read(Response $response): array
     {
-        return $this->many($response, DailyRowData::fromJsonApi(...));
+        return $this->many($response, DailyRowData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

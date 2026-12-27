@@ -43,7 +43,7 @@ final class QueryRequest extends ApiRequest
 
     public function read(Response $response): SearchData
     {
-        return $this->one($response, SearchData::fromJsonApi(...));
+        return $this->one($response, SearchData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string|list<string>> */

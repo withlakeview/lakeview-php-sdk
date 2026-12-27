@@ -29,6 +29,6 @@ final class ListRequest extends ApiRequest
 
     public function read(Response $response): CapabilityData
     {
-        return $this->one($response, CapabilityData::fromJsonApi(...));
+        return $this->one($response, CapabilityData::fromJsonApi(...), included: false);
     }
 }

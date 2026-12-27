@@ -32,6 +32,6 @@ final class ForVideoRequest extends ApiRequest
     /** @return list<AssetData> */
     public function read(Response $response): array
     {
-        return $this->many($response, AssetData::fromJsonApi(...));
+        return $this->many($response, AssetData::fromJsonApi(...), included: false);
     }
 }

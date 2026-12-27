@@ -29,6 +29,6 @@ final class OverageBudgetRequest extends ApiRequest
 
     public function read(Response $response): TeamOverageBudgetData
     {
-        return $this->one($response, TeamOverageBudgetData::fromJsonApi(...));
+        return $this->one($response, TeamOverageBudgetData::fromJsonApi(...), included: false);
     }
 }

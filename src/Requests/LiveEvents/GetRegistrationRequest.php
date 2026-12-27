@@ -34,6 +34,6 @@ final class GetRegistrationRequest extends ApiRequest
 
     public function read(Response $response): LiveEventRegistrationData
     {
-        return $this->one($response, LiveEventRegistrationData::fromJsonApi(...));
+        return $this->one($response, LiveEventRegistrationData::fromJsonApi(...), included: false);
     }
 }

@@ -130,7 +130,7 @@ final class LakeviewConnector extends Connector
             }
             $cursor = $meta['next_cursor'];
             if ($cursor !== null && ! is_scalar($cursor)) {
-                throw new LakeviewException('The server sent a `meta.next_cursor` that is no text, so the rest of the list cannot be read.', 'list_paging');
+                throw new LakeviewException('The server sent a `meta.next_cursor` that is neither text nor a number, so the rest of the list cannot be read.', 'list_paging');
             }
             $cursor = $cursor === null ? null : (string) $cursor;
             // Following an empty cursor, or one already followed, would ask for the same pages without end.

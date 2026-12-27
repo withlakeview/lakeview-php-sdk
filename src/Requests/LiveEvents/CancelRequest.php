@@ -34,6 +34,6 @@ final class CancelRequest extends ApiRequest
 
     public function read(Response $response): LiveEventData
     {
-        return $this->one($response, LiveEventData::fromJsonApi(...));
+        return $this->one($response, LiveEventData::fromJsonApi(...), included: false);
     }
 }

@@ -39,7 +39,7 @@ final class UpdateOverageBudgetCentsRequest extends ApiRequest implements HasBod
 
     public function read(Response $response): TeamOverageBudgetData
     {
-        return $this->one($response, TeamOverageBudgetData::fromJsonApi(...));
+        return $this->one($response, TeamOverageBudgetData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

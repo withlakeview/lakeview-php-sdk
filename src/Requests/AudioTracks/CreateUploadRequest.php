@@ -40,7 +40,7 @@ final class CreateUploadRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): UploadSessionData
     {
-        return $this->one($response, UploadSessionData::fromJsonApi(...));
+        return $this->one($response, UploadSessionData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

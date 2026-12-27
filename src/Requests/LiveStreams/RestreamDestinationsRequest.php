@@ -32,6 +32,6 @@ final class RestreamDestinationsRequest extends ApiRequest
     /** @return list<RestreamDestinationData> */
     public function read(Response $response): array
     {
-        return $this->many($response, RestreamDestinationData::fromJsonApi(...));
+        return $this->many($response, RestreamDestinationData::fromJsonApi(...), included: false);
     }
 }

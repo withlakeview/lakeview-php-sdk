@@ -36,7 +36,7 @@ final class ViewersRequest extends ApiRequest
     /** @return list<ViewerRowData> */
     public function read(Response $response): array
     {
-        return $this->many($response, ViewerRowData::fromJsonApi(...));
+        return $this->many($response, ViewerRowData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

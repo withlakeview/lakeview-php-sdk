@@ -244,7 +244,7 @@ function requestClass(array $operation, bool $dryRun, array $schemas): string
         $dto = dataClassOf($answer['model']);
         $imports[] = SDK.'Data\\'.$dto;
         $one = $answer['form'] === 'one';
-        $included = $schemas[$answer['model']]['resource']['relationships'] !== [] ? ', included: true' : '';
+        $included = $schemas[$answer['model']]['resource']['relationships'] === [] ? ', included: false' : '';
         $reads = $one ? $dto : "list<{$dto}>";
         $methods[] = ($one ? '' : "    /** @return list<{$dto}> */\n")
             .'    public function read(Response $response): '.($one ? $dto : 'array')."\n    {\n        return \$this->".($one ? 'one' : 'many')."(\$response, {$dto}::fromJsonApi(...){$included});\n    }\n";

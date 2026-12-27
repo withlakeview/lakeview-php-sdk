@@ -36,7 +36,7 @@ final class ReprocessRequest extends ApiRequest
 
     public function read(Response $response): OperationData
     {
-        return $this->one($response, OperationData::fromJsonApi(...));
+        return $this->one($response, OperationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, string> */

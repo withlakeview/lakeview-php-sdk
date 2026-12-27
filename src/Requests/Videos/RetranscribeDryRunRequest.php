@@ -44,7 +44,7 @@ final class RetranscribeDryRunRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): CostEstimateData
     {
-        return $this->one($response, CostEstimateData::fromJsonApi(...));
+        return $this->one($response, CostEstimateData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

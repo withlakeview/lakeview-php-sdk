@@ -34,6 +34,6 @@ final class RetryRequest extends ApiRequest
 
     public function read(Response $response): ImportOperationData
     {
-        return $this->one($response, ImportOperationData::fromJsonApi(...));
+        return $this->one($response, ImportOperationData::fromJsonApi(...), included: false);
     }
 }

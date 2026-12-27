@@ -70,11 +70,11 @@ abstract class ApiRequest extends Request
      * @template R
      *
      * @param  Closure(array<string, mixed>, array<int, array<string, mixed>>=): R  $reader
-     * @param  bool  $included  Whether the reader takes the answer's `included`. Given to one that doesn't, it would
+     * @param  bool  $included  False for a reader that doesn't take the answer's `included`: given it all the same, it would
      *                          stand in a stack trace with its credentials in the open.
      * @return R
      */
-    protected function one(Response $response, Closure $reader, bool $included = false): mixed
+    protected function one(Response $response, Closure $reader, bool $included = true): mixed
     {
         $data = (array) $response->json('data');
 
@@ -88,7 +88,7 @@ abstract class ApiRequest extends Request
      * @param  bool  $included  As in `one()`.
      * @return list<R>
      */
-    protected function many(Response $response, Closure $reader, bool $included = false): array
+    protected function many(Response $response, Closure $reader, bool $included = true): array
     {
         $related = $included ? [(array) $response->json('included')] : [];
 

@@ -44,7 +44,7 @@ final class FinalizeRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): VideoData
     {
-        return $this->one($response, VideoData::fromJsonApi(...), included: true);
+        return $this->one($response, VideoData::fromJsonApi(...));
     }
 
     /** @return array<string, mixed> */

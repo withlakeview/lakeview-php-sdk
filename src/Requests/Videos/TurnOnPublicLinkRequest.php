@@ -34,6 +34,6 @@ final class TurnOnPublicLinkRequest extends ApiRequest
 
     public function read(Response $response): PublicLinkData
     {
-        return $this->one($response, PublicLinkData::fromJsonApi(...));
+        return $this->one($response, PublicLinkData::fromJsonApi(...), included: false);
     }
 }

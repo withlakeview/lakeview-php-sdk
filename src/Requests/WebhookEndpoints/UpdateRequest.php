@@ -40,7 +40,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): WebhookEndpointData
     {
-        return $this->one($response, WebhookEndpointData::fromJsonApi(...));
+        return $this->one($response, WebhookEndpointData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

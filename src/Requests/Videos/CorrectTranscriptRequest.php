@@ -40,7 +40,7 @@ final class CorrectTranscriptRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): TranscriptData
     {
-        return $this->one($response, TranscriptData::fromJsonApi(...));
+        return $this->one($response, TranscriptData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */

@@ -32,6 +32,6 @@ final class WatchLinksRequest extends ApiRequest
     /** @return list<WatchLinkData> */
     public function read(Response $response): array
     {
-        return $this->many($response, WatchLinkData::fromJsonApi(...));
+        return $this->many($response, WatchLinkData::fromJsonApi(...), included: false);
     }
 }

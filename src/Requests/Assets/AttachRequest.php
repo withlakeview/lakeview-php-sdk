@@ -41,7 +41,7 @@ final class AttachRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): AssetData
     {
-        return $this->one($response, AssetData::fromJsonApi(...));
+        return $this->one($response, AssetData::fromJsonApi(...), included: false);
     }
 
     /** @return list<MultipartValue> */

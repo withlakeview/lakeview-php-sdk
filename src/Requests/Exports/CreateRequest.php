@@ -39,7 +39,7 @@ final class CreateRequest extends ApiRequest implements HasBody
 
     public function read(Response $response): ExportOperationData
     {
-        return $this->one($response, ExportOperationData::fromJsonApi(...));
+        return $this->one($response, ExportOperationData::fromJsonApi(...), included: false);
     }
 
     /** @return array<string, mixed> */
