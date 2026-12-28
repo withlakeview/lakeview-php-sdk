@@ -39,3 +39,12 @@ it('refuses every delivery when no secret is usable', function (string|array $se
     'an empty string' => [''],
     'a list of empty entries' => [['', null, false]],
 ]);
+
+it('uses hash_equals for constant-time comparison rather than raw equality operators', function (): void {
+    $source = file_get_contents(dirname(__DIR__, 2).'/src/Webhook.php');
+
+    expect($source)
+        ->toContain('hash_equals($expected, $signature)')
+        ->not->toMatch('/\$expected\s*[!=]==?\s*\$signature/')
+        ->not->toMatch('/\$signature\s*[!=]==?\s*\$expected/');
+});
