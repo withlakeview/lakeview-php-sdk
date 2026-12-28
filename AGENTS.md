@@ -13,13 +13,14 @@ Written by hand are only the client and connector (`src/Lakeview.php`, `src/Lake
 - `composer q` runs everything: Rector and Pint in check mode, PHPStan on `src/`, and Pest without the `live` group.
 - `composer lint` applies Rector and Pint.
 - `composer install` installs the lefthook hooks: before a commit, Pint and Rector on staged files and, when PHP is staged, PHPStan on all of `src/`; a conventional subject on commit; and before a push `scripts/check-hub.sh` (the hub's files match the hub checkout beside this repo; skipped with a note when there is none).
+- `scripts/check-laravel-package.sh` runs the checks of `lakeview/laravel-sdk` against this checkout, as the version its commits will give. A breaking change needs `LAKEVIEW_LARAVEL_SDK_DIR`, a checkout of that package whose `composer.json` accepts the new version.
 - GitHub runs `scripts/q-all-php.sh` on a fresh resolve (`composer q` on PHP 8.5, the tests on 8.4 and 8.3, and once more on 8.3 with the oldest packages allowed) on each pull request that is ready for review (`.github/workflows/ci.yml`). `main` requires it to pass.
 
 ## Rules
 
 - Coding standards: `.ai/rules/app.md` (`src/**`), `.ai/rules/tests.md` (`tests/**`), `.ai/rules/comments.md` (`src/**`, `tests/**`, `scripts/**`), `.ai/rules/domain-language.md` (`src/**`, `tests/**`).
 - Every public class and method is used by outside callers (Shorelive and clients). A change that breaks a caller is `feat!`.
-- Commit types follow release-please: any type with a visible changelog section in `release-please-config.json` (`feat:`, `fix:`, `perf:`, `revert:`, `refactor:`, `docs:`) cuts a release, and `scripts/release.sh`, run from a clean checkout of main, opens its release PR, waits for its checks on GitHub, merges it and tags the release. It needs `RELEASE_PLEASE_TOKEN`, a token for this repository alone (`scripts/release-tool/README.md`). Cleanup that must not release is `chore:`, `test:`, `build:`, `ci:` or `style:`.
+- Commit types follow release-please: any type with a visible changelog section in `release-please-config.json` (`feat:`, `fix:`, `perf:`, `revert:`, `refactor:`, `docs:`) cuts a release, and `scripts/release.sh`, run from a clean checkout of main, first runs `scripts/check-laravel-package.sh` and then opens its release PR, waits for its checks on GitHub, merges it and tags the release. It needs `RELEASE_PLEASE_TOKEN`, a token for this repository alone (`scripts/release-tool/README.md`). Cleanup that must not release is `chore:`, `test:`, `build:`, `ci:` or `style:`.
 - `docs/methods.md` ships with the package, and the Laravel package's Boost skill sends agents to it; keep it accurate when the public API changes.
 - Never cite a document by section number. Say the rule in plain words, or quote it.
 
