@@ -94,7 +94,7 @@ final readonly class VideosResource
      * `url` is shown, because the server keeps only a hash of it. The replay of an event that is
      * embed only takes no links and answers 403 `forbidden`.
      *
-     * @param  array{label?: ?string, viewer_watermark?: ?string, expiry: string}  $payload
+     * @param  array{label?: ?string, viewer_watermark?: ?string, allows_download?: bool, expiry: string}  $payload
      *
      * @throws LakeviewException
      */
@@ -590,6 +590,24 @@ final readonly class VideosResource
     public function update(string $videoId, array $payload, array $include = [], ?string $idempotencyKey = null): VideoData
     {
         return $this->connector->ask(new Videos\UpdateRequest($videoId, $payload, $include, $idempotencyKey));
+    }
+
+    /**
+     * Change a watch link.
+     *
+     * Turns `allows_download` on or off for a link that was already sent. The link's address stays
+     * the same and is not in the answer. After it is turned off, a download address that someone
+     * already got works for up to 24 hours. Turning it on needs a paid plan, and a link with a
+     * `viewer_watermark` answers 422. A revoked or expired link answers 409. A Folder share link, a
+     * Public Link and an HLS link answer 403.
+     *
+     * @param  array{allows_download: bool}  $payload
+     *
+     * @throws LakeviewException
+     */
+    public function updateWatchLink(string $watchLinkId, array $payload, ?string $idempotencyKey = null): WatchLinkData
+    {
+        return $this->connector->ask(new Videos\UpdateWatchLinkRequest($watchLinkId, $payload, $idempotencyKey));
     }
 
     /**

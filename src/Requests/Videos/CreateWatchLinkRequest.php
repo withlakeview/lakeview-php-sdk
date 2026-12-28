@@ -24,7 +24,7 @@ final class CreateWatchLinkRequest extends ApiRequest implements HasBody
 
     protected Method $method = Method::POST;
 
-    /** @param  array{label?: ?string, viewer_watermark?: ?string, expiry: string}  $payload */
+    /** @param  array{label?: ?string, viewer_watermark?: ?string, allows_download?: bool, expiry: string}  $payload */
     public function __construct(
         private readonly string $videoId,
         private readonly array $payload,

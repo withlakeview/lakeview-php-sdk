@@ -43,7 +43,7 @@ final readonly class FoldersResource
      * from that moment. `expiry` is one of `1h`, `24h`, `7d`, `30d` or `none`. The response is
      * the only time the link's `url` is shown, because the server keeps only a hash of it.
      *
-     * @param  array{label?: ?string, expiry: string}  $payload
+     * @param  array{label?: ?string, allows_download?: bool, expiry: string}  $payload
      *
      * @throws LakeviewException
      */
@@ -167,5 +167,23 @@ final readonly class FoldersResource
     public function update(string $folderId, array $payload, array $include = [], ?string $idempotencyKey = null): FolderData
     {
         return $this->connector->ask(new Folders\UpdateRequest($folderId, $payload, $include, $idempotencyKey));
+    }
+
+    /**
+     * Change a Folder share link.
+     *
+     * Turns `allows_download` on or off for a link that was already sent. The link's address stays
+     * the same and is not in the answer. After it is turned off, a download address that someone
+     * already got works for up to 24 hours. Turning it on needs a paid plan. A revoked or expired
+     * link answers 409. A watch link id answers 403; change it through
+     * `PATCH /watch-links/{watchLink}`.
+     *
+     * @param  array{allows_download: bool}  $payload
+     *
+     * @throws LakeviewException
+     */
+    public function updateShareLink(string $shareLinkId, array $payload, ?string $idempotencyKey = null): FolderShareLinkData
+    {
+        return $this->connector->ask(new Folders\UpdateShareLinkRequest($shareLinkId, $payload, $idempotencyKey));
     }
 }

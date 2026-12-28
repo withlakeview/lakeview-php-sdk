@@ -24,7 +24,7 @@ final class CreateShareLinkRequest extends ApiRequest implements HasBody
 
     protected Method $method = Method::POST;
 
-    /** @param  array{label?: ?string, expiry: string}  $payload */
+    /** @param  array{label?: ?string, allows_download?: bool, expiry: string}  $payload */
     public function __construct(
         private readonly string $folderId,
         private readonly array $payload,
