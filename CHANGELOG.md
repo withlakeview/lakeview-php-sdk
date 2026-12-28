@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.18.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.17.0...v0.18.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* this repository is now the plain PHP package `lakeview/php-sdk`. The service provider, the config file, the `lakeview.webhook` middleware and the Laravel Boost files are in `lakeview/laravel-sdk`, which requires this package. A Laravel app keeps `composer require lakeview/laravel-sdk`.
+
+### Features
+
+* a Watch Link and a Folder share link can allow downloads ([#301](https://github.com/withlakeview/lakeview-php-sdk/issues/301)) ([035801c](https://github.com/withlakeview/lakeview-php-sdk/commit/035801cd4d2adc5faa07468f6e186e382b0ac32f))
+* an Operation's subject, a registrant's link again and deleting a viewer ([#295](https://github.com/withlakeview/lakeview-php-sdk/issues/295)) ([9f50f2a](https://github.com/withlakeview/lakeview-php-sdk/commit/9f50f2a5693cbb6b1b28b4d3d15b70f64eedbccb))
+* make the SDK a plain PHP package, lakeview/php-sdk ([#300](https://github.com/withlakeview/lakeview-php-sdk/issues/300)) ([d9ee96c](https://github.com/withlakeview/lakeview-php-sdk/commit/d9ee96cf7cff14ea07ff3b976d316dd6075beee2))
+* support PHP 8.3 and 8.4, and Laravel 12 ([#299](https://github.com/withlakeview/lakeview-php-sdk/issues/299)) ([e9516cc](https://github.com/withlakeview/lakeview-php-sdk/commit/e9516ccfb2ea50330c3c5619bdf893e3c37037b9))
+
+
+### Bug Fixes
+
+* give a call that finishes an upload 29 seconds in all ([#298](https://github.com/withlakeview/lakeview-php-sdk/issues/298)) ([f40343f](https://github.com/withlakeview/lakeview-php-sdk/commit/f40343fb72f8e2bc7a3a2ad29d89111cc5f0fc07))
+* tell a redirect, a wrong next cursor and an empty error detail as what they are ([#294](https://github.com/withlakeview/lakeview-php-sdk/issues/294)) ([097cb55](https://github.com/withlakeview/lakeview-php-sdk/commit/097cb55df8076d019f7b05f5f23c8e5ffef162d3))
+
+
+### Documentation
+
+* name the webhook that says a video is ready ([#297](https://github.com/withlakeview/lakeview-php-sdk/issues/297)) ([03629cf](https://github.com/withlakeview/lakeview-php-sdk/commit/03629cf3fff2106b873afd5d24431740eaf7c1ed))
+* say when a booked event or stream is cut off ([#292](https://github.com/withlakeview/lakeview-php-sdk/issues/292)) ([a6d16a7](https://github.com/withlakeview/lakeview-php-sdk/commit/a6d16a7178d837251148b02e0dec3f584ba74dad))
+* viewers of a normal live stream are about 20 seconds behind ([#296](https://github.com/withlakeview/lakeview-php-sdk/issues/296)) ([aa3079e](https://github.com/withlakeview/lakeview-php-sdk/commit/aa3079eef97dbc41a9f76330a4e611cc7e3f4123))
+
 ## [0.17.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.16.0...v0.17.0) (2026-12-26)
 
 
