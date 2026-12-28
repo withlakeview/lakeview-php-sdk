@@ -99,6 +99,20 @@ A request is tried up to 3 times when the answer says it can be retried (or is a
 
 Finalizing an upload (also through `multipartUpload()`) and `videos()->replaceSource()` can take Lakeview 25 seconds. The SDK gives each of these calls 29 seconds in all, tries included. After a retryable error, Lakeview may still do the work: do not upload the file again before you read the Upload Session with `uploads()->get($id)`; the error's message names it after a finalize. `completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that the call can be sent again, and `failed` or `cancelled` that a new upload is needed.
 
+## Links that allow downloads
+
+A Watch Link or a Folder Share Link is for watching only, unless you turn on Allow download with `allows_download`. Then anyone with the link can save the source file, with no login. Both kinds of link have the choice in `$allowsDownload`, also in a list.
+
+```php
+$link = $lakeview->videos()->createWatchLink($videoId, ['expiry' => '7d', 'allows_download' => true]);
+$link->allowsDownload; // true
+
+$lakeview->videos()->updateWatchLink($link->id, ['allows_download' => false]);
+$lakeview->folders()->updateShareLink($shareLinkId, ['allows_download' => true]);
+```
+
+A change keeps the link's address, and its answer has no `url`. Turning the choice on needs a paid plan, and a Watch Link cannot have it together with a `viewer_watermark`; both are refused as `validation_failed`. Turning it off works on every plan, but a download address that someone already got works for up to 24 hours. A revoked or expired link cannot be changed (`conflict`). Some recordings stay for watching only through every link.
+
 ## Webhooks
 
 Put the `lakeview.webhook` middleware on the route that receives deliveries. It answers 403 unless the delivery is signed with `webhook.secret`. A delivery with a `Lakeview-Signature` header (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) must match it and be at most `webhook.tolerance` seconds (300) from the server's clock. A delivery without it passes on the `Signature` header, the HMAC-SHA256 of the raw body alone, unless `webhook.require_timestamp` is true; turn that on to stop a replayed delivery, and ignore a `meta.event_id` already handled. The secret may be a list `['new', 'old']` while you rotate. Match the delivery's `event` against the plain event name, such as `processing.completed`.
@@ -168,6 +182,7 @@ $lakeview->folders()->move($folderId, $payload, $include); // Move a Folder. Ret
 $lakeview->folders()->revokeShareLink($shareLinkId); // Revoke a Folder share link
 $lakeview->folders()->shareLinks($folderId); // List a Folder's share links. Returns list<FolderShareLinkData>
 $lakeview->folders()->update($folderId, $payload, $include); // Rename a Folder. Returns FolderData
+$lakeview->folders()->updateShareLink($shareLinkId, $payload); // Change a Folder share link. Returns FolderShareLinkData
 ```
 
 ### `imports()`
@@ -329,6 +344,7 @@ $lakeview->videos()->transcript($videoId); // Fetch a Video's Transcript. Return
 $lakeview->videos()->turnOffPublicLink($videoId); // Turn off a Video's public link
 $lakeview->videos()->turnOnPublicLink($videoId); // Turn on a Video's public link. Returns PublicLinkData
 $lakeview->videos()->update($videoId, $payload, $include); // Update a Video's metadata. Returns VideoData
+$lakeview->videos()->updateWatchLink($watchLinkId, $payload); // Change a watch link. Returns WatchLinkData
 $lakeview->videos()->watchLinks($videoId); // List a Video's watch links. Returns list<WatchLinkData>
 ```
 

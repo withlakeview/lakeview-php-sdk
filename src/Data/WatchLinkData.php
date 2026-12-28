@@ -15,6 +15,7 @@ final readonly class WatchLinkData
      * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  ?string  $label  The name you gave the Watch Link, to tell your links apart, or null if none was given.
      * @param  ?string  $viewerWatermark  Text drawn over the player for everyone who watches through this link, so a leaked recording shows who the link was given to. Null when there is no watermark.
+     * @param  bool  $allowsDownload  True when anyone who has the link may also save the Video's source file. False when the link is for watching only. The choice stays true after the team moves to the Free plan, but the link gives no download there.
      * @param  string  $status  `active` while the link opens, `expired` once `expires_at` has passed, and `revoked` once it has been revoked.
      * @param  ?string  $expiresAt  When the link stops opening, or null if it never expires.
      * @param  ?string  $lastAccessedAt  When someone last started playback through the link, or null if nobody has yet.
@@ -26,6 +27,7 @@ final readonly class WatchLinkData
         public ?MakerData $createdBy,
         public ?string $label,
         public ?string $viewerWatermark,
+        public bool $allowsDownload,
         public string $status,
         public ?string $expiresAt,
         public ?string $lastAccessedAt,
@@ -47,6 +49,7 @@ final readonly class WatchLinkData
             createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             label: $attrs->nullableString('label'),
             viewerWatermark: $attrs->nullableString('viewer_watermark'),
+            allowsDownload: $attrs->bool('allows_download'),
             status: $attrs->string('status'),
             expiresAt: $attrs->nullableString('expires_at'),
             lastAccessedAt: $attrs->nullableString('last_accessed_at'),

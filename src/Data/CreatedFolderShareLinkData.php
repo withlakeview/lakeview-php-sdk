@@ -15,6 +15,7 @@ final readonly class CreatedFolderShareLinkData
      * @param  string  $teamId  The Team this belongs to.
      * @param  ?MakerData  $createdBy  Who made this: a `user` (a person in the dashboard) or an `api_key` (an API Token), with its ID. Null once that person or token has been deleted.
      * @param  ?string  $label  The name you gave the Folder Share Link, to tell your links apart, or null if none was given.
+     * @param  bool  $allowsDownload  True when anyone who has the link may also save the source file of each Video it covers, except a recording whose file can hold more than viewers saw. False when the link is for watching only. The choice stays true after the team moves to the Free plan, but the link gives no download there.
      * @param  string  $status  `active` while the link opens, `expired` once `expires_at` has passed, and `revoked` once it has been revoked.
      * @param  ?string  $expiresAt  When the link stops opening, or null if it never expires.
      * @param  ?string  $lastAccessedAt  When someone last started playback through the link, or null if nobody has yet.
@@ -26,6 +27,7 @@ final readonly class CreatedFolderShareLinkData
         public string $teamId,
         public ?MakerData $createdBy,
         public ?string $label,
+        public bool $allowsDownload,
         public string $status,
         public ?string $expiresAt,
         public ?string $lastAccessedAt,
@@ -57,6 +59,7 @@ final readonly class CreatedFolderShareLinkData
             teamId: $attrs->string('team_id'),
             createdBy: $attrs->nullableInto('created_by', MakerData::fromArray(...)),
             label: $attrs->nullableString('label'),
+            allowsDownload: $attrs->bool('allows_download'),
             status: $attrs->string('status'),
             expiresAt: $attrs->nullableString('expires_at'),
             lastAccessedAt: $attrs->nullableString('last_accessed_at'),
