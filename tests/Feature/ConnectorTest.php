@@ -8,9 +8,9 @@ use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Capabilities\ListRequest;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Exceptions\Request\FatalRequestException;
+use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
-use Saloon\Laravel\Facades\Saloon;
 
 it('sends the token as a Bearer header, and no Authorization header without one', function (): void {
     $mock = OpenApiSpec::fake();
@@ -47,7 +47,7 @@ it('sends an Event File as a multipart part, with 300 seconds for the answer', f
 })->with(['add' => ['addFile', ['event-1']], 'replace' => ['replaceFile', ['event-1', 'file-1']]]);
 
 it('refuses a file to send that cannot be read, before anything is sent', function (): void {
-    Saloon::fake([]);
+    fakeLakeview([]);
     $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
 
     expect(fn (): mixed => $lakeview->assets()->attach('vid-1', ['language' => 'en', 'file' => '/nonexistent/captions.vtt']))
@@ -55,12 +55,12 @@ it('refuses a file to send that cannot be read, before anything is sent', functi
             expect($exception->kind)->toBe('invalid_argument');
         });
 
-    Saloon::assertNothingSent();
+    MockClient::getGlobal()->assertNothingSent();
 });
 
 it('keeps what stopped the request as the cause when no answer arrives', function (): void {
     $cause = null;
-    Saloon::fake(['*' => MockResponse::make()->throw(function (PendingRequest $pending) use (&$cause): FatalRequestException {
+    fakeLakeview(['*' => MockResponse::make()->throw(function (PendingRequest $pending) use (&$cause): FatalRequestException {
         return $cause = new FatalRequestException(new RuntimeException('connection reset'), $pending);
     })]);
 
@@ -78,7 +78,7 @@ it('keeps what stopped the request as the cause when no answer arrives', functio
 
 it('exposes the cost estimate from the document meta on a denial', function (): void {
     $cost = ['verdict' => 'denied', 'reason' => 'allowance_exceeded', 'estimated_cost' => 340];
-    Saloon::fake(['*' => MockResponse::make(['errors' => [['code' => 'allowance_exceeded', 'status' => '402']], 'meta' => ['cost' => $cost]], 402)]);
+    fakeLakeview(['*' => MockResponse::make(['errors' => [['code' => 'allowance_exceeded', 'status' => '402']], 'meta' => ['cost' => $cost]], 402)]);
 
     expect(fn (): mixed => fakeConnector()->ask(new ListRequest))
         ->toThrow(function (LakeviewException $exception) use ($cost): void {
@@ -87,7 +87,7 @@ it('exposes the cost estimate from the document meta on a denial', function (): 
 });
 
 it('throws its one error when a 2xx answer is not a JSON:API document', function (string $body): void {
-    Saloon::fake(['*' => MockResponse::make($body, 200)]);
+    fakeLakeview(['*' => MockResponse::make($body, 200)]);
 
     expect(fn (): mixed => fakeConnector(tries: 1)->ask(new ListRequest))
         ->toThrow(function (LakeviewException $exception): void {
@@ -96,7 +96,7 @@ it('throws its one error when a 2xx answer is not a JSON:API document', function
 })->with(['<html></html>', '"x"']);
 
 it('throws on a redirect that was not followed, which carries no answer', function (): void {
-    Saloon::fake(['*' => MockResponse::make('', 302, ['Location' => 'https://elsewhere.test'])]);
+    fakeLakeview(['*' => MockResponse::make('', 302, ['Location' => 'https://elsewhere.test'])]);
 
     expect(fn (): mixed => fakeConnector(tries: 1)->ask(new ListRequest))
         ->toThrow(function (LakeviewException $exception): void {
@@ -105,7 +105,7 @@ it('throws on a redirect that was not followed, which carries no answer', functi
 });
 
 it('ends a list whose next cursor is no text or number', function (): void {
-    Saloon::fake(['*' => MockResponse::make(['data' => [], 'meta' => ['next_cursor' => ['page-2']]])]);
+    fakeLakeview(['*' => MockResponse::make(['data' => [], 'meta' => ['next_cursor' => ['page-2']]])]);
 
     expect(fn (): mixed => (new Lakeview('https://example.test/api/v1', 'tok'))->liveEvents()->list())
         ->toThrow(function (LakeviewException $exception): void {
@@ -114,7 +114,7 @@ it('ends a list whose next cursor is no text or number', function (): void {
 });
 
 it('names the title in the message when the detail is empty', function (): void {
-    Saloon::fake(['*' => MockResponse::make(['errors' => [['code' => 'conflict', 'title' => 'Already running', 'detail' => '']]], 409)]);
+    fakeLakeview(['*' => MockResponse::make(['errors' => [['code' => 'conflict', 'title' => 'Already running', 'detail' => '']]], 409)]);
 
     expect(fn (): mixed => fakeConnector(tries: 1)->ask(new ListRequest))
         ->toThrow(LakeviewException::class, 'Lakeview answered 409 (conflict): Already running');
@@ -122,7 +122,7 @@ it('names the title in the message when the detail is empty', function (): void 
 
 it('keeps the included resources out of the stack trace of a reader that does not take them', function (): void {
     $ignored = ini_set('zend.exception_ignore_args', '0');
-    Saloon::fake(['*' => MockResponse::make(['data' => ['id' => 'end-1'], 'included' => [['signing_secret' => 'whsec_1']]])]);
+    fakeLakeview(['*' => MockResponse::make(['data' => ['id' => 'end-1'], 'included' => [['signing_secret' => 'whsec_1']]])]);
 
     try {
         (new Lakeview('https://example.test/api/v1', 'tok'))->webhookEndpoints()->get('end-1');

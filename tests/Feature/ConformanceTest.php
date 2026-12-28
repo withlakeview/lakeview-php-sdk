@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Date;
-use Illuminate\Support\Facades\Route;
-use Lakeview\Sdk\Http\Middleware\VerifyWebhookSignature;
 use Lakeview\Sdk\Tests\Support\Conformance\ConformanceCall;
 use Lakeview\Sdk\Tests\Support\Conformance\ConformanceCases;
 use Lakeview\Sdk\Tests\Support\Conformance\ScriptedHttp;
-
-afterEach(fn () => ScriptedHttp::uninstall());
+use Lakeview\Sdk\Tests\Support\TestClock;
+use Lakeview\Sdk\Webhook;
 
 /** Orders the keys of every object in a value, so the order a case writes them in does not matter. */
 function keySorted(mixed $value): mixed
@@ -32,33 +29,18 @@ function keySorted(mixed $value): mixed
  * describes behaviour they all share. `conformance/README.md` defines the case format.
  */
 it('behaves as the shared conformance case says', function (array $case): void {
-    if ($case['kind'] === 'webhook') {
-        config()->set('lakeview-sdk.webhook.secret', $case['secrets']);
-        Route::post('/conformance-webhook', fn (): string => 'ok')->middleware(VerifyWebhookSignature::class);
-
-        $headers = $case['signature'] === null ? [] : ['HTTP_SIGNATURE' => $case['signature']];
-        $status = $this->call('POST', '/conformance-webhook', [], [], [], $headers, $case['body'])->status();
-
-        // A refusal is the middleware's 403. Any other status means it broke, which is not a refusal.
-        expect($status)->toBe($case['expect']['valid'] ? 200 : 403);
-
-        return;
-    }
-
-    if ($case['kind'] === 'delivery') {
-        config()->set('lakeview-sdk.webhook.secret', $case['secrets']);
-        config()->set('lakeview-sdk.webhook.tolerance', $case['tolerance_seconds'] ?? config('lakeview-sdk.webhook.tolerance'));
-        config()->set('lakeview-sdk.webhook.require_timestamp', $case['require_timestamp'] ?? config('lakeview-sdk.webhook.require_timestamp'));
-        Route::post('/conformance-delivery', fn (): string => 'ok')->middleware(VerifyWebhookSignature::class);
-        $this->travelTo(Date::createFromTimestamp($case['now']));
-
-        $headers = array_filter(
-            ['HTTP_SIGNATURE' => $case['signature'], 'HTTP_LAKEVIEW_SIGNATURE' => $case['timestamped_signature']],
-            fn (?string $value): bool => $value !== null,
+    if (in_array($case['kind'], ['webhook', 'delivery'], true)) {
+        if (isset($case['now'])) {
+            TestClock::at(new DateTimeImmutable('@'.$case['now']));
+        }
+        $headers = ['Signature' => $case['signature'], 'Lakeview-Signature' => $case['timestamped_signature'] ?? null];
+        // A setting the case leaves out keeps the SDK's own default.
+        $settings = array_filter(
+            ['tolerance' => $case['tolerance_seconds'] ?? null, 'requireTimestamp' => $case['require_timestamp'] ?? null],
+            static fn (int|bool|null $value): bool => $value !== null,
         );
-        $status = $this->call('POST', '/conformance-delivery', [], [], [], $headers, $case['body'])->status();
 
-        expect($status)->toBe($case['expect']['valid'] ? 200 : 403);
+        expect(Webhook::verify($case['secrets'], $case['body'], $headers, ...$settings))->toBe($case['expect']['valid']);
 
         return;
     }
@@ -66,7 +48,7 @@ it('behaves as the shared conformance case says', function (array $case): void {
     $http = new ScriptedHttp($case['exchanges']);
     $http->install();
 
-    $call = new ConformanceCall($case);
+    $call = new ConformanceCall($case, $http->answerStorage(...));
 
     try {
         $outcome = $call->run();

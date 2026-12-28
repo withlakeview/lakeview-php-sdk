@@ -9,7 +9,6 @@ use RuntimeException;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
-use Saloon\Laravel\Facades\Saloon;
 
 /**
  * The API spec as the tests read it: `openapi/v1.json` itself, the hub's reading of it in
@@ -117,7 +116,7 @@ final class OpenApiSpec
      */
     public static function fake(): MockClient
     {
-        return Saloon::fake(['*' => function (PendingRequest $pending): MockResponse {
+        return fakeLakeview(['*' => function (PendingRequest $pending): MockResponse {
             $path = (string) preg_replace('#^.*?/api/v1#', '', (string) parse_url($pending->getUrl(), PHP_URL_PATH));
             [$status, $body] = self::answer(
                 self::operationAt($pending->getMethod()->value, $path),

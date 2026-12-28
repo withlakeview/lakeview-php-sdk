@@ -1,55 +1,50 @@
 # Lakeview PHP SDK
 
-The Laravel client for the [Lakeview](https://withlakeview.com) video API. Upload videos, manage your library, run live streams and receive webhooks, with every call and answer typed.
+The PHP client for the [Lakeview](https://withlakeview.com) video API. Upload videos, manage your library, run live streams and receive webhooks, with every call and answer typed.
 
 ## Install
 
 ```sh
-composer require lakeview/laravel-sdk
+composer require lakeview/php-sdk
 ```
 
-It needs PHP 8.3 or newer and Laravel 12 or 13. Laravel finds the service provider by itself.
+It needs PHP 8.3 or newer, and no framework. For a Laravel app, install [`lakeview/laravel-sdk`](https://packagist.org/packages/lakeview/laravel-sdk) instead: it brings this package, and adds a config file, the client from the container and a webhook middleware.
 
 ## Quick start
 
-Put an API token from the Lakeview dashboard in `.env`, and a video at `storage/app/intro.mp4`:
-
-```env
-LAKEVIEW_SDK_TOKEN=<your token>
-```
-
-Add this to `routes/console.php`. Laravel hands the command the client, a `Lakeview\Sdk\Lakeview`:
+Get an API token from the Lakeview dashboard, and put a video named `intro.mp4` beside this script, `quick-start.php`:
 
 ```php
-use Illuminate\Support\Facades\Artisan;
+<?php
+
 use Lakeview\Sdk\Lakeview;
 
-Artisan::command('lakeview:quick-start', function (Lakeview $lakeview): void {
-    // Upload the file. The SDK splits it into parts and finishes the upload.
-    $upload = $lakeview->multipartUpload()->start(storage_path('app/intro.mp4'));
+require __DIR__.'/vendor/autoload.php';
 
-    // Lakeview now processes the video. Ask every two seconds until it is done.
-    $video = $lakeview->videos()->get($upload->video->id);
-    while (in_array($video->status, ['pending', 'processing'], true)) {
-        sleep(2);
-        $video = $lakeview->videos()->get($video->id);
-    }
+$lakeview = new Lakeview('https://withlakeview.com/api/v1', getenv('LAKEVIEW_TOKEN'));
 
-    $this->info("{$video->id} {$video->title} {$video->status}");
-});
+// Upload the file. The SDK splits it into parts and finishes the upload.
+$upload = $lakeview->multipartUpload()->start(__DIR__.'/intro.mp4');
+
+// Lakeview now processes the video. Ask every two seconds until it is done.
+$video = $lakeview->videos()->get($upload->video->id);
+while (in_array($video->status, ['pending', 'processing'], true)) {
+    sleep(2);
+    $video = $lakeview->videos()->get($video->id);
+}
+
+echo "{$video->id} {$video->title} {$video->status}".PHP_EOL;
 ```
 
 Run it. It prints the video's id, its title and `ready`.
 
 ```sh
-php artisan lakeview:quick-start
+LAKEVIEW_TOKEN=<your token> php quick-start.php
 ```
-
-Outside Laravel's container, build the client yourself: `new Lakeview('https://withlakeview.com/api/v1', $token)`.
 
 ## Common tasks
 
-Each snippet uses `$lakeview`, the injected `Lakeview\Sdk\Lakeview`.
+Each snippet uses `$lakeview`, the client from the quick start.
 
 ### List videos
 
@@ -74,14 +69,14 @@ The closure is called after each part. Return `false` from it to pause: `$upload
 ```php
 use Lakeview\Sdk\Upload\UploadProgress;
 
-$upload = $lakeview->multipartUpload()->start(storage_path('app/intro.mp4'), function (UploadProgress $progress): bool {
+$upload = $lakeview->multipartUpload()->start('/path/to/intro.mp4', function (UploadProgress $progress): bool {
     echo $progress->bytesUploaded.' of '.$progress->totalBytes.PHP_EOL;
 
     return true;
 });
 
 // After a pause:
-$upload = $lakeview->multipartUpload()->resume($upload->session->id, storage_path('app/intro.mp4'));
+$upload = $lakeview->multipartUpload()->resume($upload->session->id, '/path/to/intro.mp4');
 ```
 
 ### Handle an error
@@ -95,10 +90,10 @@ try {
     $video = $lakeview->videos()->get($videoId);
 } catch (LakeviewException $exception) {
     if ($exception->kind === 'resource_not_found') {
-        abort(404);
+        exit('There is no such video.');
     }
 
-    report($exception); // kind, status, detail, remediation, retryable, retryAfterSeconds
+    error_log($exception->getMessage()); // also: status, detail, remediation, retryable, retryAfterSeconds
 }
 ```
 
@@ -163,7 +158,7 @@ foreach ($lakeview->liveEvents()->registrations($event->id) as $person) {
 Share PDFs with the viewers of an event. A file added before the event is seen by your Team only, until you share it once the event is live. A file added while the event is live, or after it, is shared straight away.
 
 ```php
-$slides = $lakeview->liveEvents()->addFile($event->id, ['file' => storage_path('app/slides.pdf')]);
+$slides = $lakeview->liveEvents()->addFile($event->id, ['file' => '/path/to/slides.pdf']);
 
 // Once the event is live:
 $lakeview->liveEvents()->shareFile($event->id, $slides->id);
@@ -177,36 +172,41 @@ foreach ($lakeview->liveEvents()->files($event->id) as $file) {
 
 ### Receive a webhook
 
-Set `LAKEVIEW_SDK_WEBHOOK_SECRET` to the endpoint's signing secret and put the `lakeview.webhook` middleware on the route. It answers 403 unless the delivery is signed with that secret.
+`Webhook::verify()` takes the endpoint's signing secret, the body exactly as it arrived and the request headers. It returns false unless the delivery is signed with that secret.
 
 ```php
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use Lakeview\Sdk\Webhook;
 
-Route::post('/webhooks/lakeview', function (Request $request) {
-    if ($request->json('event') === 'video.updated' && $request->json('data.attributes.status') === 'ready') {
-        $videoId = $request->json('data.id');
-        // The video is ready. Later changes to it arrive here too, so handle repeats.
-    }
+$body = file_get_contents('php://input');
 
-    return response()->noContent();
-})->middleware('lakeview.webhook');
+if (! Webhook::verify(getenv('LAKEVIEW_WEBHOOK_SECRET'), $body, getallheaders())) {
+    http_response_code(403);
+    exit;
+}
+
+$delivery = json_decode($body, true);
+if ($delivery['event'] === 'video.updated' && $delivery['data']['attributes']['status'] === 'ready') {
+    $videoId = $delivery['data']['id'];
+    // The video is ready. Later changes to it arrive here too, so handle repeats.
+}
+
+http_response_code(204);
 ```
 
-Lakeview posts without a CSRF token, so leave the path out of CSRF checks in `bootstrap/app.php`, or Laravel answers 419.
+A header value can be a string or a list of strings, so the headers of a PSR-7 or a Symfony request work too. While you rotate a secret, give the list `['new', 'old']`.
 
 Lakeview signs each delivery twice, with the same secret:
 
-- `Lakeview-Signature` carries the time of sending and a signature over that time and the body. The middleware refuses it when the time is more than 5 minutes from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right.
+- `Lakeview-Signature` carries the time of sending and a signature over that time and the body. `verify()` refuses it when the time is more than 5 minutes (`tolerance: 300`) from your server's clock, earlier or later. So a delivery that someone captured stops passing 5 minutes after Lakeview sent it. Keep your server's clock right.
 - `Signature` is a signature over the body alone. It carries no time, so it passes for ever.
 
-A delivery that has `Lakeview-Signature` is judged by it alone. A delivery without it still passes on `Signature`, and that gives no protection against a replay: someone who captured a delivery can send it again with the new header left out. Set `LAKEVIEW_SDK_WEBHOOK_REQUIRE_TIMESTAMP=true` to refuse such a delivery. Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
+A delivery that has `Lakeview-Signature` is judged by it alone. A delivery without it still passes on `Signature`, and that gives no protection against a replay: someone who captured a delivery can send it again with the new header left out. Pass `requireTimestamp: true` to refuse such a delivery. Lakeview plans to stop sending the body-only `Signature` header. It will give notice first; no date is set.
 
 Inside the 5 minutes a captured delivery still passes, and Lakeview itself can deliver an event twice. So keep the `meta.event_id` of each event you handle, and ignore one you have seen.
 
 ### Everything else
 
-Every operation of the API is one method, under the resource and name the API reference gives it: `$lakeview->folders()`, `screenings()`, `stats()`, `team()` and so on. A method takes the ids of its path, then the request body as an array with the API's own keys, then its filters. The [PHP SDK guide](https://withlakeview.com/docs/guides/php-sdk) lists them all.
+Every operation of the API is one method, under the resource and name the API reference gives it: `$lakeview->folders()`, `screenings()`, `stats()`, `team()` and so on. A method takes the ids of its path, then the request body as an array with the API's own keys, then its filters. [docs/methods.md](docs/methods.md) lists them all.
 
 ## Good to know
 
@@ -218,7 +218,7 @@ When a retry can come from a new call, such as a queued job that runs twice, giv
 
 ### Credentials in dumps and stack traces
 
-Some fields hold a credential: a stream key, a webhook signing secret, a join link, a signed address such as a playback or thumbnail URL. `var_dump()` and `print_r()` print `[secret]` in their place, and they are left out of the arguments an error reporter reads from a stack trace. That is all the SDK hides: `dd()`, `dump()`, `json_encode()` and a log context read the property itself, so keep such an object out of them.
+Some fields hold a credential: a stream key, a webhook signing secret, a join link, a signed address such as a playback or thumbnail URL. `var_dump()` and `print_r()` print `[secret]` in their place, and they are left out of the arguments an error reporter reads from a stack trace. That is all the SDK hides: `dump()`, `json_encode()` and a log context read the property itself, so keep such an object out of them.
 
 ### Optional and null fields
 
@@ -228,27 +228,37 @@ An answer is a read-only object with camelCase properties, such as `$video->crea
 $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' => null]);
 ```
 
-### Client options
+### Timeouts
 
-| Config key | Env var | Purpose |
-|---|---|---|
-| `base_url` | `LAKEVIEW_SDK_BASE_URL` | The API address, version included. Defaults to `https://withlakeview.com/api/v1`. |
-| `token` | `LAKEVIEW_SDK_TOKEN` | Your API token. Without it the API answers 401. |
-| `webhook.secret` | `LAKEVIEW_SDK_WEBHOOK_SECRET` | The signing secret the `lakeview.webhook` middleware checks. A list `['new', 'old']` accepts both while you rotate. |
-| `webhook.tolerance` | `LAKEVIEW_SDK_WEBHOOK_TOLERANCE` | How many seconds the time in `Lakeview-Signature` may differ from your server's clock. Defaults to 300. |
-| `webhook.require_timestamp` | `LAKEVIEW_SDK_WEBHOOK_REQUIRE_TIMESTAMP` | `true` refuses a delivery without `Lakeview-Signature`. Defaults to `false`. |
+An API call allows 8 seconds for an answer, and 300 seconds when it carries a file. A call that finalizes an upload or replaces a Video's Source has 29 seconds in all, tries included.
 
-`php artisan vendor:publish --tag=lakeview-sdk-config` copies the file to `config/lakeview-sdk.php`. An API call allows 8 seconds for an answer, and 300 seconds when it carries a file. A call that finalizes an upload or replaces a Video's Source has 29 seconds in all, tries included.
+### Testing your code
 
-### Testing your app
+[Saloon](https://docs.saloon.dev) sends the API calls, so its `MockClient` answers them in a test. The parts of a file go straight to storage, not through Saloon: give the client a Guzzle handler for them.
 
-Fake Lakeview's answers with `Saloon::fake()` from `saloonphp/laravel-plugin`, which your app requires as a dev dependency.
+```php
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response;
+use Lakeview\Sdk\Lakeview;
+use Lakeview\Sdk\Requests\Videos\DeleteRequest;
+use Saloon\Http\Faking\MockClient;
+use Saloon\Http\Faking\MockResponse;
+
+$mock = MockClient::global([DeleteRequest::class => MockResponse::make('', 204)]);
+$storage = new MockHandler([new Response(200, ['ETag' => '"part-1"'])]);
+$lakeview = new Lakeview('https://withlakeview.com/api/v1', 'test-token', storageHandler: $storage);
+
+$lakeview->videos()->delete('video-1');
+$mock->assertSent(DeleteRequest::class);
+
+MockClient::destroyGlobal(); // after each test
+```
 
 ## Documentation
 
 - PHP SDK guide: [withlakeview.com/docs/guides/php-sdk](https://withlakeview.com/docs/guides/php-sdk)
 - API reference: [withlakeview.com/docs/api](https://withlakeview.com/docs/api)
-- A [Laravel Boost](https://laravel.com/docs/boost) skill that lists every method ships in `resources/boost/skills/lakeview-sdk/SKILL.md`.
+- Every method, with the rules they share: [docs/methods.md](docs/methods.md)
 
 ## Versioning and support
 

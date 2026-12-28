@@ -7,7 +7,7 @@
 # afresh. The checkout's vendor/ may be stale or resolved on another PHP, so
 # this copies the tracked files into a throwaway directory and runs
 # `composer update` there. `lowest` takes the oldest version of each package
-# that composer.json allows, which on PHP 8.3 means Laravel 12.
+# that composer.json allows.
 #
 # PHP 8.5 with the newest packages runs all of `composer q`. Every other run is
 # the tests alone, because the code style and PHPStan answer the same on each.

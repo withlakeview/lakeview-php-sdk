@@ -1,33 +1,15 @@
----
-name: lakeview-sdk
-description: 'ACTIVATE when working with the Lakeview PHP SDK. Use when a task says to use the Lakeview SDK, upload a video through the SDK, call the Lakeview API from PHP, ask what a call would cost, verify a Lakeview webhook, or reference `Lakeview\Sdk\`, `LakeviewConnector`, `LakeviewException` or the `lakeview-sdk` config. Covers the client and its resources, the Data classes, the multipart upload, dry runs, the one error type, retries and idempotency keys, and the lakeview.webhook middleware. Do NOT activate for raw /api/v1 HTTP work without the SDK.'
-license: MIT
-metadata:
-  author: withlakeview
----
-
-# Lakeview PHP SDK
+# How to use the Lakeview PHP SDK
 
 The SDK is a plain client for Lakeview's `/api/v1`. Every operation of the API is one method, generated from the API spec, under the resource and method name the API reference gives it. Written by hand are only the connection, retries, the one error type, paging, the multipart upload and the webhook signature check.
 
-## Setup
-
-```env
-LAKEVIEW_SDK_BASE_URL=https://withlakeview.com/api/v1
-LAKEVIEW_SDK_TOKEN=your-api-token
-LAKEVIEW_SDK_WEBHOOK_SECRET=your-webhook-signing-secret
-```
-
-`config/lakeview-sdk.php` (publish it with `php artisan vendor:publish --tag=lakeview-sdk-config`) maps those to `base_url`, `token` and `webhook.secret`; `webhook.tolerance` and `webhook.require_timestamp` are there too. The service provider binds `Lakeview\Sdk\Lakeview` as a singleton and registers the `lakeview.webhook` middleware alias.
-
 ## The client
 
-Inject `Lakeview\Sdk\Lakeview`, or build one: `new Lakeview($baseUrl, $token)`. The examples call it `$lakeview`.
+`new Lakeview($baseUrl, $token)` is the client. The examples call it `$lakeview`.
 
 ```php
 use Lakeview\Sdk\Lakeview;
 
-$lakeview = app(Lakeview::class);
+$lakeview = new Lakeview('https://withlakeview.com/api/v1', $token);
 $video = $lakeview->videos()->get($videoId, include: ['renditions', 'assets']); // VideoData
 ```
 
@@ -115,11 +97,17 @@ A change keeps the link's address, and its answer has no `url`. Turning the choi
 
 ## Webhooks
 
-Put the `lakeview.webhook` middleware on the route that receives deliveries. It answers 403 unless the delivery is signed with `webhook.secret`. A delivery with a `Lakeview-Signature` header (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) must match it and be at most `webhook.tolerance` seconds (300) from the server's clock. A delivery without it passes on the `Signature` header, the HMAC-SHA256 of the raw body alone, unless `webhook.require_timestamp` is true; turn that on to stop a replayed delivery, and ignore a `meta.event_id` already handled. The secret may be a list `['new', 'old']` while you rotate. Match the delivery's `event` against the plain event name, such as `processing.completed`.
+`Webhook::verify()` tells whether Lakeview sent a delivery. Refuse the request when it returns false.
 
 ```php
-Route::post('/webhooks/lakeview', LakeviewWebhookController::class)->middleware('lakeview.webhook');
+use Lakeview\Sdk\Webhook;
+
+$isFromLakeview = Webhook::verify($secret, $rawBody, $headers, tolerance: 300, requireTimestamp: true);
 ```
+
+`$secret` is the endpoint's signing secret, or a list `['new', 'old']` while you rotate it. `$rawBody` is the body exactly as it arrived. `$headers` are the request headers by name, in any case, each a string or a list of strings.
+
+A delivery with a `Lakeview-Signature` header (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) must match it and be at most `tolerance` seconds from the server's clock. A delivery without it passes on the `Signature` header, the HMAC-SHA256 of the raw body alone, unless `requireTimestamp` is true. It is false by default; turn it on to stop a replayed delivery, and ignore a `meta.event_id` already handled. Match the delivery's `event` against the plain event name, such as `processing.completed`.
 
 ## Every method
 

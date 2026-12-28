@@ -4,6 +4,11 @@
 # to main; it is safe to run again.
 # Usage: scripts/release.sh [-n]   (-n: release-please --dry-run, nothing changed)
 #
+# First scripts/check-laravel-package.sh runs the checks of lakeview/laravel-sdk
+# against this code. Nothing is released when they fail. For a breaking release,
+# name a checkout of that package that accepts the next version in
+# LAKEVIEW_LARAVEL_SDK_DIR. Then:
+#
 #   1. release-please github-release: when a Release PR has merged, cut its git
 #      tag and GitHub release.
 #   2. release-please release-pr: open or update the one Release PR with the
@@ -17,6 +22,7 @@
 # says how to create it. The gh commands here use your gh login.
 set -euo pipefail
 
+here="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git rev-parse --show-toplevel)"
 die() { echo "release: $*" >&2; exit 1; }
 
@@ -24,7 +30,7 @@ dry=()
 [ "${1:-}" != -n ] || dry=(--dry-run)
 branch=release-please--branches--main
 
-git fetch -q origin main
+git fetch -q origin main --tags
 [ -z "$(git status --porcelain)" ] || die "the tree is dirty; release from a clean checkout of main."
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "HEAD is not origin/main; check out origin/main first."
 
@@ -36,6 +42,8 @@ case "$rp_token" in
   '') die "RELEASE_PLEASE_TOKEN is not set. Create the fine-grained token for this repository (scripts/release-tool/README.md) and pass it in that variable." ;;
   *) die "RELEASE_PLEASE_TOKEN is not a fine-grained token (github_pat_...). A gh login token or a classic token reaches every repository; see scripts/release-tool/README.md." ;;
 esac
+
+bash "$here/check-laravel-package.sh" || die "the Laravel package's checks did not pass; nothing was released."
 
 # scripts/release-tool/package-lock.json names release-please and every package it
 # needs by content hash, so a changed package fails the install. No package's

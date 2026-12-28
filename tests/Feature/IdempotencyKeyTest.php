@@ -7,7 +7,6 @@ use Lakeview\Sdk\Requests\Capabilities\ListRequest;
 use Lakeview\Sdk\Requests\Uploads\CreateSessionRequest;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
 use Saloon\Http\Faking\MockResponse;
-use Saloon\Laravel\Facades\Saloon;
 
 const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
@@ -37,7 +36,7 @@ it('does not stamp an Idempotency-Key on a read request', function (): void {
 });
 
 it('resends the same Idempotency-Key when a mutating request is retried', function (): void {
-    $mock = Saloon::fake([
+    $mock = fakeLakeview([
         MockResponse::make(['errors' => []], 503),
         MockResponse::make(OpenApiSpec::answer('v1.uploads.store')[1], 201),
     ]);

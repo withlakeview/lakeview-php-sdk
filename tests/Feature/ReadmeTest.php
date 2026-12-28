@@ -24,7 +24,7 @@ it('has only PHP snippets that parse in the README', function (): void {
 
     foreach (readmePhpSnippets() as $snippet) {
         try {
-            $parser->parse("<?php\n".$snippet);
+            $parser->parse(str_starts_with($snippet, '<?php') ? $snippet : "<?php\n".$snippet);
         } catch (Error $error) {
             $broken[] = $error->getMessage()."\n".$snippet;
         }

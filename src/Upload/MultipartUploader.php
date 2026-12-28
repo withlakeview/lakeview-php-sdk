@@ -7,13 +7,13 @@ namespace Lakeview\Sdk\Upload;
 use Closure;
 use GuzzleHttp\Psr7\LimitStream;
 use GuzzleHttp\Psr7\Utils;
-use Illuminate\Support\Sleep;
 use Lakeview\Sdk\Data\AudioTrackData;
 use Lakeview\Sdk\Data\UploadSessionData;
 use Lakeview\Sdk\Http\PresignedStorage;
 use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Resources\AudioTracksResource;
 use Lakeview\Sdk\Resources\UploadsResource;
+use Saloon\Config;
 use SensitiveParameter;
 
 /**
@@ -25,7 +25,8 @@ final readonly class MultipartUploader
     /** A storage request is sent at most this many times: again after no answer, a 5xx, a 408 or a 429. */
     private const int STORAGE_TRIES = 3;
 
-    private const int STORAGE_RETRY_MS = 100;
+    /** Microseconds before the second try; the wait doubles after that. */
+    private const int STORAGE_RETRY_WAIT = 100_000;
 
     /** The content type of each file ending a Video upload accepts. */
     private const array VIDEO_TYPES = ['mp4' => 'video/mp4', 'webm' => 'video/webm', 'mov' => 'video/quicktime', 'qt' => 'video/quicktime', 'mkv' => 'video/x-matroska', 'ts' => 'video/mp2t'];
@@ -36,6 +37,7 @@ final readonly class MultipartUploader
     public function __construct(
         private UploadsResource $uploads,
         private AudioTracksResource $audioTracks,
+        private PresignedStorage $storage,
     ) {}
 
     /**
@@ -150,12 +152,12 @@ final readonly class MultipartUploader
     {
         for ($try = 1; ; $try++) {
             try {
-                return PresignedStorage::put($url, new LimitStream(Utils::streamFor(Utils::tryFopen($filePath, 'rb')), $length, $offset), $length);
+                return $this->storage->put($url, new LimitStream(Utils::streamFor(Utils::tryFopen($filePath, 'rb')), $length, $offset), $length);
             } catch (LakeviewException $exception) {
                 if ($try === self::STORAGE_TRIES || ! $exception->retryable) {
                     throw $exception;
                 }
-                Sleep::for(self::STORAGE_RETRY_MS * 2 ** ($try - 1))->milliseconds();
+                Config::sleep(self::STORAGE_RETRY_WAIT * 2 ** ($try - 1));
             }
         }
     }
