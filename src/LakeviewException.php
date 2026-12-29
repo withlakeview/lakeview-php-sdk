@@ -49,6 +49,7 @@ final class LakeviewException extends RuntimeException
         'feature_not_on_plan' => 'quota',
         'allowance_exceeded' => 'quota',
         'overage_budget_exceeded' => 'quota',
+        'overage_limit_reached' => 'quota',
         'live_allowance_exhausted' => 'quota',
         'live_concurrency_limit_reached' => 'quota',
         'provider_budget_exhausted' => 'provider',
