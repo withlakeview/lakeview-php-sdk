@@ -6,7 +6,7 @@ declare(strict_types=1);
 // package's scripts/q-all-php.sh are stand-ins that write how they were started to `calls`.
 
 /** @return array{int, string} The exit code and what the command wrote. */
-function runInFolder(string $directory, string $command, array $env = []): array
+function checkLaravelRun(string $directory, string $command, array $env = []): array
 {
     $process = proc_open(
         $command.' 2>&1',
@@ -20,7 +20,7 @@ function runInFolder(string $directory, string $command, array $env = []): array
     return [proc_close($process), (string) $output];
 }
 
-function standIn(string $path, string $body): void
+function checkLaravelStandIn(string $path, string $body): void
 {
     @mkdir(dirname($path), recursive: true);
     file_put_contents($path, "#!/bin/sh\n".$body);
@@ -28,9 +28,9 @@ function standIn(string $path, string $body): void
 }
 
 /** @return array{int, string, string} The exit code, the output and the stand-ins' calls. */
-function runCheck(string $repo, array $env = []): array
+function runCheckLaravelPackage(string $repo, array $env = []): array
 {
-    [$status, $output] = runInFolder(
+    [$status, $output] = checkLaravelRun(
         $repo,
         'bash '.escapeshellarg(dirname(__DIR__, 2).'/scripts/check-laravel-package.sh'),
         ['PATH' => "{$repo}/bin:".getenv('PATH'), 'LAKEVIEW_LARAVEL_SDK_DIR' => "{$repo}/bin/laravel", ...$env],
@@ -40,9 +40,9 @@ function runCheck(string $repo, array $env = []): array
 }
 
 /** A checkout of the Laravel package whose checks end with this exit code. */
-function laravelPackage(string $repo, int $exitCode = 0, string $folder = 'bin/laravel'): void
+function fakeLaravelPackage(string $repo, int $exitCode = 0, string $folder = 'bin/laravel'): void
 {
-    standIn("{$repo}/{$folder}/scripts/q-all-php.sh", <<<SH
+    checkLaravelStandIn("{$repo}/{$folder}/scripts/q-all-php.sh", <<<SH
         echo "laravel checks \$* with \$LAKEVIEW_PHP_SDK_VERSION" >> "\$LAKEVIEW_PHP_SDK_DIR/calls"
         echo "what the Laravel checks wrote"
         exit {$exitCode}
@@ -50,9 +50,9 @@ function laravelPackage(string $repo, int $exitCode = 0, string $folder = 'bin/l
         SH);
 }
 
-function commit(string $repo, string $message): void
+function checkLaravelCommit(string $repo, string $message): void
 {
-    runInFolder($repo, 'git -c user.name=test -c user.email=test@example.test commit -q --allow-empty -m '.escapeshellarg($message));
+    checkLaravelRun($repo, 'git -c user.name=test -c user.email=test@example.test commit -q --allow-empty -m '.escapeshellarg($message));
 }
 
 beforeEach(function (): void {
@@ -60,8 +60,8 @@ beforeEach(function (): void {
     mkdir($this->repo);
     file_put_contents("{$this->repo}/.gitignore", "bin/\ncalls\n");
     file_put_contents("{$this->repo}/.release-please-manifest.json", '{".": "0.18.3"}');
-    runInFolder($this->repo, 'git init -q -b main && git add . && git -c user.name=test -c user.email=test@example.test commit -q -m first && git tag v0.18.3');
-    standIn("{$this->repo}/bin/gh", <<<'SH'
+    checkLaravelRun($this->repo, 'git init -q -b main && git add . && git -c user.name=test -c user.email=test@example.test commit -q -m first && git tag v0.18.3');
+    checkLaravelStandIn("{$this->repo}/bin/gh", <<<'SH'
         echo "gh $*" >> calls
         case "$1 $2" in
           "repo view") echo withlakeview ;;
@@ -69,16 +69,16 @@ beforeEach(function (): void {
         esac
 
         SH);
-    laravelPackage($this->repo);
+    fakeLaravelPackage($this->repo);
 });
 
 afterEach(function (): void {
-    runInFolder(sys_get_temp_dir(), 'rm -rf '.escapeshellarg($this->repo));
+    checkLaravelRun(sys_get_temp_dir(), 'rm -rf '.escapeshellarg($this->repo));
 });
 
 it('fails and shows what the Laravel checks wrote when they fail with this code', function (): void {
-    laravelPackage($this->repo, exitCode: 1);
-    [$status, $output, $calls] = runCheck($this->repo);
+    fakeLaravelPackage($this->repo, exitCode: 1);
+    [$status, $output, $calls] = runCheckLaravelPackage($this->repo);
 
     expect($status)->not->toBe(0)
         ->and($output)->toContain('what the Laravel checks wrote', 'does not work with this code')
@@ -86,23 +86,23 @@ it('fails and shows what the Laravel checks wrote when they fail with this code'
 });
 
 it('checks the Laravel package with its newest and its oldest packages', function (): void {
-    [$status, $output, $calls] = runCheck($this->repo);
+    [$status, $output, $calls] = runCheckLaravelPackage($this->repo);
 
     expect($status)->toBe(0, $output)
         ->and($calls)->toContain('laravel checks 8.5 with', 'laravel checks 8.3 lowest with');
 });
 
-// The Laravel package accepts one line of versions, so it must be tried with the version that comes out.
+// The Laravel package's composer.json accepts one minor version (such as ^0.19), so the check uses the version the next release gets.
 it('checks the Laravel package with the version that the commits will give', function (array $messages, string $manifest, string $version, bool $tagged = true): void {
     file_put_contents("{$this->repo}/.release-please-manifest.json", '{".": "'.$manifest.'"}');
-    runInFolder($this->repo, 'git add .release-please-manifest.json');
+    checkLaravelRun($this->repo, 'git add .release-please-manifest.json');
     if ($tagged) {
-        runInFolder($this->repo, "git tag -f v{$manifest}");
+        checkLaravelRun($this->repo, "git tag -f v{$manifest}");
     }
     foreach ($messages as $message) {
-        commit($this->repo, $message);
+        checkLaravelCommit($this->repo, $message);
     }
-    [$status, $output, $calls] = runCheck($this->repo);
+    [$status, $output, $calls] = runCheckLaravelPackage($this->repo);
 
     expect($status)->toBe(0, $output)
         ->and($calls)->toContain("laravel checks 8.5 with {$version}\n");
@@ -116,8 +116,8 @@ it('checks the Laravel package with the version that the commits will give', fun
 ]);
 
 it('takes the Laravel package from GitHub when no checkout is named', function (): void {
-    laravelPackage($this->repo, folder: 'bin/on-github');
-    [$status, $output, $calls] = runCheck($this->repo, ['LAKEVIEW_LARAVEL_SDK_DIR' => '']);
+    fakeLaravelPackage($this->repo, folder: 'bin/on-github');
+    [$status, $output, $calls] = runCheckLaravelPackage($this->repo, ['LAKEVIEW_LARAVEL_SDK_DIR' => '']);
 
     expect($status)->toBe(0, $output)
         ->and($calls)->toContain('gh repo clone withlakeview/lakeview-laravel-sdk', 'laravel checks 8.5 with 0.18.4');
