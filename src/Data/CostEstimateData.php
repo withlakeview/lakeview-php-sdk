@@ -15,7 +15,7 @@ final readonly class CostEstimateData
      * @param  bool  $wouldIncurOverage  Whether the work goes past what the Plan includes and is billed as overage. Also true when the overage budget refuses it, because going over that budget means going into overage.
      * @param  bool  $wouldCrossBudget  Whether the work is refused because it would go over your overage budget.
      * @param  string  $verdict  Whether the work may go ahead: `allowed`, `allowed_with_overage` (it goes ahead and is billed as overage), or `denied`.
-     * @param  ?string  $reason  Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
+     * @param  ?string  $reason  Why the work was denied: `storage_quota_exceeded`, `feature_not_on_plan`, `provider_budget_exhausted`, `allowance_exceeded`, `overage_limit_reached` or `overage_budget_exceeded`. Null unless `verdict` is `denied`.
      * @param  ?int  $estimatedCost  The quantities in `meters` priced at overage rates, in whole cents, or null when none of the meters has a price yet. It prices the whole quantity, not only the part past the Plan, and is an estimate; the invoice sets the final amount.
      */
     public function __construct(
