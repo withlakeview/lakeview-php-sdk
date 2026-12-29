@@ -313,8 +313,11 @@ final readonly class VideosResource
      * a person uploaded or corrected before a machine translation. When two captions a person
      * uploaded or corrected share a language, the replace is refused with a 422 that names the
      * language, and nothing changes: delete the ones you don't need and send it again. Until the
-     * new Source is ready, uploading, correcting or deleting a caption can return 409. When
-     * the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
+     * new Source is ready, uploading, correcting or deleting a caption can return 409. A 409
+     * that says Lakeview is about to finish an update of the Video keeps the file in the Upload
+     * Session: send the same request again after the `Retry-After` wait, and with the same
+     * Idempotency-Key it runs again. When
+     * storage is refused, you get `storage_quota_exceeded` or `overage_limit_reached` (402) with the cost
      * estimate in the error document's `meta.cost`.
      *
      * @param  array{upload_session_id: string, parts: list<array{part_number: int, etag: string}>, source_metadata?: array{duration_seconds?: ?int, resolution_width?: ?int, resolution_height?: ?int, probe_metadata?: ?array{video?: array{codec?: ?string, width?: ?int, height?: ?int, frame_rate?: ?float, bitrate?: ?int, aspect_ratio?: ?string, rotation?: int, color?: array{space?: ?string, transfer?: ?string, primaries?: ?string, full_range?: bool}}, audio_tracks?: list<array{key: string, codec?: ?string, channels?: ?int, sample_rate?: ?int, primary: bool, label?: ?string, language?: ?string}>, container?: ?string, bitrate?: ?int}}}  $payload
