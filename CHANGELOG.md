@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.19.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.18.0...v0.19.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* Webhook::verify() requires the Lakeview-Signature header by default, so a delivery signed only with Signature is refused. Pass requireTimestamp: false to accept it for this release; that argument is removed in a later breaking release.
+
+### Features
+
+* a webhook delivery without a timestamp is refused by default ([#303](https://github.com/withlakeview/lakeview-php-sdk/issues/303)) ([06768f1](https://github.com/withlakeview/lakeview-php-sdk/commit/06768f1162768f703609c1c2062fa8698864c45a))
+
+
+### Documentation
+
+* adding a registration to an event that repeats is a 409 from two minutes before its start ([#303](https://github.com/withlakeview/lakeview-php-sdk/issues/303)) ([06768f1](https://github.com/withlakeview/lakeview-php-sdk/commit/06768f1162768f703609c1c2062fa8698864c45a))
+
 ## [0.18.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.17.0...v0.18.0) (2026-12-28)
 
 
