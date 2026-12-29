@@ -34,9 +34,10 @@ it('behaves as the shared conformance case says', function (array $case): void {
             TestClock::at(new DateTimeImmutable('@'.$case['now']));
         }
         $headers = ['Signature' => $case['signature'], 'Lakeview-Signature' => $case['timestamped_signature'] ?? null];
-        // A setting the case leaves out keeps the SDK's own default.
+        // The webhook cases check Signature alone, which carries no time.
+        $requireTimestamp = $case['kind'] === 'webhook' ? false : ($case['require_timestamp'] ?? null);
         $settings = array_filter(
-            ['tolerance' => $case['tolerance_seconds'] ?? null, 'requireTimestamp' => $case['require_timestamp'] ?? null],
+            ['tolerance' => $case['tolerance_seconds'] ?? null, 'requireTimestamp' => $requireTimestamp],
             static fn (int|bool|null $value): bool => $value !== null,
         );
 

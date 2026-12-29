@@ -17,20 +17,22 @@ use SensitiveParameter;
 final class Webhook
 {
     /**
-     * True when the delivery is signed with one of the secrets. A delivery with a `Lakeview-Signature`
-     * passes only when that signature is good and its time is within the tolerance of this server's
-     * clock, so a captured delivery stops passing a few minutes later.
+     * True when the delivery is signed with one of the secrets. When `Lakeview-Signature` is present,
+     * its signature must match and its time must be within the tolerance of this server's clock.
+     * A delivery without `Lakeview-Signature` is refused.
      *
-     * A delivery without it passes on `Signature` alone unless `$requireTimestamp` is true. Someone
-     * replaying a captured delivery can leave the header out, so only that argument stops a replay.
-     * Also ignore an event id you have already handled, which covers a replay inside the tolerance.
+     * `requireTimestamp: false` lets a delivery without it pass on `Signature` alone, which anyone who
+     * captured the delivery can send again at any time.
+     *
+     * Also ignore an event id you have already handled: inside the tolerance a captured delivery
+     * still passes, and Lakeview can deliver an event twice.
      *
      * @param  string|array<array-key, mixed>  $secrets  The endpoint's signing secret, or a list of the new and the old one while you rotate it.
      * @param  string  $body  The request body exactly as it arrived, not decoded and encoded again.
      * @param  array<array-key, mixed>  $headers  The request headers by name, in any case; a value is a string or a list of them.
      * @param  int  $tolerance  How many seconds the time in `Lakeview-Signature` may differ from this server's clock.
      */
-    public static function verify(#[SensitiveParameter] string|array $secrets, string $body, array $headers, int $tolerance = 300, bool $requireTimestamp = false): bool
+    public static function verify(#[SensitiveParameter] string|array $secrets, string $body, array $headers, int $tolerance = 300, bool $requireTimestamp = true): bool
     {
         // An empty secret would accept a delivery that anyone can sign.
         $secrets = array_filter((array) $secrets, static fn (#[SensitiveParameter] mixed $secret): bool => is_string($secret) && $secret !== '');

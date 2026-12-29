@@ -102,12 +102,16 @@ A change keeps the link's address, and its answer has no `url`. Turning the choi
 ```php
 use Lakeview\Sdk\Webhook;
 
-$isFromLakeview = Webhook::verify($secret, $rawBody, $headers, tolerance: 300, requireTimestamp: true);
+$isFromLakeview = Webhook::verify($secret, $rawBody, $headers, tolerance: 300);
 ```
 
 `$secret` is the endpoint's signing secret, or a list `['new', 'old']` while you rotate it. `$rawBody` is the body exactly as it arrived. `$headers` are the request headers by name, in any case, each a string or a list of strings.
 
-A delivery with a `Lakeview-Signature` header (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) must match it and be at most `tolerance` seconds from the server's clock. A delivery without it passes on the `Signature` header, the HMAC-SHA256 of the raw body alone, unless `requireTimestamp` is true. It is false by default; turn it on to stop a replayed delivery, and ignore a `meta.event_id` already handled. Match the delivery's `event` against the plain event name, such as `processing.completed`.
+A delivery with a `Lakeview-Signature` header (`t=<seconds>,v1=<hex>`, the HMAC-SHA256 of the time, a dot and the raw body) must match it and be at most `tolerance` seconds from the server's clock. By default, `verify()` refuses a delivery without `Lakeview-Signature`.
+
+For this release, pass `requireTimestamp: false` to accept a delivery on `Signature` alone. It signs only the raw body, so anyone who captures the delivery can send it again at any time. A later breaking release will remove the argument.
+
+Ignore a `meta.event_id` you have already handled. Match the delivery's `event` against the plain event name, such as `processing.completed`.
 
 ## Every method
 
