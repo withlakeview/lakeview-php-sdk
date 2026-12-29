@@ -9,8 +9,8 @@ use Lakeview\Sdk\Webhook;
 const WEBHOOK_BODY = '{"event":"operation.succeeded","data":{}}';
 
 it('reads the headers in the shapes PHP frameworks give them', function (array $headers): void {
-    expect(Webhook::verify('test-secret', WEBHOOK_BODY, $headers))->toBeTrue()
-        ->and(Webhook::verify('other-secret', WEBHOOK_BODY, $headers))->toBeFalse();
+    expect(Webhook::verify('test-secret', WEBHOOK_BODY, $headers, requireTimestamp: false))->toBeTrue()
+        ->and(Webhook::verify('other-secret', WEBHOOK_BODY, $headers, requireTimestamp: false))->toBeFalse();
 })->with(function (): array {
     $signature = hash_hmac('sha256', WEBHOOK_BODY, 'test-secret');
 
@@ -34,7 +34,7 @@ it('lets a timestamped header decide in every shape', function (array $timestamp
 it('refuses every delivery when no secret is usable', function (string|array $secrets): void {
     $headers = ['Signature' => hash_hmac('sha256', WEBHOOK_BODY, '')];
 
-    expect(Webhook::verify($secrets, WEBHOOK_BODY, $headers))->toBeFalse();
+    expect(Webhook::verify($secrets, WEBHOOK_BODY, $headers, requireTimestamp: false))->toBeFalse();
 })->with([
     'an empty string' => [''],
     'a list of empty entries' => [['', null, false]],
