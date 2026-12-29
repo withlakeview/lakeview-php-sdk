@@ -95,7 +95,8 @@ final readonly class LiveEventsResource
      * confirmation and the reminders before the start, as it does for the sign-up page, unless
      * you send `"notify": false`. Adding an email already signed up returns that registration
      * with a 200 and sends nothing. An event that has reached its `registration_limit`, is open to everyone, that people join with an
-     * SSO login, or that is cancelled or over is a 409.
+     * SSO login, or that is cancelled or over is a 409. So is an event that repeats, from two
+     * minutes before its start.
      *
      * @param  array{first_name: string, last_name: string, email: string, notify?: bool}  $payload
      *
