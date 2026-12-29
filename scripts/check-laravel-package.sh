@@ -4,8 +4,8 @@
 # Usage: scripts/check-laravel-package.sh
 #
 # An app that installs the Laravel package gets this one with it, and a release
-# of this one reaches that app with `composer update`. So scripts/release.sh
-# runs this first, and releases nothing when it fails.
+# of this one reaches that app with `composer update`. So run this before a
+# release (AGENTS.md says how to release), and release nothing when it fails.
 #
 # The Laravel package comes from its main branch on GitHub. To use a checkout,
 # name it in LAKEVIEW_LARAVEL_SDK_DIR. A breaking release needs that: the

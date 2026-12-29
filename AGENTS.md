@@ -20,7 +20,12 @@ Written by hand are only the client and connector (`src/Lakeview.php`, `src/Lake
 
 - Coding standards: `.ai/rules/app.md` (`src/**`), `.ai/rules/tests.md` (`tests/**`), `.ai/rules/comments.md` (`src/**`, `tests/**`, `scripts/**`), `.ai/rules/domain-language.md` (`src/**`, `tests/**`).
 - Every public class and method is used by outside callers (Shorelive and clients). A change that breaks a caller is `feat!`.
-- Commit types follow release-please: any type with a visible changelog section in `release-please-config.json` (`feat:`, `fix:`, `perf:`, `revert:`, `refactor:`, `docs:`) cuts a release, and `scripts/release.sh`, run from a clean checkout of main, first runs `scripts/check-laravel-package.sh` and then opens its release PR, waits for its checks on GitHub, merges it and tags the release. It needs `RELEASE_PLEASE_TOKEN`, a token for this repository alone (`scripts/release-tool/README.md`). Cleanup that must not release is `chore:`, `test:`, `build:`, `ci:` or `style:`.
+- Commit types follow release-please: any type with a visible changelog section in `release-please-config.json` (`feat:`, `fix:`, `perf:`, `revert:`, `refactor:`, `docs:`) belongs in the next release. Cleanup that must not release is `chore:`, `test:`, `build:`, `ci:` or `style:`.
+- A release is made by hand with the `gh` login; no other token is needed. Pre-1.0, a breaking change is a minor bump and anything else a patch.
+    1. Run `scripts/check-laravel-package.sh`; release nothing when it fails.
+    2. From main, open a PR titled `chore(main): release X.Y.Z` that changes only `CHANGELOG.md` and `.release-please-manifest.json`. The new `CHANGELOG.md` section is in release-please's format (see the earlier sections) and lists every breaking change, feature, fix and documentation change since the last tag, each with its PR and commit.
+    3. Once `CI Gate` has passed, squash-merge it with `gh pr merge <n> --squash`.
+    4. `gh release create vX.Y.Z --target <merge commit> --title vX.Y.Z --notes-file <the new section>`. Packagist picks the tag up by itself; check https://repo.packagist.org/p2/lakeview/php-sdk.json.
 - `docs/methods.md` ships with the package, and the Laravel package's Boost skill sends agents to it; keep it accurate when the public API changes.
 - Never cite a document by section number. Say the rule in plain words, or quote it.
 
