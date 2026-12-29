@@ -20090,7 +20090,7 @@
         "/v1/videos/{video}/replace-source": {
             "post": {
                 "operationId": "v1.videos.replaceSource",
-                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
+                "description": "Uses the file from an Upload Session, with every part uploaded but not finalized, as the\nVideo's new Source and reprocesses the Video. Corrections to the Transcript are dropped with\nthe old file. Returns an Operation for the new job. A retry with the same Idempotency-Key\nreturns the same Operation and doesn't process the file twice. The Operation's\n`preserved_caption_count` says how many captions were kept: one per language, and a caption\na person uploaded or corrected before a machine translation. When two captions a person\nuploaded or corrected share a language, the replace is refused with a 422 that names the\nlanguage, and nothing changes: delete the ones you don't need and send it again. Until the\nnew Source is ready, uploading, correcting or deleting a caption can return 409. A 409\nthat says Lakeview is about to finish an update of the Video keeps the file in the Upload\nSession: send the same request again after the `Retry-After` wait, and with the same\nIdempotency-Key it runs again. When\nthe file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost\nestimate in the error document's `meta.cost`.",
                 "summary": "Replace a Video's Source",
                 "tags": [
                     "Videos"
@@ -33311,6 +33311,13 @@
                             }
                         ],
                         "additionalProperties": {}
+                    },
+                    "search_listing": {
+                        "type": "boolean",
+                        "description": "Whether the Video gives its `search_markup`, so search engines can find it on the\npages that embed it. Only the owner or an admin may send it, and an API Token only\nwhen the person who made it was the owner or an admin then; anyone else gets a 403.\nLeave it out to keep the switch as it is.",
+                        "examples": [
+                            true
+                        ]
                     }
                 },
                 "required": [
@@ -33622,6 +33629,177 @@
                                     "type": "string"
                                 }
                             },
+                            "search_listing": {
+                                "type": "boolean",
+                                "description": "Whether the Video gives its `search_markup`, so search engines can find it on the\npages that embed it. Off until the owner or an admin turns it on.",
+                                "examples": [
+                                    false
+                                ]
+                            },
+                            "search_markup": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "description": "What a page that embeds the Video prints so a search engine can list it, or null\nwhen `search_listing` is off, when the Video can't play, when it is the Replay of\nan embed-only Event, and when it is deleted, taken down or archived.\n`video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with\neach `<` written as `\\u003c`. `key_moments` lists the Video's Chapters in seconds,\nand is empty for a Video under 30 seconds, with no Chapters, or with two Chapters\nthat start at the same second. Add each key moment to the `VideoObject` as a `Clip`\nin `hasPart`, with the address of your page and the time in it.",
+                                "examples": [
+                                    {
+                                        "video_object": {
+                                            "@context": "https://schema.org",
+                                            "@type": "VideoObject",
+                                            "name": "Onboarding walkthrough",
+                                            "description": "How to set up your first project in five minutes.",
+                                            "thumbnailUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster?g=2",
+                                            "uploadDate": "2026-01-15T10:30:00+00:00",
+                                            "duration": "PT5M12S",
+                                            "embedUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y"
+                                        },
+                                        "key_moments": [
+                                            {
+                                                "name": "Create a project",
+                                                "start_offset": 0,
+                                                "end_offset": 95
+                                            },
+                                            {
+                                                "name": "Invite your team",
+                                                "start_offset": 95,
+                                                "end_offset": 312
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "properties": {
+                                    "video_object": {
+                                        "type": "object",
+                                        "description": "A schema.org `VideoObject` for the Video. Print it as JSON-LD, with each `<` written as `\\u003c`.",
+                                        "examples": [
+                                            {
+                                                "@context": "https://schema.org",
+                                                "@type": "VideoObject",
+                                                "name": "Onboarding walkthrough",
+                                                "thumbnailUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster?g=2",
+                                                "uploadDate": "2026-01-15T10:30:00+00:00",
+                                                "duration": "PT5M12S",
+                                                "embedUrl": "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y"
+                                            }
+                                        ],
+                                        "properties": {
+                                            "@context": {
+                                                "type": "string",
+                                                "description": "Always `https://schema.org`.",
+                                                "examples": [
+                                                    "https://schema.org"
+                                                ]
+                                            },
+                                            "@type": {
+                                                "type": "string",
+                                                "description": "Always `VideoObject`.",
+                                                "examples": [
+                                                    "VideoObject"
+                                                ]
+                                            },
+                                            "name": {
+                                                "type": "string",
+                                                "description": "The Video's title.",
+                                                "examples": [
+                                                    "Onboarding walkthrough"
+                                                ]
+                                            },
+                                            "description": {
+                                                "type": "string",
+                                                "description": "The Video's description as plain text. Left out when the Video has none.",
+                                                "examples": [
+                                                    "How to set up your first project in five minutes."
+                                                ]
+                                            },
+                                            "thumbnailUrl": {
+                                                "type": "string",
+                                                "description": "The Video's poster. Unlike `thumbnail_url`, the address does not expire, so a search engine can keep it.",
+                                                "examples": [
+                                                    "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y/poster?g=2"
+                                                ]
+                                            },
+                                            "uploadDate": {
+                                                "type": "string",
+                                                "description": "When the Video was added, in ISO 8601 with a time zone.",
+                                                "examples": [
+                                                    "2026-01-15T10:30:00+00:00"
+                                                ]
+                                            },
+                                            "duration": {
+                                                "type": "string",
+                                                "description": "The Video's length in ISO 8601, in whole seconds. Left out until the length is known.",
+                                                "examples": [
+                                                    "PT5M12S"
+                                                ]
+                                            },
+                                            "embedUrl": {
+                                                "type": "string",
+                                                "description": "The Video's embed address, the one the iframe loads.",
+                                                "examples": [
+                                                    "https://play.withlakeview.com/embed/01jq8z5k3v9x2m4n6p8r0t1w3y"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "@context",
+                                            "@type",
+                                            "name",
+                                            "thumbnailUrl",
+                                            "uploadDate",
+                                            "embedUrl"
+                                        ]
+                                    },
+                                    "key_moments": {
+                                        "type": "array",
+                                        "description": "The Video's Chapters as key moments, in the order they play. Empty for a Video under 30 seconds, with no Chapters, or with two Chapters that start at the same second.",
+                                        "examples": [
+                                            [
+                                                {
+                                                    "name": "Create a project",
+                                                    "start_offset": 0,
+                                                    "end_offset": 95
+                                                }
+                                            ]
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "description": "The Chapter's title.",
+                                                    "examples": [
+                                                        "Create a project"
+                                                    ]
+                                                },
+                                                "start_offset": {
+                                                    "type": "integer",
+                                                    "description": "Where the key moment starts, in whole seconds from the start of the Video.",
+                                                    "examples": [
+                                                        0
+                                                    ]
+                                                },
+                                                "end_offset": {
+                                                    "type": "integer",
+                                                    "description": "Where the key moment ends: where the next one starts, or the end of the Video for the last one.",
+                                                    "examples": [
+                                                        95
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "start_offset",
+                                                "end_offset"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "video_object",
+                                    "key_moments"
+                                ]
+                            },
                             "created_at": {
                                 "type": "string",
                                 "description": "When the Video was created.",
@@ -33662,6 +33840,8 @@
                             "folder_id",
                             "processing_status",
                             "processing_stages",
+                            "search_listing",
+                            "search_markup",
                             "created_at",
                             "updated_at"
                         ]

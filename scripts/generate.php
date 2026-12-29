@@ -478,10 +478,14 @@ function dataField(array $field, string $owner, array $schemas, array &$inline):
     $read = fn (string $method, string $more = ''): string => '$attrs->'.($nullable ? 'nullable'.ucfirst($method) : $method)."('{$wire}'{$more})";
     $scalars = ['string' => 'string', 'integer' => 'int', 'number' => 'float', 'boolean' => 'bool'];
     $kind = $field['kind'];
+    // An object with a key that is not a snake_case word, such as schema.org's `@context`,
+    // is printed as it is, and its keys cannot all be PHP names. So it is read as the array
+    // the API sent, and `json_encode()` gives back the same keys.
+    $printed = $kind === 'object' && array_filter($field['fields'] ?? [], fn (array $inside): bool => preg_match('/^[a-z][a-z0-9_]*$/', (string) $inside['name']) !== 1) !== [];
 
     if (isset($scalars[$kind])) {
         [$type, $doc, $code] = [$scalars[$kind], null, $read($scalars[$kind])];
-    } elseif ($kind === 'object' && ($field['fields'] ?? []) !== []) {
+    } elseif ($kind === 'object' && ($field['fields'] ?? []) !== [] && ! $printed) {
         $inline[$named][] = $field['fields'];
         [$type, $doc] = [$named, null];
         $code = $nullable ? "\$attrs->nullableInto('{$wire}', {$named}::fromArray(...))" : "{$named}::fromArray(\$attrs->array('{$wire}'))";

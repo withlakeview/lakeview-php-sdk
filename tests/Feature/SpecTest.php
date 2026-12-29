@@ -374,3 +374,44 @@ it('reads the resources a relationship names from the included ones of the answe
     expect(array_column($folder->subfolders, 'id'))->toBe(['fol-2'])
         ->and(array_column($folder->videos, 'id'))->toBe([$inFolder['id']]);
 });
+
+/**
+ * A page prints `video_object` as JSON-LD, so the SDK hands it on with the keys the API
+ * sent: a key the API leaves out, such as `description`, stays out of `json_encode()`.
+ */
+it("reads a Video's Search markup with the VideoObject as the API sent it", function (): void {
+    $example = OpenApiSpec::node(['components', 'schemas', 'VideoResource', 'properties', 'attributes', 'properties', 'search_markup'])['examples'][0];
+    unset($example['video_object']['description']);
+    [$status, $body] = OpenApiSpec::answer('v1.videos.show');
+    $body['data']['attributes']['search_listing'] = true;
+    $body['data']['attributes']['search_markup'] = $example;
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
+
+    expect($video->searchListing)->toBeTrue()
+        ->and(json_encode($video->searchMarkup?->videoObject))->toBe(json_encode($example['video_object']))
+        ->and($video->searchMarkup?->videoObject)->not->toHaveKey('description')
+        ->and(array_map(fn (object $moment): array => [$moment->name, $moment->startOffset, $moment->endOffset], $video->searchMarkup->keyMoments ?? []))
+        ->toBe([['Create a project', 0, 95], ['Invite your team', 95, 312]]);
+});
+
+it('reads a Video whose Search listing is off as one with no Search markup', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.videos.show');
+    $body['data']['attributes']['search_listing'] = false;
+    $body['data']['attributes']['search_markup'] = null;
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
+
+    expect($video->searchListing)->toBeFalse()
+        ->and($video->searchMarkup)->toBeNull();
+});
+
+it("sends a Video's Search listing switch with its other fields on an update", function (): void {
+    $mock = OpenApiSpec::fake();
+
+    (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->update('vid-1', ['title' => 'Onboarding walkthrough', 'tags' => [], 'search_listing' => true]);
+
+    expect($mock->getLastPendingRequest()?->body()?->all())->toBe(['title' => 'Onboarding walkthrough', 'tags' => [], 'search_listing' => true]);
+});

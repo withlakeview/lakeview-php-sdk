@@ -313,7 +313,10 @@ final readonly class VideosResource
      * a person uploaded or corrected before a machine translation. When two captions a person
      * uploaded or corrected share a language, the replace is refused with a 422 that names the
      * language, and nothing changes: delete the ones you don't need and send it again. Until the
-     * new Source is ready, uploading, correcting or deleting a caption can return 409. When
+     * new Source is ready, uploading, correcting or deleting a caption can return 409. A 409
+     * that says Lakeview is about to finish an update of the Video keeps the file in the Upload
+     * Session: send the same request again after the `Retry-After` wait, and with the same
+     * Idempotency-Key it runs again. When
      * the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
      * estimate in the error document's `meta.cost`.
      *
@@ -586,7 +589,7 @@ final readonly class VideosResource
      * Replaces the metadata in full. The `tags` you send replace all the current tags, so
      * `tags` is required on every request. Send an empty array to remove every tag.
      *
-     * @param  array{title: string, description?: ?string, tags: list<string>, orientation?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{title: string, description?: ?string, tags: list<string>, orientation?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>, search_listing?: bool}  $payload
      * @param  list<string>  $include
      *
      * @throws LakeviewException
