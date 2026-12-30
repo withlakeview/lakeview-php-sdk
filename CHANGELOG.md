@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.20.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.1...v0.20.0) (2026-12-30)
 
 
 ### ⚠ BREAKING CHANGES
@@ -9,10 +9,14 @@
 * An upload has no pause. What `onProgress` returns is not read, and `UploadResult::$video` is never null. To continue an upload after a failure, make the Upload Session with `uploads()->createSession()` and send the file with `multipartUpload()->resume()`.
 * `LakeviewException::$category` is the API's `meta.category` and nothing else. An error answer without it has a null category, where the SDK used to fill in the category it kept for the code.
 * A caller's `idempotencyKey` that is not 1 to 255 printable ASCII characters throws `invalid_argument` before anything is sent.
+* `VideoData` has two new constructor arguments, `searchListing` and `searchMarkup`, after `processingStages`. Code that makes a `VideoData` with arguments by position must add them.
 
 ### Features
 
-* every write takes `idempotencyKey`: `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()` have the argument too, though the API does not read the key on them.
+* a Video's Search listing switch and its Search markup ([#309](https://github.com/withlakeview/lakeview-php-sdk/issues/309)) ([bb6f3ee](https://github.com/withlakeview/lakeview-php-sdk/commit/bb6f3eeec9fd045b759af4d1abcfd74467fcad1d))
+* a Video from a server that does not send the Search fields yet reads as not listed: `searchListing` is false and `searchMarkup` is null ([#309](https://github.com/withlakeview/lakeview-php-sdk/issues/309)) ([bb6f3ee](https://github.com/withlakeview/lakeview-php-sdk/commit/bb6f3eeec9fd045b759af4d1abcfd74467fcad1d))
+* an upload takes its content type and has no pause, and an error's category is the API's own ([#312](https://github.com/withlakeview/lakeview-php-sdk/issues/312)) ([4e49a1b](https://github.com/withlakeview/lakeview-php-sdk/commit/4e49a1b3aafb777423033b5052fdd021087e9fdf))
+* every write takes `idempotencyKey`: `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()` have the argument too, though the API does not read the key on them ([#312](https://github.com/withlakeview/lakeview-php-sdk/issues/312)) ([4e49a1b](https://github.com/withlakeview/lakeview-php-sdk/commit/4e49a1b3aafb777423033b5052fdd021087e9fdf))
 
 ## [0.19.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.0...v0.19.1) (2026-12-30)
 
