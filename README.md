@@ -76,7 +76,9 @@ $upload = $lakeview->multipartUpload()->start('/path/to/intro.mp4', 'video/mp4',
 
 ### Continue an upload that failed
 
-An upload runs to its end or throws. To continue one after a failure, make the Upload Session yourself and keep its id. `resume()` sends only the parts Lakeview does not have yet, so call it again with the same id after a failure.
+If `multipartUpload()->start()` fails while sending a part or finalizing the upload, `$exception->uploadSessionId` gives you the Upload Session id. Otherwise it is `null`. Check the session with `uploads()->get($id)` before retrying. If its status is `uploading`, pass the id and the same file to `multipartUpload()->resume()` to send only the missing parts.
+
+You can also create the Upload Session yourself and keep its id.
 
 ```php
 $session = $lakeview->uploads()->createSession([

@@ -207,7 +207,8 @@ it('gives up on a part that keeps failing, and never finalizes', function (int $
 
     expect(fn (): UploadResult => $uploader->start(tempUploadFile(), 'video/mp4'))
         ->toThrow(function (LakeviewException $exception) use ($failureStatus): void {
-            expect([$exception->kind, $exception->status])->toBe(['storage', $failureStatus]);
+            expect([$exception->kind, $exception->status])->toBe(['storage', $failureStatus])
+                ->and($exception->uploadSessionId)->toBe('u-1');
         });
 
     expect(storageAttempts())->toBe($attempts)
@@ -219,6 +220,21 @@ it('gives up on a part that keeps failing, and never finalizes', function (int $
     // An expired upload URL gives a 403 that will not change: one try, then give up.
     'after one try of a 403' => [403, 1],
 ]);
+
+it('keeps the Upload Session id and advice when finalize fails', function (): void {
+    fakeLakeview([
+        CreateSessionRequest::class => MockResponse::make(uploadSessionEnvelope([1, 2, 3]), 201),
+        FinalizeRequest::class => MockResponse::make(['errors' => [['code' => 'service_unavailable']]], 503),
+    ]);
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok', fakeStorage());
+
+    expect(fn (): UploadResult => $lakeview->multipartUpload()->start(tempUploadFile(), 'video/mp4'))
+        ->toThrow(function (LakeviewException $exception): void {
+            expect($exception->uploadSessionId)->toBe('u-1')
+                ->and($exception->kind)->toBe('service_unavailable')
+                ->and($exception->getMessage())->toContain("uploads()->get('u-1')");
+        });
+});
 
 it('streams each part as a windowed LimitStream sized to the part, not the whole file', function (): void {
     uploader()->start(tempUploadFile(), 'video/mp4');

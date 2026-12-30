@@ -35,8 +35,8 @@ final readonly class MultipartUploader
     ) {}
 
     /**
-     * Uploads a file as a new Video. To be able to continue after a failure, make the Upload
-     * Session yourself with `uploads()->createSession()`, keep its id, and send the file with `resume()`.
+     * Uploads a file as a new Video. If a part or finalize fails, the exception gives the
+     * Upload Session id in `uploadSessionId`. Check the session before you call `resume()`.
      *
      * @param  string  $contentType  The file's type, such as `video/mp4`, sent as it is. Lakeview refuses a type it does not take.
      * @param  ?Closure(UploadProgress): void  $onProgress  Called after each part.
@@ -52,7 +52,11 @@ final readonly class MultipartUploader
             'content_type' => $contentType,
         ]);
 
-        return $this->finish($session, $filePath, $onProgress, $sourceMetadata, $folderId);
+        try {
+            return $this->finish($session, $filePath, $onProgress, $sourceMetadata, $folderId);
+        } catch (LakeviewException $exception) {
+            throw $exception->withUploadSessionId($session->id);
+        }
     }
 
     /**

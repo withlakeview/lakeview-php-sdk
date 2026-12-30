@@ -48,7 +48,9 @@ $result->video;   // VideoData
 $track = $lakeview->multipartUpload()->audioTrack($videoId, '/path/to/dub.mp3', contentType: 'audio/mpeg', durationSeconds: 142); // AudioTrackData
 ```
 
-To continue an upload after a failure, make the Upload Session yourself, keep its id, and send the file with `resume()`, which sends only the parts Lakeview does not have yet:
+If `multipartUpload()->start()` fails while sending a part or finalizing the upload, `$exception->uploadSessionId` gives you the Upload Session id. Otherwise it is `null`. Check the session with `uploads()->get($id)` before retrying. If its status is `uploading`, pass the id and the same file to `multipartUpload()->resume()` to send only the missing parts.
+
+You can also create the Upload Session yourself and keep its id.
 
 ```php
 $session = $lakeview->uploads()->createSession(['file_name' => 'video.mp4', 'file_size' => filesize('/path/to/video.mp4'), 'content_type' => 'video/mp4']);
@@ -68,7 +70,7 @@ The SDK throws one error, `Lakeview\Sdk\LakeviewException`. Tell errors apart by
 - `storage`: a request to a presigned storage URL failed for good
 - `invalid_argument`: the input cannot work; nothing was sent
 
-Its other properties: `errorCode`, `status`, `category` (the API's `meta.category`; null when the answer has none), `title`, `detail`, `remediation`, `retryable`, `retryAfterSeconds`, `docsUrl`, `field` and `meta` (the error document's top-level `meta`; a quota or budget refusal has the cost estimate under `cost`).
+Its other properties: `errorCode`, `status`, `category` (the API's `meta.category`; null when the answer has none), `title`, `detail`, `remediation`, `retryable`, `retryAfterSeconds`, `docsUrl`, `field`, `uploadSessionId` and `meta` (the error document's top-level `meta`; a quota or budget refusal has the cost estimate under `cost`).
 
 ```php
 use Lakeview\Sdk\LakeviewException;

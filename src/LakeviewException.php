@@ -47,6 +47,7 @@ final class LakeviewException extends RuntimeException
         public readonly ?string $field = null,
         public readonly array $meta = [],
         ?Throwable $previous = null,
+        public readonly ?string $uploadSessionId = null,
     ) {
         parent::__construct($message, 0, $previous);
     }
@@ -112,5 +113,26 @@ final class LakeviewException extends RuntimeException
     public function withStatus(int $status): self
     {
         return new self($this->getMessage(), $this->kind, status: $status, field: $this->field, previous: $this);
+    }
+
+    public function withUploadSessionId(string $uploadSessionId): self
+    {
+        return new self(
+            $this->getMessage(),
+            $this->kind,
+            $this->errorCode,
+            $this->status,
+            $this->category,
+            $this->title,
+            $this->detail,
+            $this->remediation,
+            $this->retryable,
+            $this->retryAfterSeconds,
+            $this->docsUrl,
+            $this->field,
+            $this->meta,
+            $this,
+            $uploadSessionId,
+        );
     }
 }
