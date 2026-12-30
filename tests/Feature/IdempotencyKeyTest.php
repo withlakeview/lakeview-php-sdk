@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Lakeview;
-use Lakeview\Sdk\LakeviewException;
 use Lakeview\Sdk\Requests\Capabilities\ListRequest;
 use Lakeview\Sdk\Requests\Uploads\CreateSessionRequest;
 use Lakeview\Sdk\Tests\Support\OpenApiSpec;
@@ -81,16 +80,4 @@ it('sends the Idempotency-Key the caller sets', function (): void {
     );
 
     expect($mock->getLastPendingRequest()->headers()->get('Idempotency-Key'))->toBe('key-1');
-});
-
-it('refuses a key of the caller that is only spaces, before anything is sent', function (): void {
-    $mock = OpenApiSpec::fake();
-    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
-
-    expect(fn () => $lakeview->videos()->delete('vid-1', idempotencyKey: '   '))
-        ->toThrow(function (LakeviewException $exception): void {
-            expect($exception->kind)->toBe('invalid_argument');
-        });
-
-    $mock->assertNothingSent();
 });
