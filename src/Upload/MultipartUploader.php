@@ -88,10 +88,14 @@ final readonly class MultipartUploader
             'content_type' => $contentType,
         ]);
 
-        return $this->audioTracks->finalizeUpload($videoId, $session->id, [
-            'declared_duration_seconds' => $durationSeconds,
-            'parts' => $this->putParts($session, $filePath, null),
-        ]);
+        try {
+            return $this->audioTracks->finalizeUpload($videoId, $session->id, [
+                'declared_duration_seconds' => $durationSeconds,
+                'parts' => $this->putParts($session, $filePath, null),
+            ]);
+        } catch (LakeviewException $exception) {
+            throw $exception->withUploadSessionId($session->id);
+        }
     }
 
     /**

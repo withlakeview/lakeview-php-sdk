@@ -221,20 +221,23 @@ it('gives up on a part that keeps failing, and never finalizes', function (int $
     'after one try of a 403' => [403, 1],
 ]);
 
-it('keeps the Upload Session id and advice when finalize fails', function (): void {
+it('keeps the Upload Session id and advice when finalize fails', function (string $purpose, string $create, string $finalize, Closure $upload): void {
     fakeLakeview([
-        CreateSessionRequest::class => MockResponse::make(uploadSessionEnvelope([1, 2, 3]), 201),
-        FinalizeRequest::class => MockResponse::make(['errors' => [['code' => 'service_unavailable']]], 503),
+        $create => MockResponse::make(uploadSessionEnvelope([1, 2, 3], purpose: $purpose), 201),
+        $finalize => MockResponse::make(['errors' => [['code' => 'service_unavailable']]], 503),
     ]);
     $lakeview = new Lakeview('https://example.test/api/v1', 'tok', fakeStorage());
 
-    expect(fn (): UploadResult => $lakeview->multipartUpload()->start(tempUploadFile(), 'video/mp4'))
+    expect(fn (): mixed => $upload($lakeview->multipartUpload()))
         ->toThrow(function (LakeviewException $exception): void {
             expect($exception->uploadSessionId)->toBe('u-1')
                 ->and($exception->kind)->toBe('service_unavailable')
                 ->and($exception->getMessage())->toContain("uploads()->get('u-1')");
         });
-});
+})->with([
+    'Video' => ['video', CreateSessionRequest::class, FinalizeRequest::class, static fn (MultipartUploader $uploader): UploadResult => $uploader->start(tempUploadFile(), 'video/mp4')],
+    'Audio Track' => ['audio_track', CreateUploadRequest::class, FinalizeUploadRequest::class, static fn (MultipartUploader $uploader): mixed => $uploader->audioTrack('vid-1', tempUploadFile('0123456789', '.mp3'), 'audio/mpeg', 95)],
+]);
 
 it('streams each part as a windowed LimitStream sized to the part, not the whole file', function (): void {
     uploader()->start(tempUploadFile(), 'video/mp4');

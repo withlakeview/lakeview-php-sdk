@@ -76,7 +76,9 @@ $upload = $lakeview->multipartUpload()->start('/path/to/intro.mp4', 'video/mp4',
 
 ### Continue an upload that failed
 
-If `multipartUpload()->start()` fails while sending a part or finalizing the upload, `$exception->uploadSessionId` gives you the Upload Session id. Otherwise it is `null`. Check the session with `uploads()->get($id)` before retrying. If its status is `uploading`, pass the id and the same file to `multipartUpload()->resume()` to send only the missing parts.
+If `multipartUpload()->start()` or `multipartUpload()->audioTrack()` fails while sending a part or finalizing the upload, `$exception->uploadSessionId` gives you the Upload Session id. Otherwise it is `null`. Check the session with `uploads()->get($id)` before retrying.
+
+For a Video upload, pass the id and the same file to `multipartUpload()->resume()` only if the status is `uploading`. It sends only the missing parts. If the finalize answer was lost, the Video may already exist. For a `completed` session, `resume()` throws `LakeviewException` with HTTP status 409. It does not return the Video.
 
 You can also create the Upload Session yourself and keep its id.
 
