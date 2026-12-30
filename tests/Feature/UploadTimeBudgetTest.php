@@ -138,3 +138,13 @@ it('allows writes and exports 29 seconds including retries', function (Closure $
     'export a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->manifestForVideo('vid-1')],
     'get an Export' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->get('exp-1')],
 ]);
+
+it('returns a long Retry-After to the caller without waiting or retrying', function (): void {
+    $limited = MockResponse::make(['errors' => [['code' => 'rate_limited']]], 429, ['Retry-After' => '60']);
+    $tries = lakeviewAnswersAfter([[0.0, $limited], [0.0, $limited], [0.0, $limited]]);
+
+    [$error, $seconds] = failureOf(static fn (Lakeview $lakeview): mixed => $lakeview->videos()->get('vid-1'));
+
+    expect([$error->status, $error->retryAfterSeconds, $seconds])->toBe([429, 60, 0.0])
+        ->and($tries)->toHaveCount(1);
+});

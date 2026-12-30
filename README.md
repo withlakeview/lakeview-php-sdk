@@ -227,6 +227,8 @@ Every operation of the API is one method, under the resource and name the API re
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is thrown; with no answer at all, that is a `LakeviewException` of kind `transport`.
 
+The SDK adds server waits of up to 5 seconds to its usual delays of 250 and 500 milliseconds. For a longer wait it throws `LakeviewException` immediately, and a queued job should wait `$exception->retryAfterSeconds` seconds before trying again.
+
 When a retry can come from a new call, such as a queued job that runs twice, give the write your own key in `idempotencyKey`, its last argument: 1 to 255 printable ASCII characters. Lakeview reads no key on `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()`: the key is sent, and a repeat of one of these is done again. `multipartUpload()` is several writes, so it takes no key.
 
 ### Credentials in dumps and stack traces

@@ -140,8 +140,8 @@ final class LakeviewConnector extends Connector
 
     /**
      * Tries again when the answer's `meta.retryable` says so, and without it on a 429 or a 5xx.
-     * Saloon sets its backoff before the first try, so the delay the server asks for is slept here.
-     * A call that finishes an upload is tried again only while its time lasts.
+     * A longer server wait would tie up a PHP worker. Short waits add to Saloon's backoff.
+     * Writes without files and exports skip a try that would exceed their time limit.
      */
     public function handleRetry(FatalRequestException|RequestException $exception, Request $request): bool
     {
@@ -150,7 +150,7 @@ final class LakeviewConnector extends Connector
             return false;
         }
         $wait = $error->retryAfterSeconds ?? 0;
-        if ($request instanceof ApiRequest && ! $request->allowAnotherTry($wait)) {
+        if ($wait > 5 || ($request instanceof ApiRequest && ! $request->allowAnotherTry($wait))) {
             return false;
         }
         if ($wait > 0) {
