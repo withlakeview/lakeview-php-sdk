@@ -16,7 +16,7 @@ $video = $lakeview->videos()->get($videoId, include: ['renditions', 'assets']); 
 How every method is shaped:
 
 - Its arguments are the ids of its path, then `$payload` (the request body as an array with the API's own snake_case keys), then one named argument per query parameter, `include` among them. A filter that takes several words, and `include`, is a list: `tags: ['onboarding', 'product-demo']`.
-- A write takes `idempotencyKey` as its last argument, unless the API does not read the key on it (`testAccounts()->create()`, `liveStreams()->hostPreviewGrant()`, `uploads()->resumeSession()`). Left out, the SDK makes one and resends it on each retry. Pass your own when a retry can come from a new call, such as a queued job that runs twice.
+- A write takes `idempotencyKey` as its last argument. Left out, the SDK makes one and resends it on each retry. Pass your own, 1 to 255 printable ASCII characters, when a retry can come from a new call, such as a queued job that runs twice. The API does not read the key on `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()`: a repeat of one of these is done again.
 - A list method returns a plain `list` of Data objects. Where the API pages a list, the SDK reads every page.
 - A call that can cost something has a dry run beside it, named `...DryRun()`. It sends the same request with `Prefer: dry-run`, starts nothing and returns a `CostEstimateData`.
 - An id that is empty, `.` or `..` throws before anything is sent. Any other id is percent-encoded into the path.
@@ -27,27 +27,32 @@ An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the 
 
 ## Uploading a file
 
-`$lakeview->multipartUpload()` creates the Upload Session, sends each part to storage and finalizes.
+`$lakeview->multipartUpload()` creates the Upload Session, sends each part to storage and finalizes. The content type is yours to give and is sent as it is; Lakeview refuses a type it does not take. An upload runs to its end or throws.
 
 ```php
 use Lakeview\Sdk\Upload\UploadProgress;
 
 $result = $lakeview->multipartUpload()->start(
     filePath: '/path/to/video.mp4',
-    onProgress: function (UploadProgress $progress): bool {
+    contentType: 'video/mp4',
+    onProgress: function (UploadProgress $progress): void {
         // $progress->bytesUploaded, ->totalBytes, ->partsCompleted, ->totalParts
-        return true; // false pauses after this part
     },
     sourceMetadata: ['duration_seconds' => 612, 'resolution_width' => 1920, 'resolution_height' => 1080],
     folderId: null,
-    contentType: null, // read from the file ending when null: mp4, webm, mov, qt, mkv, ts
 );
 
 $result->session; // UploadSessionData
-$result->video;   // VideoData, or null when the callback paused the upload
+$result->video;   // VideoData
 
-$result = $lakeview->multipartUpload()->resume($result->session->id, '/path/to/video.mp4'); // sends only the missing parts
-$track = $lakeview->multipartUpload()->audioTrack($videoId, '/path/to/dub.mp3', durationSeconds: 142); // AudioTrackData; aac, mp3 or wav
+$track = $lakeview->multipartUpload()->audioTrack($videoId, '/path/to/dub.mp3', contentType: 'audio/mpeg', durationSeconds: 142); // AudioTrackData
+```
+
+To continue an upload after a failure, make the Upload Session yourself, keep its id, and send the file with `resume()`, which sends only the parts Lakeview does not have yet:
+
+```php
+$session = $lakeview->uploads()->createSession(['file_name' => 'video.mp4', 'file_size' => filesize('/path/to/video.mp4'), 'content_type' => 'video/mp4']);
+$result = $lakeview->multipartUpload()->resume($session->id, '/path/to/video.mp4'); // again after a failure, with the same id
 ```
 
 A part that storage fails is tried 3 times. Ask what an upload would cost first with `$lakeview->uploads()->createSessionDryRun([...])`.
@@ -63,7 +68,7 @@ The SDK throws one error, `Lakeview\Sdk\LakeviewException`. Tell errors apart by
 - `storage`: a request to a presigned storage URL failed for good
 - `invalid_argument`: the input cannot work; nothing was sent
 
-Its other properties: `errorCode`, `status`, `category`, `title`, `detail`, `remediation`, `retryable`, `retryAfterSeconds`, `docsUrl`, `field` and `meta` (the error document's top-level `meta`; a quota or budget refusal has the cost estimate under `cost`).
+Its other properties: `errorCode`, `status`, `category` (the API's `meta.category`; null when the answer has none), `title`, `detail`, `remediation`, `retryable`, `retryAfterSeconds`, `docsUrl`, `field` and `meta` (the error document's top-level `meta`; a quota or budget refusal has the cost estimate under `cost`).
 
 ```php
 use Lakeview\Sdk\LakeviewException;

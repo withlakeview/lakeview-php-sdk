@@ -107,6 +107,56 @@ it('names a generated file api.json no longer produces', function (): void {
         ->and(implode("\n", $output))->toContain('src/Data/LeftoverCheckData.php is a generated file api.json no longer produces');
 });
 
+/**
+ * The generator keeps no list of names, so a spec that would make it write one name twice, or
+ * read a shape nothing here reads yet, has to stop it. Otherwise it writes PHP that is wrong
+ * or does not compile, and the first to see it is a caller. When a spec brings a nullable
+ * boolean and its reader is written, the second row takes another reader that is missing.
+ */
+it('stops on a spec it has no rule for', function (Closure $change, string $message): void {
+    $root = dirname(__DIR__, 2);
+    $api = json_decode((string) file_get_contents($root.'/api.json'), true, flags: JSON_THROW_ON_ERROR);
+    $copy = (string) tempnam(sys_get_temp_dir(), 'api');
+
+    try {
+        file_put_contents($copy, json_encode($change($api), JSON_THROW_ON_ERROR));
+        exec('LAKEVIEW_API_JSON='.escapeshellarg($copy).' '.escapeshellarg(PHP_BINARY).' '.escapeshellarg($root.'/scripts/generate.php').' --check 2>&1', $output, $status);
+    } finally {
+        @unlink($copy);
+    }
+
+    expect($status)->not->toBe(0)
+        ->and(implode("\n", $output))->toContain($message);
+})->with([
+    'two arguments of one name' => [
+        function (array $api): array {
+            $at = array_search('v1.videos.update', array_column($api['operations'], 'operation_id'), true);
+            $api['operations'][$at]['query'][] = ['name' => 'payload', 'required' => false, 'kind' => 'string'];
+
+            return $api;
+        },
+        'two arguments of v1.videos.update would both be $payload',
+    ],
+    'a field no reader reads yet' => [
+        function (array $api): array {
+            $at = array_search('OperationCost', array_column($api['schemas'], 'name'), true);
+            $api['schemas'][$at]['fields'][] = ['name' => 'checked', 'required' => true, 'nullable' => true, 'kind' => 'array', 'items' => ['kind' => 'string']];
+
+            return $api;
+        },
+        'WireAttributes::nullableStringList(), which does not exist yet',
+    ],
+    'a kind of field it has not seen' => [
+        function (array $api): array {
+            $at = array_search('OperationCost', array_column($api['schemas'], 'name'), true);
+            $api['schemas'][$at]['fields'][] = ['name' => 'checked', 'required' => true, 'kind' => 'tuple'];
+
+            return $api;
+        },
+        'no rule for the tuple field `checked`',
+    ],
+]);
+
 it('sends every operation of the spec with its method and path, and each dry run beside it', function (): void {
     OpenApiSpec::fake();
     $connector = fakeConnector();
@@ -246,25 +296,17 @@ it('keeps a request body out of stack-trace arguments only when the spec marks a
 
 /**
  * A caller who retries a write on its own passes the key it used before, so the server
- * applies the write once. The spec says which operations read the key: a read, and the few
- * writes that ignore it, have none to pass.
+ * applies the write once. Every SDK takes the key on every write; a read sends none.
  */
-it('lets the caller set the Idempotency-Key of each operation the spec says reads it, and of no other', function (): void {
-    $taking = [];
-
+it('lets the caller set the Idempotency-Key of every write, and of no read', function (): void {
     foreach (specRequests() as $name => [$request, $operation]) {
         $takes = array_filter(
             (new ReflectionClass($request))->getConstructor()?->getParameters() ?? [],
             fn (ReflectionParameter $parameter): bool => $parameter->getName() === 'idempotencyKey',
         ) !== [];
 
-        expect($takes)->toBe($operation['idempotency_key'], $name);
-        if ($takes) {
-            $taking[] = $name;
-        }
+        expect($takes)->toBe($operation['http_method'] !== 'GET', $name);
     }
-
-    expect($taking)->toContain('v1.videos.store')->not->toContain('v1.test-accounts.store', 'v1.videos.show');
 });
 
 /**

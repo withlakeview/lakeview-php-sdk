@@ -7,7 +7,7 @@ paths:
 
 ## One rule, one place
 
-A wire rule, a mapping or a default is written once, and every other site calls it. An error code maps to its category in one table; a clamp is one constant.
+A wire rule, a mapping or a default is written once, and every other site calls it. The error codes the API sends are one generated list; a clamp is one constant.
 
 ## Code earns its place
 

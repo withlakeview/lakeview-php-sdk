@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+
+### ⚠ BREAKING CHANGES
+
+* `multipartUpload()->start()` takes the content type as its second argument, before `onProgress`, and `multipartUpload()->audioTrack()` as its third, before the duration. The SDK no longer reads it from the file ending, so `start($path)` and `start($path, $onProgress)` must name it: `start($path, 'video/mp4', $onProgress)`.
+* An upload has no pause. What `onProgress` returns is not read, and `UploadResult::$video` is never null. To continue an upload after a failure, make the Upload Session with `uploads()->createSession()` and send the file with `multipartUpload()->resume()`.
+* `LakeviewException::$category` is the API's `meta.category` and nothing else. An error answer without it has a null category, where the SDK used to fill in the category it kept for the code.
+* A caller's `idempotencyKey` that is not 1 to 255 printable ASCII characters throws `invalid_argument` before anything is sent.
+
+### Features
+
+* every write takes `idempotencyKey`: `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()` have the argument too, though the API does not read the key on them.
+
+## [0.19.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.0...v0.19.1) (2026-12-30)
+
+
+### Features
+
+* an Export lists the Videos it skipped ([#308](https://github.com/withlakeview/lakeview-php-sdk/issues/308)) ([0ba052c](https://github.com/withlakeview/lakeview-php-sdk/commit/0ba052cf84f07c441d5def4b56be480457ba3f54))
+* the error kind overage_limit_reached ([#306](https://github.com/withlakeview/lakeview-php-sdk/issues/306)) ([3fdd01c](https://github.com/withlakeview/lakeview-php-sdk/commit/3fdd01c8065b6bbdf8e4b5dd3344e37ad5237170))
+
+
+### Documentation
+
+* each field of a Video an Export skipped says what it holds ([#310](https://github.com/withlakeview/lakeview-php-sdk/issues/310)) ([d68221c](https://github.com/withlakeview/lakeview-php-sdk/commit/d68221c5f28677c7b950bc34d4aa53e6f660c96e))
+
 ## [0.19.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.18.0...v0.19.0) (2026-12-29)
 
 

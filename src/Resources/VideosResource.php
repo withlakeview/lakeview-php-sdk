@@ -317,7 +317,7 @@ final readonly class VideosResource
      * that says Lakeview is about to finish an update of the Video keeps the file in the Upload
      * Session: send the same request again after the `Retry-After` wait, and with the same
      * Idempotency-Key it runs again. When
-     * the file doesn't fit your storage quota, you get `storage_quota_exceeded` (402) with the cost
+     * storage is refused, you get `storage_quota_exceeded` or `overage_limit_reached` (402) with the cost
      * estimate in the error document's `meta.cost`.
      *
      * @param  array{upload_session_id: string, parts: list<array{part_number: int, etag: string}>, source_metadata?: array{duration_seconds?: ?int, resolution_width?: ?int, resolution_height?: ?int, probe_metadata?: ?array{video?: array{codec?: ?string, width?: ?int, height?: ?int, frame_rate?: ?float, bitrate?: ?int, aspect_ratio?: ?string, rotation?: int, color?: array{space?: ?string, transfer?: ?string, primaries?: ?string, full_range?: bool}}, audio_tracks?: list<array{key: string, codec?: ?string, channels?: ?int, sample_rate?: ?int, primary: bool, label?: ?string, language?: ?string}>, container?: ?string, bitrate?: ?int}}}  $payload

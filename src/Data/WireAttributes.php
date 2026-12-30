@@ -185,14 +185,6 @@ final readonly class WireAttributes
         return $this->nullableArray($key) === null ? null : $this->list($key, $reader);
     }
 
-    /** @return list<string>|null */
-    public function nullableStringList(string $key): ?array
-    {
-        $value = $this->nullableArray($key);
-
-        return $value === null ? null : array_values(array_map(strval(...), $value));
-    }
-
     /**
      * The nested object at the key, or an empty one when the wire sent no array.
      */

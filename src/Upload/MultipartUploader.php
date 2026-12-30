@@ -28,12 +28,6 @@ final readonly class MultipartUploader
     /** Microseconds before the second try; the wait doubles after that. */
     private const int STORAGE_RETRY_WAIT = 100_000;
 
-    /** The content type of each file ending a Video upload accepts. */
-    private const array VIDEO_TYPES = ['mp4' => 'video/mp4', 'webm' => 'video/webm', 'mov' => 'video/quicktime', 'qt' => 'video/quicktime', 'mkv' => 'video/x-matroska', 'ts' => 'video/mp2t'];
-
-    /** The content type of each file ending an Audio Track upload accepts. */
-    private const array AUDIO_TYPES = ['aac' => 'audio/aac', 'mp3' => 'audio/mpeg', 'wav' => 'audio/wav'];
-
     public function __construct(
         private UploadsResource $uploads,
         private AudioTracksResource $audioTracks,
@@ -41,20 +35,21 @@ final readonly class MultipartUploader
     ) {}
 
     /**
-     * Uploads a file as a new Video.
+     * Uploads a file as a new Video. To be able to continue after a failure, make the Upload
+     * Session yourself with `uploads()->createSession()`, keep its id, and send the file with `resume()`.
      *
-     * @param  ?Closure(UploadProgress): mixed  $onProgress  Called after each part; return false to pause.
+     * @param  string  $contentType  The file's type, such as `video/mp4`, sent as it is. Lakeview refuses a type it does not take.
+     * @param  ?Closure(UploadProgress): void  $onProgress  Called after each part.
      * @param  array<string, mixed>  $sourceMetadata  What you already know about the file, sent with the finalize call as `source_metadata`.
-     * @param  ?string  $contentType  Read from the file ending when left out.
      *
      * @throws LakeviewException
      */
-    public function start(string $filePath, ?Closure $onProgress = null, array $sourceMetadata = [], ?string $folderId = null, ?string $contentType = null): UploadResult
+    public function start(string $filePath, string $contentType, ?Closure $onProgress = null, array $sourceMetadata = [], ?string $folderId = null): UploadResult
     {
         $session = $this->uploads->createSession([
             'file_name' => basename($filePath),
             'file_size' => $this->fileSize($filePath),
-            'content_type' => $contentType ?? $this->contentType($filePath, self::VIDEO_TYPES),
+            'content_type' => $contentType,
         ]);
 
         return $this->finish($session, $filePath, $onProgress, $sourceMetadata, $folderId);
@@ -63,7 +58,7 @@ final readonly class MultipartUploader
     /**
      * Uploads only the parts of an Upload Session the server is still missing.
      *
-     * @param  ?Closure(UploadProgress): mixed  $onProgress  Called after each part; return false to pause.
+     * @param  ?Closure(UploadProgress): void  $onProgress  Called after each part.
      * @param  array<string, mixed>  $sourceMetadata
      *
      * @throws LakeviewException
@@ -74,37 +69,35 @@ final readonly class MultipartUploader
     }
 
     /**
-     * Uploads an aac, mp3 or wav file as an extra Audio Track of a Video. `$durationSeconds`
-     * is the file's length, which Lakeview checks against the Video's own.
+     * Uploads a file as an extra Audio Track of a Video. `$durationSeconds` is the file's
+     * length, which Lakeview checks against the Video's own.
+     *
+     * @param  string  $contentType  The file's type, such as `audio/mpeg`, sent as it is. Lakeview refuses a type it does not take.
      *
      * @throws LakeviewException
      */
-    public function audioTrack(string $videoId, string $filePath, int $durationSeconds): AudioTrackData
+    public function audioTrack(string $videoId, string $filePath, string $contentType, int $durationSeconds): AudioTrackData
     {
         $session = $this->audioTracks->createUpload($videoId, [
             'file_name' => basename($filePath),
             'file_size' => $this->fileSize($filePath),
-            'content_type' => $this->contentType($filePath, self::AUDIO_TYPES),
+            'content_type' => $contentType,
         ]);
 
         return $this->audioTracks->finalizeUpload($videoId, $session->id, [
             'declared_duration_seconds' => $durationSeconds,
-            'parts' => $this->putParts($session, $filePath, null) ?? [],
+            'parts' => $this->putParts($session, $filePath, null),
         ]);
     }
 
     /**
-     * @param  ?Closure(UploadProgress): mixed  $onProgress
+     * @param  ?Closure(UploadProgress): void  $onProgress
      * @param  array<string, mixed>  $sourceMetadata
      */
     private function finish(UploadSessionData $session, string $filePath, ?Closure $onProgress, array $sourceMetadata, ?string $folderId): UploadResult
     {
-        $parts = $this->putParts($session, $filePath, $onProgress);
-        if ($parts === null) {
-            return new UploadResult($session, null);
-        }
         $payload = [
-            'parts' => $parts,
+            'parts' => $this->putParts($session, $filePath, $onProgress),
             'source_metadata' => [...['duration_seconds' => null, 'resolution_width' => null, 'resolution_height' => null], ...$sourceMetadata],
             ...($folderId === null ? [] : ['folder_id' => $folderId]),
         ];
@@ -115,12 +108,11 @@ final readonly class MultipartUploader
     /**
      * Sends each part the session still has a URL for, in the server's order. The parts the
      * server already has count toward progress and go into the returned list untouched.
-     * Null when `$onProgress` paused the upload.
      *
-     * @param  ?Closure(UploadProgress): mixed  $onProgress
-     * @return ?list<array{part_number: int, etag: string}>
+     * @param  ?Closure(UploadProgress): void  $onProgress
+     * @return list<array{part_number: int, etag: string}>
      */
-    private function putParts(UploadSessionData $session, string $filePath, ?Closure $onProgress): ?array
+    private function putParts(UploadSessionData $session, string $filePath, ?Closure $onProgress): array
     {
         $fileSize = $this->fileSize($filePath);
         // A file of another size would be cut at the wrong offsets.
@@ -138,8 +130,8 @@ final readonly class MultipartUploader
         foreach ($session->presignedUrls ?? [] as $part) {
             $parts[] = ['part_number' => $part->partNumber, 'etag' => $this->put($part->url, $filePath, ($part->partNumber - 1) * $session->partSize, $length($part->partNumber))];
             $bytesUploaded += $length($part->partNumber);
-            if ($onProgress instanceof Closure && $onProgress(new UploadProgress($bytesUploaded, $fileSize, count($parts), $session->totalParts)) === false) {
-                return null;
+            if ($onProgress instanceof Closure) {
+                $onProgress(new UploadProgress($bytesUploaded, $fileSize, count($parts), $session->totalParts));
             }
         }
         usort($parts, static fn (array $a, array $b): int => $a['part_number'] <=> $b['part_number']);
@@ -171,13 +163,5 @@ final readonly class MultipartUploader
         }
 
         return $fileSize;
-    }
-
-    /** @param  array<string, string>  $types */
-    private function contentType(string $filePath, array $types): string
-    {
-        $ending = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-
-        return $types[$ending] ?? throw LakeviewException::invalidArgument("No content type is known for a file ending in '{$ending}'.");
     }
 }

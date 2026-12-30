@@ -93,10 +93,10 @@ final class ConformanceCall
         return ['id' => $stream->id, 'preparation' => $stream->preparation];
     }
 
-    /** @return array{complete: bool, session_id: string, video_id: ?string} */
+    /** @return array{session_id: string, video_id: string} */
     private function upload(UploadResult $result): array
     {
-        return ['complete' => $result->video instanceof \Lakeview\Sdk\Data\VideoData, 'session_id' => $result->session->id, 'video_id' => $result->video?->id];
+        return ['session_id' => $result->session->id, 'video_id' => $result->video->id];
     }
 
     /** @return array<string, mixed> */
@@ -128,7 +128,7 @@ final class ConformanceCall
             'videos.renditions' => $this->ids($lakeview->videos()->renditions($args['video_id'])),
             'videos.list' => $this->ids($lakeview->videos()->list(tags: $args['tags'] ?? [], include: $args['include'] ?? [])),
             'stats.dailyRows' => $this->ids($lakeview->stats()->dailyRows()),
-            'audioTracks.upload' => ['id' => $lakeview->multipartUpload()->audioTrack($args['video_id'], $this->sandbox.'/in/'.$args['file'], $args['duration_seconds'])->id],
+            'audioTracks.upload' => ['id' => $lakeview->multipartUpload()->audioTrack($args['video_id'], $this->sandbox.'/in/'.$args['file'], $args['content_type'], $args['duration_seconds'])->id],
             'liveEvents.list' => $this->ids($lakeview->liveEvents()->list()),
             'liveEvents.createRegistration' => $this->idAndJoinUrl($lakeview->liveEvents()->createRegistration(
                 $args['live_event_id'],
@@ -137,10 +137,10 @@ final class ConformanceCall
             'liveStreams.prepare' => $this->idAndPreparation($lakeview->liveStreams()->prepare($args['live_stream_id'])),
             'uploads.start' => $this->upload($lakeview->multipartUpload()->start(
                 $this->sandbox.'/in/'.$args['file'],
+                $args['content_type'],
                 $this->onProgress(),
                 $args['source_metadata'] ?? [],
                 $args['folder_id'] ?? null,
-                $args['content_type'] ?? null,
             )),
             'uploads.resume' => $this->upload($lakeview->multipartUpload()->resume(
                 $args['upload_session_id'],
@@ -151,20 +151,16 @@ final class ConformanceCall
         };
     }
 
-    /** Records every progress event, and asks to pause at event number `pause_after`. */
+    /** Records every progress event. */
     private function onProgress(): Closure
     {
-        $pauseAfter = $this->case['call']['args']['pause_after'] ?? null;
-
-        return function (UploadProgress $progress) use ($pauseAfter): bool {
+        return function (UploadProgress $progress): void {
             $this->progress[] = [
                 'bytes_uploaded' => $progress->bytesUploaded,
                 'total_bytes' => $progress->totalBytes,
                 'parts_completed' => $progress->partsCompleted,
                 'total_parts' => $progress->totalParts,
             ];
-
-            return count($this->progress) !== $pauseAfter;
         };
     }
 }

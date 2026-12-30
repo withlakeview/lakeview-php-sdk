@@ -16,12 +16,14 @@ final readonly class ExportOperationManifestData
      * @param  ExportOperationManifestCountsData  $counts  How many Videos and stored files the export held when it was built. A Video deleted or taken down since still counts, so these can be higher than the lists.
      * @param  list<ExportOperationManifestVideosData>  $videos  The Videos in the export, with the title and description to restore them under.
      * @param  list<ExportOperationManifestObjectsData>  $objects  One entry per stored file, each with a presigned download URL.
+     * @param  list<ExportOperationManifestSkippedData>  $skipped  Videos for which Engine refused requested files on this read. Empty when no files were skipped.
      */
     public function __construct(
         public ExportOperationManifestExportData $export,
         public ExportOperationManifestCountsData $counts,
         public array $videos,
         #[SensitiveParameter] public array $objects,
+        public array $skipped,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class ExportOperationManifestData
             counts: ExportOperationManifestCountsData::fromArray($attrs->array('counts')),
             videos: $attrs->list('videos', ExportOperationManifestVideosData::fromArray(...)),
             objects: $attrs->list('objects', ExportOperationManifestObjectsData::fromArray(...)),
+            skipped: $attrs->list('skipped', ExportOperationManifestSkippedData::fromArray(...)),
         );
     }
 }

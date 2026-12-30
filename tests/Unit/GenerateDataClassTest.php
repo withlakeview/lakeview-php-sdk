@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 // Runs scripts/generate.php in a scratch folder, on an api.json with one resource whose
-// only attribute is the field under test, and reads the Data class it writes.
+// only attribute is the field under test, and reads the Data class it writes. The
+// generator looks in src/Data/WireAttributes.php for each reader it writes a call to,
+// so that file is copied beside it.
 
 /**
  * The generated PHP of the resource's Data class.
@@ -14,7 +16,9 @@ function generatedThingData(array $field): string
 {
     $scratch = sys_get_temp_dir().'/lakeview-generate-'.bin2hex(random_bytes(6));
     mkdir("{$scratch}/scripts", recursive: true);
+    mkdir("{$scratch}/src/Data", recursive: true);
     copy(dirname(__DIR__, 2).'/scripts/generate.php', "{$scratch}/scripts/generate.php");
+    copy(dirname(__DIR__, 2).'/src/Data/WireAttributes.php', "{$scratch}/src/Data/WireAttributes.php");
     file_put_contents("{$scratch}/api.json", json_encode([
         'resource_types' => [['type' => 'things', 'schema' => 'ThingResource']],
         'schemas' => [[
@@ -26,6 +30,13 @@ function generatedThingData(array $field): string
                 ['name' => 'attributes', 'required' => true, 'kind' => 'object', 'fields' => [$field]],
             ],
             'resource' => ['type' => 'things', 'relationships' => []],
+        ], [
+            // The generator also writes the error codes, so the API must have one.
+            'name' => 'ApiError',
+            'kind' => 'object',
+            'fields' => [['name' => 'errors', 'required' => true, 'kind' => 'array', 'items' => ['kind' => 'object', 'fields' => [
+                ['name' => 'code', 'required' => true, 'kind' => 'string', 'enum' => ['forbidden']],
+            ]]]],
         ]],
         'operations' => [],
     ], JSON_THROW_ON_ERROR));

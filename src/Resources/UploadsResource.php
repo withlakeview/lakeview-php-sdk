@@ -113,8 +113,8 @@ final readonly class UploadsResource
      *
      * @throws LakeviewException
      */
-    public function resumeSession(string $uploadSessionId): UploadSessionData
+    public function resumeSession(string $uploadSessionId, ?string $idempotencyKey = null): UploadSessionData
     {
-        return $this->connector->ask(new Uploads\ResumeSessionRequest($uploadSessionId));
+        return $this->connector->ask(new Uploads\ResumeSessionRequest($uploadSessionId, $idempotencyKey));
     }
 }
