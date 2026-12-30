@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+
+### ⚠ BREAKING CHANGES
+
+* `multipartUpload()->start()` takes the content type as its second argument, before `onProgress`, and `multipartUpload()->audioTrack()` as its third, before the duration. The SDK no longer reads it from the file ending, so `start($path)` and `start($path, $onProgress)` must name it: `start($path, 'video/mp4', $onProgress)`.
+* An upload has no pause. What `onProgress` returns is not read, and `UploadResult::$video` is never null. To continue an upload after a failure, make the Upload Session with `uploads()->createSession()` and send the file with `multipartUpload()->resume()`.
+* `LakeviewException::$category` is the API's `meta.category` and nothing else. An error answer without it has a null category, where the SDK used to fill in the category it kept for the code.
+* A caller's `idempotencyKey` that is not 1 to 255 printable ASCII characters throws `invalid_argument` before anything is sent.
+
+### Features
+
+* every write takes `idempotencyKey`: `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()` have the argument too, though the API does not read the key on them.
+
 ## [0.19.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.0...v0.19.1) (2026-12-30)
 
 

@@ -25,45 +25,10 @@ use TypeError;
  */
 final class LakeviewException extends RuntimeException
 {
-    /** The category of each code the API sends, for an error answer without `meta.category`. */
-    private const array CATEGORIES = [
-        'validation_failed' => 'invalid_request',
-        'resource_not_found' => 'invalid_request',
-        'method_not_allowed' => 'invalid_request',
-        'idempotency_key_reused' => 'invalid_request',
-        'idempotency_conflict_in_flight' => 'invalid_request',
-        'live_stream_state_conflict' => 'invalid_request',
-        'live_event_not_live' => 'invalid_request',
-        'event_file_wrong_type' => 'invalid_request',
-        'event_file_too_large' => 'invalid_request',
-        'event_file_limit_reached' => 'invalid_request',
-        'event_file_infected' => 'invalid_request',
-        'conflict' => 'invalid_request',
-        'request_rejected' => 'invalid_request',
-        'forbidden' => 'authorization',
-        'missing_ability' => 'authorization',
-        'team_blocked' => 'authorization',
-        'unauthenticated' => 'authentication',
-        'rate_limited' => 'rate_limit',
-        'storage_quota_exceeded' => 'quota',
-        'feature_not_on_plan' => 'quota',
-        'allowance_exceeded' => 'quota',
-        'overage_budget_exceeded' => 'quota',
-        'overage_limit_reached' => 'quota',
-        'live_allowance_exhausted' => 'quota',
-        'live_concurrency_limit_reached' => 'quota',
-        'provider_budget_exhausted' => 'provider',
-        'live_capacity_unavailable' => 'provider',
-        'live_bridge_dispatch_failed' => 'provider',
-        'upload_size_unverified' => 'server',
-        'event_file_check_unavailable' => 'server',
-        'service_unavailable' => 'server',
-        'server_error' => 'server',
-    ];
-
     /**
      * @param  string  $errorCode  The API's `code` as sent; empty when the error is not the API's or has none.
      * @param  ?int  $status  The HTTP status; null when no answer arrived or nothing was sent.
+     * @param  ?string  $category  The API's `meta.category`, which it sends with every error; null for an answer without it and for an error of the SDK's own.
      * @param  bool  $retryable  The API's `meta.retryable`; without it, true only for a 429 or a 5xx.
      * @param  array<string, mixed>  $meta  The error document's top-level `meta`: a quota or budget refusal has the cost estimate under `cost`.
      */
@@ -104,7 +69,7 @@ final class LakeviewException extends RuntimeException
         $error = new WireAttributes(is_array($first) ? $first : []);
         $meta = $error->object('meta');
         $code = $error->stringOrNull('code') ?? '';
-        $kind = isset(self::CATEGORIES[$code]) ? $code : 'unknown';
+        $kind = in_array($code, ApiErrorCodes::ALL, true) ? $code : 'unknown';
         $status = $response->status();
         $retryable = $meta->raw('retryable');
         $retryable = is_bool($retryable) ? $retryable : ($status === 429 || $status >= 500);
@@ -121,7 +86,7 @@ final class LakeviewException extends RuntimeException
             kind: $kind,
             errorCode: $code,
             status: $status,
-            category: $meta->stringOrNull('category') ?? self::CATEGORIES[$code] ?? null,
+            category: $meta->stringOrNull('category'),
             title: $title,
             detail: $detail,
             remediation: $meta->stringOrNull('remediation'),

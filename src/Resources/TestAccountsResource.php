@@ -26,8 +26,8 @@ final readonly class TestAccountsResource
      *
      * @throws LakeviewException
      */
-    public function create(): TestAccountData
+    public function create(?string $idempotencyKey = null): TestAccountData
     {
-        return $this->connector->ask(new TestAccounts\CreateRequest);
+        return $this->connector->ask(new TestAccounts\CreateRequest($idempotencyKey));
     }
 }

@@ -24,7 +24,7 @@ require __DIR__.'/vendor/autoload.php';
 $lakeview = new Lakeview('https://withlakeview.com/api/v1', getenv('LAKEVIEW_TOKEN'));
 
 // Upload the file. The SDK splits it into parts and finishes the upload.
-$upload = $lakeview->multipartUpload()->start(__DIR__.'/intro.mp4');
+$upload = $lakeview->multipartUpload()->start(__DIR__.'/intro.mp4', 'video/mp4');
 
 // Lakeview now processes the video. Ask every two seconds until it is done.
 $video = $lakeview->videos()->get($upload->video->id);
@@ -64,19 +64,28 @@ $videos = $lakeview->videos()->list(tags: ['onboarding', 'product-demo'], includ
 
 ### Show upload progress
 
-The closure is called after each part. Return `false` from it to pause: `$upload->video` is then null, and `resume()` continues later.
+The closure is called after each part.
 
 ```php
 use Lakeview\Sdk\Upload\UploadProgress;
 
-$upload = $lakeview->multipartUpload()->start('/path/to/intro.mp4', function (UploadProgress $progress): bool {
+$upload = $lakeview->multipartUpload()->start('/path/to/intro.mp4', 'video/mp4', function (UploadProgress $progress): void {
     echo $progress->bytesUploaded.' of '.$progress->totalBytes.PHP_EOL;
-
-    return true;
 });
+```
 
-// After a pause:
-$upload = $lakeview->multipartUpload()->resume($upload->session->id, '/path/to/intro.mp4');
+### Continue an upload that failed
+
+An upload runs to its end or throws. To continue one after a failure, make the Upload Session yourself and keep its id. `resume()` sends only the parts Lakeview does not have yet, so call it again with the same id after a failure.
+
+```php
+$session = $lakeview->uploads()->createSession([
+    'file_name' => 'intro.mp4',
+    'file_size' => filesize('/path/to/intro.mp4'),
+    'content_type' => 'video/mp4',
+]);
+
+$upload = $lakeview->multipartUpload()->resume($session->id, '/path/to/intro.mp4');
 ```
 
 ### Handle an error
@@ -218,7 +227,7 @@ Every operation of the API is one method, under the resource and name the API re
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is thrown; with no answer at all, that is a `LakeviewException` of kind `transport`.
 
-When a retry can come from a new call, such as a queued job that runs twice, give the write your own key in `idempotencyKey`, its last argument. A write the API does not read the key on, such as making a test account, has no such argument.
+When a retry can come from a new call, such as a queued job that runs twice, give the write your own key in `idempotencyKey`, its last argument: 1 to 255 printable ASCII characters. Lakeview reads no key on `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()`: the key is sent, and a repeat of one of these is done again. `multipartUpload()` is several writes, so it takes no key.
 
 ### Credentials in dumps and stack traces
 

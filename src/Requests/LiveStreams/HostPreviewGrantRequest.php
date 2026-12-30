@@ -20,7 +20,10 @@ final class HostPreviewGrantRequest extends ApiRequest
 {
     protected Method $method = Method::POST;
 
-    public function __construct(private readonly string $liveStreamId) {}
+    public function __construct(
+        private readonly string $liveStreamId,
+        protected ?string $idempotencyKey = null,
+    ) {}
 
     public function resolveEndpoint(): string
     {
