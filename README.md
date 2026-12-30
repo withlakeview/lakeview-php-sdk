@@ -96,7 +96,7 @@ $upload = $lakeview->multipartUpload()->resume($session->id, '/path/to/intro.mp4
 
 The SDK throws one error, `LakeviewException`. Its `kind` says what went wrong: the API's error code, or `transport`, `missing_field`, `list_paging`, `storage` or `invalid_argument` for the SDK's own.
 
-If an older Lakeview leaves out a field the API always sends or sends it as `null`, the call succeeds. The field reads as `false`, `0`, `''` or `[]`, according to its type. The same rule applies inside a nested object and to fields in `meta` outside paging.
+If an older Lakeview leaves out a field the API always sends or sends it as `null`, the call succeeds. The field reads as `false`, `0`, `''` or `[]`, according to its type. The same rule applies inside a nested object and to a resource's own `meta`.
 
 Only a 2xx answer without required `data`, a resource without `id` or a list page without its paging fields gives `missing_field`. The SDK does not retry it. Check the resource before repeating a write, as the server may have done the work.
 

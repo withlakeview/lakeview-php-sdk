@@ -23,9 +23,11 @@ How every method is shaped:
 
 ## Data classes
 
-When Lakeview leaves out a field the spec always sends or sends it as `null`, the field reads as `false`, `0`, `''` or `[]`, according to its type. A missing nested object reads as an object with its own fields read the same way. This also applies to a resource's `meta` and the answer's top-level `meta` outside paging.
+An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the API spec gives its resource, in camelCase (`$video->createdAt`).
 
-An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the API spec gives its resource, in camelCase (`$video->createdAt`). A property is null only where the API can send no value. A related resource (`VideoData::$folder`) is null, and a related list (`VideoData::$renditions`) empty, unless the request asked for it with `include`. A field shown once, such as `WebhookEndpointData::$signingSecret` or a stream key, is set only on the answer that creates it: store it then. A field that holds a credential prints as `[secret]` in `var_dump()` and `print_r()` and is left out of stack-trace arguments. `dd()`, `dump()`, `json_encode()` and a log context still show it, so never pass such an object to them.
+When Lakeview leaves out a field the spec always sends or sends it as `null`, the field reads as `false`, `0`, `''` or `[]`, according to its type. A missing nested object reads as an object with its own fields read the same way. This also applies to a resource's own `meta`.
+
+A property is null only where the API can send no value. A related resource (`VideoData::$folder`) is null, and a related list (`VideoData::$renditions`) empty, unless the request asked for it with `include`. A field shown once, such as `WebhookEndpointData::$signingSecret` or a stream key, is set only on the answer that creates it: store it then. A field that holds a credential prints as `[secret]` in `var_dump()` and `print_r()` and is left out of stack-trace arguments. `dd()`, `dump()`, `json_encode()` and a log context still show it, so never pass such an object to them.
 
 ## Uploading a file
 

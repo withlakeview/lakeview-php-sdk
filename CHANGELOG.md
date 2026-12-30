@@ -2,7 +2,7 @@
 
 ## [0.20.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.1...v0.20.0) (2026-12-30)
 
-The next release after 0.20.0 reads fields an older Lakeview leaves out as empty instead of throwing `missing_field`, so once it is out there is no need to stay on 0.19.0.
+The next release reads older Lakeview servers: a field they do not send yet reads as empty instead of throwing `missing_field`.
 
 ### ⚠ BREAKING CHANGES
 
