@@ -10,6 +10,11 @@ use Lakeview\Sdk\LakeviewException;
 
 final readonly class ExportManifestSkippedData
 {
+    /**
+     * @param  string  $videoId  The id of the Video.
+     * @param  string  $title  The title of the Video.
+     * @param  string  $reason  Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+     */
     public function __construct(
         public string $videoId,
         public string $title,
