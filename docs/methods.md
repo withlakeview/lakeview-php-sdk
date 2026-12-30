@@ -48,7 +48,11 @@ $result->video;   // VideoData
 $track = $lakeview->multipartUpload()->audioTrack($videoId, '/path/to/dub.mp3', contentType: 'audio/mpeg', durationSeconds: 142); // AudioTrackData
 ```
 
-To continue an upload after a failure, make the Upload Session yourself, keep its id, and send the file with `resume()`, which sends only the parts Lakeview does not have yet:
+If `multipartUpload()->start()` or `multipartUpload()->audioTrack()` fails while sending a part or finalizing the upload, `$exception->uploadSessionId` gives you the Upload Session id. Otherwise it is `null`. Check the session with `uploads()->get($id)` before retrying.
+
+For a Video upload, pass the id and the same file to `multipartUpload()->resume()` only if the status is `uploading`. It sends only the missing parts. If the finalize answer was lost, the Video may already exist. For a `completed` session, `resume()` throws `LakeviewException` with HTTP status 409. It does not return the Video.
+
+You can also create the Upload Session yourself and keep its id.
 
 ```php
 $session = $lakeview->uploads()->createSession(['file_name' => 'video.mp4', 'file_size' => filesize('/path/to/video.mp4'), 'content_type' => 'video/mp4']);
@@ -68,7 +72,7 @@ The SDK throws one error, `Lakeview\Sdk\LakeviewException`. Tell errors apart by
 - `storage`: a request to a presigned storage URL failed for good
 - `invalid_argument`: the input cannot work; nothing was sent
 
-Its other properties: `errorCode`, `status`, `category` (the API's `meta.category`; null when the answer has none), `title`, `detail`, `remediation`, `retryable`, `retryAfterSeconds`, `docsUrl`, `field` and `meta` (the error document's top-level `meta`; a quota or budget refusal has the cost estimate under `cost`).
+Its other properties: `errorCode`, `status`, `category` (the API's `meta.category`; null when the answer has none), `title`, `detail`, `remediation`, `retryable`, `retryAfterSeconds`, `docsUrl`, `field`, `uploadSessionId` and `meta` (the error document's top-level `meta`; a quota or budget refusal has the cost estimate under `cost`).
 
 ```php
 use Lakeview\Sdk\LakeviewException;
@@ -84,7 +88,11 @@ try {
 
 A request is tried up to 3 times when the answer says it can be retried (or is a 429 or 5xx without saying), or when no answer arrives. Only the last failure is thrown.
 
-Finalizing an upload (also through `multipartUpload()`) and `videos()->replaceSource()` can take Lakeview 25 seconds. The SDK gives each of these calls 29 seconds in all, tries included. After a retryable error, Lakeview may still do the work: do not upload the file again before you read the Upload Session with `uploads()->get($id)`; the error's message names it after a finalize. `completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that the call can be sent again, and `failed` or `cancelled` that a new upload is needed.
+A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. If an export gets no answer, the SDK retries only if at least 8 seconds remain. A request carrying a file or an upload part has 300 seconds per try.
+
+If Lakeview asks for more than 5 seconds before a retry, the SDK throws immediately. A queued job should wait `$exception->retryAfterSeconds` seconds before trying again.
+
+After a retryable error from finalize or `videos()->replaceSource()`, Lakeview may still finish the work. Read the Upload Session with `uploads()->get($id)` before uploading again. The error message names the session after a finalize. `completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that the call can be sent again, and `failed` or `cancelled` that a new upload is needed.
 
 ## Links that allow downloads
 

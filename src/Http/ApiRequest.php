@@ -26,20 +26,23 @@ abstract class ApiRequest extends Request
     private const int FILE_REQUEST_TIMEOUT = 300;
 
     /**
-     * Seconds for all tries of a call that finishes an upload, waits included. PHP may end a web
+     * Seconds for all tries of a write or export, waits included. PHP may end a web
      * request after 30 seconds, and an SDK error tells the caller more than that does.
      */
-    private const float FINISH_BUDGET = 29.0;
+    private const float CALL_BUDGET = 29.0;
 
-    /** Seconds for one such try. Lakeview waits up to 25 seconds for storage to put the parts together. */
-    private const float FINISH_TIMEOUT = 26.0;
+    /** Seconds for one such try. Lakeview may need 25 seconds to list export files or join upload parts. */
+    private const float TRY_TIMEOUT = 26.0;
 
     /** Seconds that must be left for another try: half a second for the longest wait between two tries, and one for the answer. */
     private const float NEXT_TRY = 1.5;
 
+    /** An export GET starts a fresh file listing on every try. A write can get its stored answer. */
+    private const float EXPORT_RETRY_MINIMUM = 8.0;
+
     protected ?string $idempotencyKey = null;
 
-    /** When a call that finishes an upload has used its time, in seconds since 1970. */
+    /** Seconds since 1970, or zero when only the per-try timeout applies. */
     private float $deadline = 0.0;
 
     /** True from the moment another try is allowed until it is sent. */
@@ -71,15 +74,13 @@ abstract class ApiRequest extends Request
 
         if ($pendingRequest->body() instanceof MultipartBodyRepository) {
             $pendingRequest->config()->add('timeout', self::FILE_REQUEST_TIMEOUT);
-        }
-
-        if ($this->finishesUpload()) {
+        } elseif ($this->method !== Method::GET || str_ends_with($this->resolveEndpoint(), '/export') || str_starts_with($this->resolveEndpoint(), '/exports/')) {
             // The same instance can be sent a second time, and that call has its own time.
             if (! $this->triesAgain) {
-                $this->deadline = self::now() + self::FINISH_BUDGET;
+                $this->deadline = self::now() + self::CALL_BUDGET;
             }
             $this->triesAgain = false;
-            $pendingRequest->config()->add('timeout', min(self::FINISH_TIMEOUT, $this->secondsLeft()));
+            $pendingRequest->config()->add('timeout', min(self::TRY_TIMEOUT, $this->secondsLeft()));
         }
     }
 
@@ -87,9 +88,10 @@ abstract class ApiRequest extends Request
      * Allows another try after a wait of this many seconds, or refuses it when it does not fit in
      * the time the call has. An allowed try keeps the time of the call it belongs to.
      */
-    public function allowAnotherTry(int $wait): bool
+    public function allowAnotherTry(int $wait, bool $noAnswer = false): bool
     {
-        $this->triesAgain = ! $this->finishesUpload() || $this->secondsLeft() >= $wait + self::NEXT_TRY;
+        $minimum = $noAnswer && $this->method === Method::GET ? self::EXPORT_RETRY_MINIMUM : self::NEXT_TRY;
+        $this->triesAgain = $this->deadline === 0.0 || $this->secondsLeft() >= $wait + $minimum;
 
         return $this->triesAgain;
     }

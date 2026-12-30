@@ -24,6 +24,7 @@
 ### Features
 
 * an Export lists the Videos it skipped ([#308](https://github.com/withlakeview/lakeview-php-sdk/issues/308)) ([0ba052c](https://github.com/withlakeview/lakeview-php-sdk/commit/0ba052cf84f07c441d5def4b56be480457ba3f54))
+  From 0.19.1, `exports()->manifestForVideo()` and `exports()->get()` for a successful Export throw `LakeviewException` (`missing_field`) when the Manifest lacks `skipped`. Stay on 0.19.0 for exports until Lakeview sends it.
 * the error kind overage_limit_reached ([#306](https://github.com/withlakeview/lakeview-php-sdk/issues/306)) ([3fdd01c](https://github.com/withlakeview/lakeview-php-sdk/commit/3fdd01c8065b6bbdf8e4b5dd3344e37ad5237170))
 
 

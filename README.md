@@ -76,7 +76,11 @@ $upload = $lakeview->multipartUpload()->start('/path/to/intro.mp4', 'video/mp4',
 
 ### Continue an upload that failed
 
-An upload runs to its end or throws. To continue one after a failure, make the Upload Session yourself and keep its id. `resume()` sends only the parts Lakeview does not have yet, so call it again with the same id after a failure.
+If `multipartUpload()->start()` or `multipartUpload()->audioTrack()` fails while sending a part or finalizing the upload, `$exception->uploadSessionId` gives you the Upload Session id. Otherwise it is `null`. Check the session with `uploads()->get($id)` before retrying.
+
+For a Video upload, pass the id and the same file to `multipartUpload()->resume()` only if the status is `uploading`. It sends only the missing parts. If the finalize answer was lost, the Video may already exist. For a `completed` session, `resume()` throws `LakeviewException` with HTTP status 409. It does not return the Video.
+
+You can also create the Upload Session yourself and keep its id.
 
 ```php
 $session = $lakeview->uploads()->createSession([
@@ -227,6 +231,8 @@ Every operation of the API is one method, under the resource and name the API re
 
 A request is tried up to 3 times when the API says the error can be retried, or when no answer arrives. Every write carries one idempotency key across its tries, so a retry never applies a change twice. Only the last failure is thrown; with no answer at all, that is a `LakeviewException` of kind `transport`.
 
+The SDK adds server waits of up to 5 seconds to its usual delays of 250 and 500 milliseconds. For a longer wait it throws `LakeviewException` immediately, and a queued job should wait `$exception->retryAfterSeconds` seconds before trying again.
+
 When a retry can come from a new call, such as a queued job that runs twice, give the write your own key in `idempotencyKey`, its last argument: 1 to 255 printable ASCII characters. Lakeview reads no key on `testAccounts()->create()`, `liveStreams()->hostPreviewGrant()` and `uploads()->resumeSession()`: the key is sent, and a repeat of one of these is done again. `multipartUpload()` is several writes, so it takes no key.
 
 ### Credentials in dumps and stack traces
@@ -243,7 +249,7 @@ $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' 
 
 ### Timeouts
 
-An API call allows 8 seconds for an answer, and 300 seconds when it carries a file. A call that finalizes an upload or replaces a Video's Source has 29 seconds in all, tries included.
+A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. If an export gets no answer, the SDK retries only if at least 8 seconds remain. A request carrying a file or an upload part has 300 seconds per try.
 
 ### Testing your code
 

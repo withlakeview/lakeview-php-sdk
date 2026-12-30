@@ -7,7 +7,7 @@ use Saloon\Enums\Method;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\Request;
 
-test('a call to Lakeview gives up on a connect after 3 seconds and on an answer after 8', function (): void {
+test('a plain GET gives up on a connect after 3 seconds and on an answer after 8', function (): void {
     fakeLakeview(['*' => MockResponse::make()]);
     $request = new class extends Request
     {
