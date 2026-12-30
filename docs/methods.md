@@ -97,7 +97,7 @@ A change keeps the link's address, and its answer has no `url`. Turning the choi
 
 ## Search listing
 
-A Video's Search listing switch (`search_listing`) is off by default. When the owner or an admin turns it on, and the Video can play, `$searchMarkup` gives what a page that embeds the Video prints so a search engine can list it. Otherwise it is null.
+A Video's Search listing switch (`search_listing`) is off by default. When the owner or an admin turns it on, and the Video can play, the Video's Search markup (`$searchMarkup`) is what a page that embeds the Video prints so a search engine can list it. Otherwise it is null.
 
 ```php
 $video = $lakeview->videos()->update($videoId, ['title' => $title, 'tags' => $tags, 'search_listing' => true]);
@@ -105,7 +105,7 @@ $video->searchListing; // true
 
 $markup = $video->searchMarkup; // VideoSearchMarkupData, or null
 $markup->videoObject; // the schema.org VideoObject, as an array with the keys the API sent
-$markup->keyMoments;  // list<VideoSearchMarkupKeyMomentsData>, each with name, startOffset and endOffset in seconds
+$markup->keyMoments;  // list<VideoSearchMarkupKeyMomentsData>, one key moment for each Chapter, with name, startOffset and endOffset in seconds
 ```
 
 Print `videoObject` as JSON-LD with each `<` written as `\u003c` (`json_encode($markup->videoObject, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES)`), so a title cannot close the script element. Add each key moment to it as a `Clip` in `hasPart`, with your page's address and the time in it. Another member who sends `search_listing` gets `forbidden`.

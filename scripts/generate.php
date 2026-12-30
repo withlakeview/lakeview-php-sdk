@@ -447,6 +447,24 @@ function resourceClasses(array $api, array $schemas): array
 }
 
 /**
+ * Whether one of an object's keys cannot be the name of a PHP property, even after it is
+ * turned into camelCase: `@context` and `og.title` cannot, `thumbnailUrl` and
+ * `thumbnail_url` can.
+ *
+ * @param  list<array<string, mixed>>  $fields
+ */
+function someKeyIsNotPhpName(array $fields): bool
+{
+    foreach ($fields as $field) {
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', camel((string) $field['name'])) !== 1) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * One field of a Data class: its property, its PHP type, the PHPDoc type when the PHP
  * type says too little, and the PHP that reads it from `$attrs`. An object inside the
  * field is added to `$inline` with its fields, under the name of its class: the schema's
@@ -478,27 +496,31 @@ function dataField(array $field, string $owner, array $schemas, array &$inline):
     $read = fn (string $method, string $more = ''): string => '$attrs->'.($nullable ? 'nullable'.ucfirst($method) : $method)."('{$wire}'{$more})";
     $scalars = ['string' => 'string', 'integer' => 'int', 'number' => 'float', 'boolean' => 'bool'];
     $kind = $field['kind'];
-    // An object with a key that is not a snake_case word, such as schema.org's `@context`,
-    // is printed as it is, and its keys cannot all be PHP names. So it is read as the array
-    // the API sent, and `json_encode()` gives back the same keys.
-    $printed = $kind === 'object' && array_filter($field['fields'] ?? [], fn (array $inside): bool => preg_match('/^[a-z][a-z0-9_]*$/', (string) $inside['name']) !== 1) !== [];
+    $keysAreNotPhpNames = $kind === 'object' && someKeyIsNotPhpName($field['fields'] ?? []);
+    $itemKeysAreNotPhpNames = $items['kind'] === 'object' && someKeyIsNotPhpName($items['fields'] ?? []);
 
     if (isset($scalars[$kind])) {
         [$type, $doc, $code] = [$scalars[$kind], null, $read($scalars[$kind])];
-    } elseif ($kind === 'object' && ($field['fields'] ?? []) !== [] && ! $printed) {
+    } elseif ($kind === 'object' && ($field['fields'] ?? []) !== [] && ! $keysAreNotPhpNames) {
         $inline[$named][] = $field['fields'];
         [$type, $doc] = [$named, null];
         $code = $nullable ? "\$attrs->nullableInto('{$wire}', {$named}::fromArray(...))" : "{$named}::fromArray(\$attrs->array('{$wire}'))";
-    } elseif ($kind === 'array' && $items['kind'] === 'object' && ($items['fields'] ?? []) !== []) {
+    } elseif ($kind === 'array' && $items['kind'] === 'object' && ($items['fields'] ?? []) !== [] && ! $itemKeysAreNotPhpNames) {
         $inline[$named][] = $items['fields'];
         [$type, $doc, $code] = ['array', "list<{$named}>", $read('list', ", {$named}::fromArray(...)")];
     } elseif ($kind === 'array' && $items['kind'] === 'string') {
         [$type, $doc, $code] = ['array', 'list<string>', $read('stringList')];
     } elseif ($kind === 'array') {
-        [$type, $doc] = ['array', phpDocType([...$field, 'nullable' => false], $schemas)];
+        // An item with a key that cannot be a PHP property name is read as the array the
+        // API sent, for the same reason as the object below.
+        [$type, $doc] = ['array', $itemKeysAreNotPhpNames ? 'list<array<string, mixed>>' : phpDocType([...$field, 'nullable' => false], $schemas)];
         $code = $nullable ? "\$attrs->nullableArray('{$wire}')" : "array_values(\$attrs->array('{$wire}'))";
     } elseif ($kind === 'object' || $kind === 'map') {
-        // An object the spec gives no fields for is one whose keys vary, so none is promised.
+        // Two kinds of object are read as the array the API sent, not as a Data class.
+        // One has no fields in the spec: its keys change from answer to answer, so the
+        // class could promise none of them. The other has a key that cannot be a PHP
+        // property name, such as schema.org's `@context`. As an array it keeps every key,
+        // so `json_encode()` prints it the way the API sent it.
         [$type, $doc, $code] = ['array', $kind === 'object' ? 'array<string, mixed>' : phpDocType([...$field, 'nullable' => false], $schemas), $read('array')];
     } else {
         [$type, $doc, $nullable, $code] = ['mixed', null, false, "\$attrs->raw('{$wire}')"];

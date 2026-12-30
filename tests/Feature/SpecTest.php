@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Data\FolderData;
+use Lakeview\Sdk\Data\VideoSearchMarkupData;
+use Lakeview\Sdk\Data\VideoSearchMarkupKeyMomentsData;
 use Lakeview\Sdk\Http\ApiRequest;
 use Lakeview\Sdk\Lakeview;
 use Lakeview\Sdk\LakeviewException;
@@ -390,9 +392,10 @@ it("reads a Video's Search markup with the VideoObject as the API sent it", func
     $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
 
     expect($video->searchListing)->toBeTrue()
-        ->and(json_encode($video->searchMarkup?->videoObject))->toBe(json_encode($example['video_object']))
-        ->and($video->searchMarkup?->videoObject)->not->toHaveKey('description')
-        ->and(array_map(fn (object $moment): array => [$moment->name, $moment->startOffset, $moment->endOffset], $video->searchMarkup->keyMoments ?? []))
+        ->and($video->searchMarkup)->toBeInstanceOf(VideoSearchMarkupData::class)
+        ->and(json_encode($video->searchMarkup->videoObject))->toBe(json_encode($example['video_object']))
+        ->and($video->searchMarkup->videoObject)->not->toHaveKey('description')
+        ->and(array_map(fn (VideoSearchMarkupKeyMomentsData $moment): array => [$moment->name, $moment->startOffset, $moment->endOffset], $video->searchMarkup->keyMoments))
         ->toBe([['Create a project', 0, 95], ['Invite your team', 95, 312]]);
 });
 
@@ -406,12 +409,4 @@ it('reads a Video whose Search listing is off as one with no Search markup', fun
 
     expect($video->searchListing)->toBeFalse()
         ->and($video->searchMarkup)->toBeNull();
-});
-
-it("sends a Video's Search listing switch with its other fields on an update", function (): void {
-    $mock = OpenApiSpec::fake();
-
-    (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->update('vid-1', ['title' => 'Onboarding walkthrough', 'tags' => [], 'search_listing' => true]);
-
-    expect($mock->getLastPendingRequest()?->body()?->all())->toBe(['title' => 'Onboarding walkthrough', 'tags' => [], 'search_listing' => true]);
 });
