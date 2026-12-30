@@ -137,7 +137,7 @@ abstract class ApiRequest extends Request
      */
     protected function one(Response $response, Closure $reader, bool $included = true): mixed
     {
-        $data = (array) $response->json('data');
+        $data = (array) ($response->json('data') ?? throw LakeviewException::missingField('data'));
 
         return $included ? $reader($data, (array) $response->json('included')) : $reader($data);
     }

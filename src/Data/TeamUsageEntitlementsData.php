@@ -6,8 +6,6 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
-use Lakeview\Sdk\LakeviewException;
-
 final readonly class TeamUsageEntitlementsData
 {
     /** @param  bool  $liveStreaming  Whether your Plan includes live streaming. When false, creating a Live Stream fails with a 402 `feature_not_on_plan`. */
@@ -17,8 +15,6 @@ final readonly class TeamUsageEntitlementsData
 
     /**
      * @param  array<array-key, mixed>  $data
-     *
-     * @throws LakeviewException When a field the API always sends is missing.
      */
     public static function fromArray(array $data): self
     {

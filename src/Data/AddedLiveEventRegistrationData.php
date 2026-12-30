@@ -50,7 +50,7 @@ final readonly class AddedLiveEventRegistrationData
     /**
      * @param  array<string, mixed>  $data  One JSON:API resource.
      *
-     * @throws LakeviewException When a field the API always sends is missing.
+     * @throws LakeviewException When a resource has no id.
      */
     public static function fromJsonApi(#[SensitiveParameter] array $data): self
     {

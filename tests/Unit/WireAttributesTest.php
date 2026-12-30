@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Data\WireAttributes;
-use Lakeview\Sdk\LakeviewException;
 
 $wire = new WireAttributes([
     'null' => null,
@@ -60,35 +59,7 @@ it('reads a nested object, and an empty one when the wire sent no array', functi
         ->and($wire->object('absent')->nullableInt('amount'))->toBeNull();
 });
 
-it('throws on a required read of an absent or null key, naming the key', function (string $method, string $key) use ($wire): void {
-    expect(fn (): mixed => $wire->{$method}($key))->toThrow(LakeviewException::class, "`{$key}`");
-})->with([
-    'absent string' => ['string', 'absent'],
-    'null string' => ['string', 'null'],
-    'absent int' => ['int', 'absent'],
-    'absent float' => ['float', 'absent'],
-    'null bool' => ['bool', 'null'],
-    'absent array' => ['array', 'absent'],
-    'absent string list' => ['stringList', 'absent'],
-]);
-
-it('throws when a resource has no id', function (): void {
-    expect(fn (): string => WireAttributes::ofResource(['type' => 'videos'])->id())->toThrow(LakeviewException::class, '`id`');
-});
-
 it('hands a value over uncast, and null for an absent one', function () use ($wire): void {
     expect($wire->raw('numeric'))->toBe('12')
         ->and($wire->raw('absent'))->toBeNull();
-});
-
-it('names the missing field on the error, with the kind `missing_field`', function () use ($wire): void {
-    try {
-        $wire->string('absent');
-    } catch (LakeviewException $exception) {
-        expect([$exception->kind, $exception->field, $exception->retryable])->toBe(['missing_field', 'absent', false]);
-
-        return;
-    }
-
-    $this->fail('A required read of an absent key did not throw.');
 });

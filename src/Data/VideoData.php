@@ -99,7 +99,7 @@ final readonly class VideoData
      * @param  array<string, mixed>  $data  One JSON:API resource.
      * @param  array<int, array<string, mixed>>  $included  The answer's `included`.
      *
-     * @throws LakeviewException When a field the API always sends is missing.
+     * @throws LakeviewException When a resource has no id.
      */
     public static function fromJsonApi(#[SensitiveParameter] array $data, #[SensitiveParameter] array $included = []): self
     {
@@ -133,7 +133,7 @@ final readonly class VideoData
             folderId: $attrs->nullableString('folder_id'),
             processingStatus: $attrs->nullableString('processing_status'),
             processingStages: $attrs->nullableArray('processing_stages'),
-            searchListing: $attrs->nullableBool('search_listing') ?? false,
+            searchListing: $attrs->bool('search_listing'),
             searchMarkup: $attrs->nullableInto('search_markup', VideoSearchMarkupData::fromArray(...)),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),

@@ -17,8 +17,8 @@ use TypeError;
  * or none, or one of the SDK's own:
  *
  * - `transport`: no answer arrived on any try, or a 2xx answer was not a JSON:API document.
- * - `missing_field`: a 2xx answer left out, or sent as null, a field the API always sends
- *   (`$field`). The request may have done its work on the server.
+ * - `missing_field`: a 2xx answer lacks required `data`, a resource lacks its `id`, or a list page
+ *   lacks a paging field. `$field` names the missing field. The server may have done the work.
  * - `list_paging`: a paged list could not be read whole.
  * - `storage`: a request to a presigned storage URL failed for good.
  * - `invalid_argument`: the caller's input cannot work; nothing was sent.

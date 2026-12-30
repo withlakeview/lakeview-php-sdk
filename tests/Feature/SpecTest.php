@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Data\FolderData;
+use Lakeview\Sdk\Data\VideoData;
 use Lakeview\Sdk\Data\VideoSearchMarkupData;
 use Lakeview\Sdk\Data\VideoSearchMarkupKeyMomentsData;
 use Lakeview\Sdk\Http\ApiRequest;
@@ -250,7 +251,7 @@ it('keeps every field the spec marks as a credential out of dumps and stack-trac
 it('keeps the credentials of a list out of the stack trace when one of its resources cannot be read', function (): void {
     [$status, $body] = OpenApiSpec::answer('v1.live-events.index');
     $body['data'][] = $body['data'][0];
-    unset($body['data'][1]['attributes']['title']);
+    unset($body['data'][1]['id']);
     fakeLakeview(['*' => MockResponse::make($body, $status)]);
 
     try {
@@ -268,7 +269,7 @@ it('keeps the credentials of a list out of the stack trace when one of its resou
 
     expect($body['data'][0]['attributes']['ingest']['stream_key'])->toBe(OpenApiSpec::CREDENTIAL)
         ->and($exception->kind)->toBe('missing_field')
-        ->and($values)->toContain('title')->not->toContain(OpenApiSpec::CREDENTIAL);
+        ->and($values)->toContain('id')->not->toContain(OpenApiSpec::CREDENTIAL);
 });
 
 it('keeps a request body out of stack-trace arguments only when the spec marks a credential in it', function (): void {
@@ -453,17 +454,53 @@ it('reads a Video whose Search listing is off as one with no Search markup', fun
         ->and($video->searchMarkup)->toBeNull();
 });
 
-/**
- * Lakeview's API gets `search_listing` and `search_markup` when its own release goes out,
- * which can come after this SDK's. Until then a Video has neither, and it is not listed.
- */
-it('reads a Video from a server that does not send the Search fields yet as one that is not listed', function (): void {
+it('reads empty values for Video fields an older server leaves out', function (): void {
     [$status, $body] = OpenApiSpec::answer('v1.videos.show');
-    unset($body['data']['attributes']['search_listing'], $body['data']['attributes']['search_markup']);
+    unset($body['data']['attributes']['search_listing'], $body['data']['attributes']['status']);
     fakeLakeview(['*' => MockResponse::make($body, $status)]);
 
     $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
 
     expect($video->searchListing)->toBeFalse()
-        ->and($video->searchMarkup)->toBeNull();
+        ->and($video->status)->toBe('');
 });
+
+it('reads an Export Manifest without skipped as an empty list of skipped Videos', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.videos.export');
+    unset($body['data']['attributes']['skipped'], $body['data']['attributes']['counts']);
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $manifest = (new Lakeview('https://example.test/api/v1', 'tok'))->exports()->manifestForVideo('vid-1');
+
+    expect($manifest->skipped)->toBe([])
+        ->and($manifest->counts->videos)->toBe(0);
+});
+
+it('returns the updated Video when the server sends a null status', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.videos.update');
+    unset($body['data']['attributes']['tags'], $body['data']['meta']);
+    $body['data']['attributes']['status'] = null;
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->update('vid-1', ['title' => 'Lake']);
+
+    expect($video->id)->toBe($body['data']['id'])
+        ->and($video->status)->toBe('')
+        ->and($video->tags)->toBe([])
+        ->and($video->availableActions)->toBe([]);
+});
+
+it('names the missing data or id in a Video answer', function (array $body, string $field): void {
+    fakeLakeview(['*' => MockResponse::make($body, 200)]);
+    $lakeview = new Lakeview('https://example.test/api/v1', 'tok');
+
+    expect(fn (): VideoData => $lakeview->videos()->get('vid-1'))->toThrow(function (LakeviewException $exception) use ($field): void {
+        expect($exception->kind)->toBe('missing_field')
+            ->and($exception->field)->toBe($field)
+            ->and($exception->status)->toBe(200)
+            ->and($exception->retryable)->toBeFalse();
+    });
+})->with([
+    'no data' => [[], 'data'],
+    'no id' => [['data' => ['type' => 'videos']], 'id'],
+]);

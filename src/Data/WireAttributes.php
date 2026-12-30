@@ -8,7 +8,7 @@ use Lakeview\Sdk\LakeviewException;
 
 /**
  * Reads one JSON object from the wire. A nullable read gives null when the key is
- * absent or null, and casts any other value. A required read throws when it is.
+ * absent or null, and casts any other value. Other reads cast null to the type's empty value.
  *
  * @internal
  */
@@ -45,33 +45,24 @@ final readonly class WireAttributes
         return $this->values[$key] ?? null;
     }
 
-    /**
-     * The required reads below are for a field the API always sends. An absent or null
-     * value throws instead of reading as `''`, `0` or `false`.
-     *
-     * @throws LakeviewException
-     */
     public function string(string $key): string
     {
-        return (string) $this->required($key);
+        return (string) $this->raw($key);
     }
 
-    /** @throws LakeviewException */
     public function int(string $key): int
     {
-        return (int) $this->required($key);
+        return (int) $this->raw($key);
     }
 
-    /** @throws LakeviewException */
     public function float(string $key): float
     {
-        return (float) $this->required($key);
+        return (float) $this->raw($key);
     }
 
-    /** @throws LakeviewException */
     public function bool(string $key): bool
     {
-        return (bool) $this->required($key);
+        return (bool) $this->raw($key);
     }
 
     public function nullableString(string $key): ?string
@@ -107,12 +98,10 @@ final readonly class WireAttributes
 
     /**
      * @return array<array-key, mixed>
-     *
-     * @throws LakeviewException
      */
     public function array(string $key): array
     {
-        return (array) $this->required($key);
+        return (array) $this->raw($key);
     }
 
     /**
@@ -144,8 +133,6 @@ final readonly class WireAttributes
 
     /**
      * @return list<string>
-     *
-     * @throws LakeviewException
      */
     public function stringList(string $key): array
     {
@@ -159,8 +146,6 @@ final readonly class WireAttributes
      *
      * @param  callable(array<array-key, mixed>): T  $reader
      * @return list<T>
-     *
-     * @throws LakeviewException
      */
     public function list(string $key, callable $reader): array
     {
@@ -191,10 +176,5 @@ final readonly class WireAttributes
     public function object(string $key): self
     {
         return new self($this->nullableArray($key) ?? []);
-    }
-
-    private function required(string $key): mixed
-    {
-        return $this->values[$key] ?? throw LakeviewException::missingField($key);
     }
 }

@@ -122,11 +122,11 @@ it('names the title in the message when the detail is empty', function (): void 
 
 it('keeps the included resources out of the stack trace of a reader that does not take them', function (): void {
     $ignored = ini_set('zend.exception_ignore_args', '0');
-    fakeLakeview(['*' => MockResponse::make(['data' => ['id' => 'end-1'], 'included' => [['signing_secret' => 'whsec_1']]])]);
+    fakeLakeview(['*' => MockResponse::make(['data' => [], 'included' => [['signing_secret' => 'whsec_1']]])]);
 
     try {
         (new Lakeview('https://example.test/api/v1', 'tok'))->webhookEndpoints()->get('end-1');
-        $this->fail('The answer lacks every field.');
+        $this->fail('The Webhook Endpoint has no id.');
     } catch (LakeviewException $exception) {
         $readers = array_filter($exception->getPrevious()?->getTrace() ?? [], fn (array $frame): bool => $frame['function'] === 'fromJsonApi');
         expect(array_map(fn (array $frame): int => count($frame['args'] ?? []), array_values($readers)))->toBe([1]);
