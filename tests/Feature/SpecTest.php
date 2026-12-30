@@ -108,7 +108,8 @@ it('names a generated file api.json no longer produces', function (): void {
 /**
  * The generator keeps no list of names, so a spec that would make it write one name twice, or
  * read a shape nothing here reads yet, has to stop it. Otherwise it writes PHP that is wrong
- * or does not compile, and the first to see it is a caller.
+ * or does not compile, and the first to see it is a caller. When a spec brings a nullable
+ * boolean and its reader is written, the second row takes another reader that is missing.
  */
 it('stops on a spec it has no rule for', function (Closure $change, string $message): void {
     $root = dirname(__DIR__, 2);

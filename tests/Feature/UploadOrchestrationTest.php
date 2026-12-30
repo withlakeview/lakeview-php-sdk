@@ -154,7 +154,7 @@ it('resumes by uploading only the missing parts and finalizes the full manifest'
     // Only the missing part 3 is PUT.
     expect(storageCalls())->toHaveCount(1)
         ->and(storageCalls()[0]['content'])->toBe('89')
-        ->and($result->video?->id)->toBe('vid-1')
+        ->and($result->video->id)->toBe('vid-1')
         // All three parts in order, with the ETags the server sent for the parts it already had.
         ->and(sentBody(FinalizeRequest::class)['parts'])->toBe([
             ['part_number' => 1, 'etag' => 'srv-etag-1'],
