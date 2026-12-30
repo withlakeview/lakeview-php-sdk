@@ -89,6 +89,11 @@ final readonly class WireAttributes
         return isset($this->values[$key]) ? (float) $this->values[$key] : null;
     }
 
+    public function nullableBool(string $key): ?bool
+    {
+        return isset($this->values[$key]) ? (bool) $this->values[$key] : null;
+    }
+
     /**
      * The value only when the wire sent a string. Nothing is cast, so a number in
      * an error body reads as null, not as its digits.

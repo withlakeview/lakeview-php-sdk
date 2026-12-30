@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Lakeview\Sdk\Data\FolderData;
+use Lakeview\Sdk\Data\VideoSearchMarkupData;
+use Lakeview\Sdk\Data\VideoSearchMarkupKeyMomentsData;
 use Lakeview\Sdk\Http\ApiRequest;
 use Lakeview\Sdk\Lakeview;
 use Lakeview\Sdk\LakeviewException;
@@ -138,11 +140,11 @@ it('stops on a spec it has no rule for', function (Closure $change, string $mess
     'a field no reader reads yet' => [
         function (array $api): array {
             $at = array_search('OperationCost', array_column($api['schemas'], 'name'), true);
-            $api['schemas'][$at]['fields'][] = ['name' => 'checked', 'required' => true, 'nullable' => true, 'kind' => 'boolean'];
+            $api['schemas'][$at]['fields'][] = ['name' => 'checked', 'required' => true, 'nullable' => true, 'kind' => 'array', 'items' => ['kind' => 'string']];
 
             return $api;
         },
-        'WireAttributes::nullableBool(), which does not exist yet',
+        'WireAttributes::nullableStringList(), which does not exist yet',
     ],
     'a kind of field it has not seen' => [
         function (array $api): array {
@@ -415,4 +417,53 @@ it('reads the resources a relationship names from the included ones of the answe
     $folder = $lakeview->folders()->get('fol-1');
     expect(array_column($folder->subfolders, 'id'))->toBe(['fol-2'])
         ->and(array_column($folder->videos, 'id'))->toBe([$inFolder['id']]);
+});
+
+/**
+ * A page prints `video_object` as JSON-LD, so the SDK hands it on with the keys the API
+ * sent: a key the API leaves out, such as `description`, stays out of `json_encode()`.
+ */
+it("reads a Video's Search markup with the VideoObject as the API sent it", function (): void {
+    $example = OpenApiSpec::node(['components', 'schemas', 'VideoResource', 'properties', 'attributes', 'properties', 'search_markup'])['examples'][0];
+    unset($example['video_object']['description']);
+    [$status, $body] = OpenApiSpec::answer('v1.videos.show');
+    $body['data']['attributes']['search_listing'] = true;
+    $body['data']['attributes']['search_markup'] = $example;
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
+
+    expect($video->searchListing)->toBeTrue()
+        ->and($video->searchMarkup)->toBeInstanceOf(VideoSearchMarkupData::class)
+        ->and(json_encode($video->searchMarkup->videoObject))->toBe(json_encode($example['video_object']))
+        ->and($video->searchMarkup->videoObject)->not->toHaveKey('description')
+        ->and(array_map(fn (VideoSearchMarkupKeyMomentsData $moment): array => [$moment->name, $moment->startOffset, $moment->endOffset], $video->searchMarkup->keyMoments))
+        ->toBe([['Create a project', 0, 95], ['Invite your team', 95, 312]]);
+});
+
+it('reads a Video whose Search listing is off as one with no Search markup', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.videos.show');
+    $body['data']['attributes']['search_listing'] = false;
+    $body['data']['attributes']['search_markup'] = null;
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
+
+    expect($video->searchListing)->toBeFalse()
+        ->and($video->searchMarkup)->toBeNull();
+});
+
+/**
+ * Lakeview's API gets `search_listing` and `search_markup` when its own release goes out,
+ * which can come after this SDK's. Until then a Video has neither, and it is not listed.
+ */
+it('reads a Video from a server that does not send the Search fields yet as one that is not listed', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.videos.show');
+    unset($body['data']['attributes']['search_listing'], $body['data']['attributes']['search_markup']);
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
+
+    expect($video->searchListing)->toBeFalse()
+        ->and($video->searchMarkup)->toBeNull();
 });

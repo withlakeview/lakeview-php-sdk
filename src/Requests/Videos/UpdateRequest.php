@@ -26,7 +26,7 @@ final class UpdateRequest extends ApiRequest implements HasBody
     protected Method $method = Method::PUT;
 
     /**
-     * @param  array{title: string, description?: ?string, tags: list<string>, orientation?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>}  $payload
+     * @param  array{title: string, description?: ?string, tags: list<string>, orientation?: ?string, field_schema_id?: string, custom_fields?: array<string, mixed>, search_listing?: bool}  $payload
      * @param  list<string>  $include
      */
     public function __construct(

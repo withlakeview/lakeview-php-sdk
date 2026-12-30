@@ -36,6 +36,8 @@ final readonly class VideoData
      * @param  ?string  $folderId  The Folder the Video is filed in, or null at the top level of the library.
      * @param  ?string  $processingStatus  The status of the newest Processing Job, excluding renditions-only re-encodes. Null if there are no such jobs.
      * @param  ?array<string, string>  $processingStages  Stage statuses keyed by name, from the latest transcode and all jobs that follow it. If there is no transcode, includes all jobs. Renditions-only re-encodes are excluded. If several jobs report the same stage, the newest one wins. Returns null when no jobs qualify and an empty object when the jobs have no stages.
+     * @param  bool  $searchListing  Whether the Video gives its `search_markup`, so search engines can find it on the pages that embed it. Off until the owner or an admin turns it on.
+     * @param  ?VideoSearchMarkupData  $searchMarkup  What a page that embeds the Video prints so a search engine can list it, or null when `search_listing` is off, when the Video can't play, when it is the Replay of an embed-only Event, and when it is deleted, taken down or archived. `video_object` is a schema.org `VideoObject`: print it in the page as JSON-LD, with each `<` written as `\u003c`. Its `contentUrl` is the Video's Search file address, which only Google's crawler can fetch. `key_moments` lists the Video's Chapters in seconds, and is empty for a Video under 30 seconds, with no Chapters, or with two Chapters that start at the same second. Add each key moment to the `VideoObject` as a `Clip` in `hasPart`, with the address of your page and the time in it.
      * @param  string  $createdAt  When the Video was created.
      * @param  string  $updatedAt  When the Video was last changed.
      * @param  list<RenditionData>  $renditions  Only what the answer carries in `included`.
@@ -71,6 +73,8 @@ final readonly class VideoData
         public ?string $folderId,
         public ?string $processingStatus,
         public ?array $processingStages,
+        public bool $searchListing,
+        public ?VideoSearchMarkupData $searchMarkup,
         public string $createdAt,
         public string $updatedAt,
         public array $renditions,
@@ -129,6 +133,8 @@ final readonly class VideoData
             folderId: $attrs->nullableString('folder_id'),
             processingStatus: $attrs->nullableString('processing_status'),
             processingStages: $attrs->nullableArray('processing_stages'),
+            searchListing: $attrs->nullableBool('search_listing') ?? false,
+            searchMarkup: $attrs->nullableInto('search_markup', VideoSearchMarkupData::fromArray(...)),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),
             renditions: $related->many('renditions', RenditionData::fromJsonApi(...)),
