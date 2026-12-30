@@ -133,7 +133,7 @@ final readonly class VideoData
             folderId: $attrs->nullableString('folder_id'),
             processingStatus: $attrs->nullableString('processing_status'),
             processingStages: $attrs->nullableArray('processing_stages'),
-            searchListing: $attrs->bool('search_listing'),
+            searchListing: $attrs->nullableBool('search_listing') ?? false,
             searchMarkup: $attrs->nullableInto('search_markup', VideoSearchMarkupData::fromArray(...)),
             createdAt: $attrs->string('created_at'),
             updatedAt: $attrs->string('updated_at'),

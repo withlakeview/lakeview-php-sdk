@@ -410,3 +410,18 @@ it('reads a Video whose Search listing is off as one with no Search markup', fun
     expect($video->searchListing)->toBeFalse()
         ->and($video->searchMarkup)->toBeNull();
 });
+
+/**
+ * Lakeview's API gets `search_listing` and `search_markup` when its own release goes out,
+ * which can come after this SDK's. Until then a Video has neither, and it is not listed.
+ */
+it('reads a Video from a server that does not send the Search fields yet as one that is not listed', function (): void {
+    [$status, $body] = OpenApiSpec::answer('v1.videos.show');
+    unset($body['data']['attributes']['search_listing'], $body['data']['attributes']['search_markup']);
+    fakeLakeview(['*' => MockResponse::make($body, $status)]);
+
+    $video = (new Lakeview('https://example.test/api/v1', 'tok'))->videos()->get('vid-1');
+
+    expect($video->searchListing)->toBeFalse()
+        ->and($video->searchMarkup)->toBeNull();
+});
