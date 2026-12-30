@@ -247,7 +247,7 @@ $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' 
 
 ### Timeouts
 
-A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. The SDK skips a retry that no longer fits. A request carrying a file or an upload part has 300 seconds per try.
+A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. If an export gets no answer, the SDK retries only if at least 8 seconds remain. A request carrying a file or an upload part has 300 seconds per try.
 
 ### Testing your code
 

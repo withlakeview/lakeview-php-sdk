@@ -126,17 +126,17 @@ it('keeps 8 seconds for each of three tries of a plain GET', function (): void {
         ->and(array_column($tries->getArrayCopy(), 'limit'))->toBe([8.0, 8.0, 8.0]);
 });
 
-it('allows writes and exports 29 seconds including retries', function (Closure $call): void {
+it('allows writes and exports 29 seconds including retries', function (Closure $call, array $limits, float $total): void {
     $tries = lakeviewAnswersAfter([[60.0, null], [60.0, null], [60.0, null]]);
 
     [$error, $seconds] = failureOf($call);
 
-    expect([$error->getMessage(), $seconds])->toBe(['No answer arrived from Lakeview on any try.', 29.0])
-        ->and(array_column($tries->getArrayCopy(), 'limit'))->toBe([26.0, 2.75]);
+    expect([$error->getMessage(), $seconds])->toBe(['No answer arrived from Lakeview on any try.', $total])
+        ->and(array_column($tries->getArrayCopy(), 'limit'))->toBe($limits);
 })->with([
-    'delete a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->videos()->delete('vid-1')],
-    'export a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->manifestForVideo('vid-1')],
-    'get an Export' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->get('exp-1')],
+    'delete a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->videos()->delete('vid-1'), [26.0, 2.75], 29.0],
+    'export a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->manifestForVideo('vid-1'), [26.0], 26.0],
+    'get an Export' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->get('exp-1'), [26.0], 26.0],
 ]);
 
 it('returns a long Retry-After to the caller without waiting or retrying', function (): void {

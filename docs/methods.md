@@ -86,7 +86,7 @@ try {
 
 A request is tried up to 3 times when the answer says it can be retried (or is a 429 or 5xx without saying), or when no answer arrives. Only the last failure is thrown.
 
-A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. The SDK skips a retry that no longer fits. A request carrying a file or an upload part has 300 seconds per try.
+A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. If an export gets no answer, the SDK retries only if at least 8 seconds remain. A request carrying a file or an upload part has 300 seconds per try.
 
 If Lakeview asks for more than 5 seconds before a retry, the SDK throws immediately. A queued job should wait `$exception->retryAfterSeconds` seconds before trying again.
 

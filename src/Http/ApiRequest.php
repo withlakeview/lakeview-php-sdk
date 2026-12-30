@@ -37,6 +37,9 @@ abstract class ApiRequest extends Request
     /** Seconds that must be left for another try: half a second for the longest wait between two tries, and one for the answer. */
     private const float NEXT_TRY = 1.5;
 
+    /** An export GET starts a fresh file listing on every try. A write can get its stored answer. */
+    private const float EXPORT_RETRY_MINIMUM = 8.0;
+
     protected ?string $idempotencyKey = null;
 
     /** Seconds since 1970, or zero when only the per-try timeout applies. */
@@ -85,9 +88,10 @@ abstract class ApiRequest extends Request
      * Allows another try after a wait of this many seconds, or refuses it when it does not fit in
      * the time the call has. An allowed try keeps the time of the call it belongs to.
      */
-    public function allowAnotherTry(int $wait): bool
+    public function allowAnotherTry(int $wait, bool $noAnswer = false): bool
     {
-        $this->triesAgain = $this->deadline === 0.0 || $this->secondsLeft() >= $wait + self::NEXT_TRY;
+        $minimum = $noAnswer && $this->method === Method::GET ? self::EXPORT_RETRY_MINIMUM : self::NEXT_TRY;
+        $this->triesAgain = $this->deadline === 0.0 || $this->secondsLeft() >= $wait + $minimum;
 
         return $this->triesAgain;
     }
