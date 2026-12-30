@@ -11,12 +11,6 @@ use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Http\Faking\MockResponse;
 use Saloon\Http\PendingRequest;
 
-/*
-| The three calls that wait for storage to put an uploaded file together. Lakeview may need 25
-| seconds for one, and a PHP web request may end after 30. Time is faked: an answer and a
-| wait move the clock and take none.
-*/
-
 beforeEach(function (): void {
     $clock = TestClock::at(new DateTimeImmutable);
     Config::sleepUsing($clock->advance(...));
@@ -123,11 +117,24 @@ it('adds no advice to a refusal that another try cannot change', function (): vo
     expect($error->getMessage())->toBe('Lakeview answered 409 (conflict): Upload Session is not in uploading state.');
 });
 
-it('keeps 8 seconds for each try of any other call', function (): void {
+it('keeps 8 seconds for each of three tries of a plain GET', function (): void {
     $tries = lakeviewAnswersAfter([[12.0, null], [12.0, null], [12.0, null]]);
 
-    [$error, $seconds] = failureOf(static fn (Lakeview $lakeview): mixed => $lakeview->videos()->delete('vid-1'));
+    [$error, $seconds] = failureOf(static fn (Lakeview $lakeview): mixed => $lakeview->videos()->get('vid-1'));
 
     expect([$error->getMessage(), $seconds])->toBe(['No answer arrived from Lakeview on any try.', 24.75])
         ->and(array_column($tries->getArrayCopy(), 'limit'))->toBe([8.0, 8.0, 8.0]);
 });
+
+it('allows writes and exports 29 seconds including retries', function (Closure $call): void {
+    $tries = lakeviewAnswersAfter([[60.0, null], [60.0, null], [60.0, null]]);
+
+    [$error, $seconds] = failureOf($call);
+
+    expect([$error->getMessage(), $seconds])->toBe(['No answer arrived from Lakeview on any try.', 29.0])
+        ->and(array_column($tries->getArrayCopy(), 'limit'))->toBe([26.0, 2.75]);
+})->with([
+    'delete a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->videos()->delete('vid-1')],
+    'export a Video' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->manifestForVideo('vid-1')],
+    'get an Export' => [static fn (Lakeview $lakeview): mixed => $lakeview->exports()->get('exp-1')],
+]);

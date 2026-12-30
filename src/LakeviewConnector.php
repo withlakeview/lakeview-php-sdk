@@ -40,7 +40,7 @@ final class LakeviewConnector extends Connector
     /** Seconds to reach Lakeview. A caller often waits inside a web request, so an unreachable Lakeview must fail fast. */
     protected int $connectTimeout = 3;
 
-    /** Seconds for Lakeview to answer. A timed-out call is tried three times, so three timeouts stay under PHP's 30 second limit. */
+    /** Seconds per try for a GET. Exports, writes and file transfers set their own limits. */
     protected int $requestTimeout = 8;
 
     public function __construct(

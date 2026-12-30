@@ -243,7 +243,7 @@ $lakeview->screenings()->update($screeningId, ['title' => 'Launch day', 'label' 
 
 ### Timeouts
 
-An API call allows 8 seconds for an answer, and 300 seconds when it carries a file. A call that finalizes an upload or replaces a Video's Source has 29 seconds in all, tries included.
+A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. The SDK skips a retry that no longer fits. A request carrying a file or an upload part has 300 seconds per try.
 
 ### Testing your code
 

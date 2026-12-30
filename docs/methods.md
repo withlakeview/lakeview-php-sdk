@@ -84,7 +84,11 @@ try {
 
 A request is tried up to 3 times when the answer says it can be retried (or is a 429 or 5xx without saying), or when no answer arrives. Only the last failure is thrown.
 
-Finalizing an upload (also through `multipartUpload()`) and `videos()->replaceSource()` can take Lakeview 25 seconds. The SDK gives each of these calls 29 seconds in all, tries included. After a retryable error, Lakeview may still do the work: do not upload the file again before you read the Upload Session with `uploads()->get($id)`; the error's message names it after a finalize. `completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that the call can be sent again, and `failed` or `cancelled` that a new upload is needed.
+A GET has up to three tries of 8 seconds each. Writes and the two export calls (`exports()->manifestForVideo()` and `exports()->get()`) have 26 seconds per try and 29 seconds in all, including waits. The SDK skips a retry that no longer fits. A request carrying a file or an upload part has 300 seconds per try.
+
+If Lakeview asks for more than 5 seconds before a retry, the SDK throws immediately. A queued job should wait `$exception->retryAfterSeconds` seconds before trying again.
+
+After a retryable error from finalize or `videos()->replaceSource()`, Lakeview may still finish the work. Read the Upload Session with `uploads()->get($id)` before uploading again. The error message names the session after a finalize. `completed` means it worked, `finalizing` that Lakeview is still working on it, `uploading` that the call can be sent again, and `failed` or `cancelled` that a new upload is needed.
 
 ## Links that allow downloads
 
