@@ -89,11 +89,6 @@ final readonly class WireAttributes
         return isset($this->values[$key]) ? (float) $this->values[$key] : null;
     }
 
-    public function nullableBool(string $key): ?bool
-    {
-        return isset($this->values[$key]) ? (bool) $this->values[$key] : null;
-    }
-
     /**
      * The value only when the wire sent a string. Nothing is cast, so a number in
      * an error body reads as null, not as its digits.
@@ -183,14 +178,6 @@ final readonly class WireAttributes
     public function nullableList(string $key, callable $reader): ?array
     {
         return $this->nullableArray($key) === null ? null : $this->list($key, $reader);
-    }
-
-    /** @return list<string>|null */
-    public function nullableStringList(string $key): ?array
-    {
-        $value = $this->nullableArray($key);
-
-        return $value === null ? null : array_values(array_map(strval(...), $value));
     }
 
     /**

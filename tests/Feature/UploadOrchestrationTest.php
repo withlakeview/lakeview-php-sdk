@@ -76,7 +76,7 @@ function sentBody(string $class): array
 }
 
 it('runs the full multipart flow from a file path and returns the created Video', function (): void {
-    $result = uploader()->start(tempUploadFile());
+    $result = uploader()->start(tempUploadFile(), 'video/mp4');
 
     expect($result->video)->toBeInstanceOf(VideoData::class)
         ->and($result->video->id)->toBe('vid-1')
@@ -86,39 +86,27 @@ it('runs the full multipart flow from a file path and returns the created Video'
     MockClient::getGlobal()->assertSent(FinalizeRequest::class);
 });
 
-it('derives the create payload (file_name, file_size, content_type) from the file path', function (string $ending, string $contentType): void {
-    $file = tempUploadFile('0123456789', $ending);
-    uploader()->start($file);
+it('sends the file name, the file size and the caller\'s content type as it is, whatever the file ending', function (): void {
+    $file = tempUploadFile('0123456789', '.bin');
+    uploader()->start($file, 'video/webm');
 
-    expect(OpenApiSpec::node(['components', 'schemas', 'VideoMimeType', 'enum']))->toContain($contentType)
-        ->and(sentBody(CreateSessionRequest::class))->toBe(['file_name' => basename($file), 'file_size' => 10, 'content_type' => $contentType]);
-})->with([
-    'mp4' => ['.mp4', 'video/mp4'],
-    'webm' => ['.webm', 'video/webm'],
-    'mov' => ['.mov', 'video/quicktime'],
-    'qt' => ['.qt', 'video/quicktime'],
-    'mkv' => ['.mkv', 'video/x-matroska'],
-    'ts' => ['.ts', 'video/mp2t'],
-    'an upper-case ending' => ['.TS', 'video/mp2t'],
-]);
+    expect(sentBody(CreateSessionRequest::class))->toBe(['file_name' => basename($file), 'file_size' => 10, 'content_type' => 'video/webm']);
+});
 
-it('refuses a file before any request is sent', function (string $content, string $ending, string $message): void {
+it('refuses an empty file before any request is sent', function (): void {
     $uploader = uploader();
 
-    expect(fn (): UploadResult => $uploader->start(tempUploadFile($content, $ending)))
-        ->toThrow(function (LakeviewException $exception) use ($message): void {
+    expect(fn (): UploadResult => $uploader->start(tempUploadFile(''), 'video/mp4'))
+        ->toThrow(function (LakeviewException $exception): void {
             expect($exception->kind)->toBe('invalid_argument')
-                ->and($exception->getMessage())->toContain($message);
+                ->and($exception->getMessage())->toContain('missing, unreadable, or empty');
         });
 
     MockClient::getGlobal()->assertNothingSent();
-})->with([
-    'an ending with no known content type' => ['0123456789', '.bin', "No content type is known for a file ending in 'bin'"],
-    'an empty file' => ['', '.mp4', 'missing, unreadable, or empty'],
-]);
+});
 
 it('splits the file into one PUT per part with the correct byte windows', function (): void {
-    uploader()->start(tempUploadFile('0123456789'));
+    uploader()->start(tempUploadFile('0123456789'), 'video/mp4');
 
     // Full parts then the remainder: 4 / 4 / 2.
     expect(array_column(storageCalls(), 'contentLength'))->toBe([4, 4, 2])
@@ -127,14 +115,14 @@ it('splits the file into one PUT per part with the correct byte windows', functi
 
 it('reads part_size from the session rather than hardcoding it', function (): void {
     // part_size 7 over a 10-byte file → 2 parts of 7 / 3.
-    uploader(session: uploadSessionEnvelope([1, 2], partSize: 7, totalParts: 2))->start(tempUploadFile('0123456789'));
+    uploader(session: uploadSessionEnvelope([1, 2], partSize: 7, totalParts: 2))->start(tempUploadFile('0123456789'), 'video/mp4');
 
     expect(array_column(storageCalls(), 'contentLength'))->toBe([7, 3])
         ->and(array_column(storageCalls(), 'content'))->toBe(['0123456', '789']);
 });
 
 it('finalizes with an ascending, complete part manifest and the required source_metadata key', function (): void {
-    uploader()->start(tempUploadFile());
+    uploader()->start(tempUploadFile(), 'video/mp4');
 
     expect(sentBody(FinalizeRequest::class))->toBe([
         'parts' => [
@@ -149,6 +137,7 @@ it('finalizes with an ascending, complete part manifest and the required source_
 it('merges caller source_metadata and folder_id into the finalize body', function (): void {
     uploader()->start(
         tempUploadFile(),
+        'video/mp4',
         sourceMetadata: ['duration_seconds' => 12, 'probe_metadata' => ['codec' => 'h264']],
         folderId: '99',
     );
@@ -165,7 +154,7 @@ it('resumes by uploading only the missing parts and finalizes the full manifest'
     // Only the missing part 3 is PUT.
     expect(storageCalls())->toHaveCount(1)
         ->and(storageCalls()[0]['content'])->toBe('89')
-        ->and($result->video?->id)->toBe('vid-1')
+        ->and($result->video->id)->toBe('vid-1')
         // All three parts in order, with the ETags the server sent for the parts it already had.
         ->and(sentBody(FinalizeRequest::class)['parts'])->toBe([
             ['part_number' => 1, 'etag' => 'srv-etag-1'],
@@ -178,7 +167,7 @@ it('fires byte-level progress after each part, ending at the file size', functio
     /** @var list<UploadProgress> $events */
     $events = [];
 
-    uploader()->start(tempUploadFile(), onProgress: function (UploadProgress $progress) use (&$events): void {
+    uploader()->start(tempUploadFile(), 'video/mp4', onProgress: function (UploadProgress $progress) use (&$events): void {
         $events[] = $progress;
     });
 
@@ -200,7 +189,7 @@ it('reports resume progress that includes the already-stored bytes', function ()
 });
 
 it('retries a part that storage fails twice, and completes', function (?int $failureStatus): void {
-    $result = uploader(['https://storage.test/uploads/u-1/parts/2' => 2], $failureStatus)->start(tempUploadFile());
+    $result = uploader(['https://storage.test/uploads/u-1/parts/2' => 2], $failureStatus)->start(tempUploadFile(), 'video/mp4');
 
     expect($result->video)->not->toBeNull()
         ->and(storageCalls())->toHaveCount(3)
@@ -216,7 +205,7 @@ it('retries a part that storage fails twice, and completes', function (?int $fai
 it('gives up on a part that keeps failing, and never finalizes', function (int $failureStatus, int $attempts): void {
     $uploader = uploader(['https://storage.test/uploads/u-1/parts/1' => 99], $failureStatus);
 
-    expect(fn (): UploadResult => $uploader->start(tempUploadFile()))
+    expect(fn (): UploadResult => $uploader->start(tempUploadFile(), 'video/mp4'))
         ->toThrow(function (LakeviewException $exception) use ($failureStatus): void {
             expect([$exception->kind, $exception->status])->toBe(['storage', $failureStatus]);
         });
@@ -232,7 +221,7 @@ it('gives up on a part that keeps failing, and never finalizes', function (int $
 ]);
 
 it('streams each part as a windowed LimitStream sized to the part, not the whole file', function (): void {
-    uploader()->start(tempUploadFile());
+    uploader()->start(tempUploadFile(), 'video/mp4');
 
     foreach (storageCalls() as $call) {
         expect($call['streamClass'])->toBe(LimitStream::class)
@@ -243,25 +232,6 @@ it('streams each part as a windowed LimitStream sized to the part, not the whole
     expect(max(array_column(storageCalls(), 'streamSize')))->toBe(4);
 });
 
-it('pauses after the current part when the progress callback returns false, without finalizing', function (string $call, array $session): void {
-    $uploader = uploader(session: $session);
-    $pause = static fn (UploadProgress $progress): false => false;
-
-    $result = $call === 'start'
-        ? $uploader->start(tempUploadFile(), onProgress: $pause)
-        : $uploader->resume('u-1', tempUploadFile(), onProgress: $pause);
-
-    expect($result->video)->toBeNull()
-        ->and($result->session->id)->toBe('u-1')
-        // Only the first part still to send was PUT before the pause.
-        ->and(storageCalls())->toHaveCount(1);
-
-    MockClient::getGlobal()->assertNotSent(FinalizeRequest::class);
-})->with([
-    'on start' => ['start', uploadSessionEnvelope([1, 2, 3])],
-    'on resume' => ['resume', uploadSessionEnvelope([2, 3], [['part_number' => 1, 'etag' => 'srv-etag-1']])],
-]);
-
 it('refuses a file that is not the size its session was started for, before any part goes up', function (): void {
     $uploader = uploader();
 
@@ -269,13 +239,6 @@ it('refuses a file that is not the size its session was started for, before any 
         ->toThrow(LakeviewException::class, 'is 4 bytes, but its Upload Session was started for 10');
 
     expect(storageAttempts())->toBe(0);
-});
-
-it('uses an explicit contentType override instead of guessing from the extension', function (): void {
-    // No content type can be guessed from `.bin`. The override supplies one, so create still succeeds.
-    uploader()->start(tempUploadFile('0123456789', '.bin'), contentType: 'video/mp4');
-
-    expect(sentBody(CreateSessionRequest::class)['content_type'])->toBe('video/mp4');
 });
 
 it('uploads an audio file as an Audio Track of a Video, with its length', function (): void {
@@ -286,7 +249,7 @@ it('uploads an audio file as an Audio Track of a Video, with its length', functi
     ]);
     $file = tempUploadFile('0123456789', '.mp3');
 
-    $read = (new Lakeview('https://example.test/api/v1', 'tok', fakeStorage()))->multipartUpload()->audioTrack('vid-1', $file, 95);
+    $read = (new Lakeview('https://example.test/api/v1', 'tok', fakeStorage()))->multipartUpload()->audioTrack('vid-1', $file, 'audio/mpeg', 95);
 
     expect($read->id)->toBe($track['data']['id'])
         ->and(sentBody(CreateUploadRequest::class))->toBe(['file_name' => basename($file), 'file_size' => 10, 'content_type' => 'audio/mpeg'])

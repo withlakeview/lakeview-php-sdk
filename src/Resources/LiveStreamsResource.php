@@ -115,9 +115,9 @@ final readonly class LiveStreamsResource
      *
      * @throws LakeviewException
      */
-    public function hostPreviewGrant(string $liveStreamId): LiveHostPreviewGrantData
+    public function hostPreviewGrant(string $liveStreamId, ?string $idempotencyKey = null): LiveHostPreviewGrantData
     {
-        return $this->connector->ask(new LiveStreams\HostPreviewGrantRequest($liveStreamId));
+        return $this->connector->ask(new LiveStreams\HostPreviewGrantRequest($liveStreamId, $idempotencyKey));
     }
 
     /**

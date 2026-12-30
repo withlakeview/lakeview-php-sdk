@@ -62,6 +62,10 @@ abstract class ApiRequest extends Request
     public function boot(PendingRequest $pendingRequest): void
     {
         if ($this->method !== Method::GET) {
+            // Lakeview takes 1 to 255 printable ASCII characters, not all of them spaces. Any other key of the caller's is refused here, before anything is sent.
+            if ($this->idempotencyKey !== null && (trim($this->idempotencyKey) === '' || preg_match('/\A[\x20-\x7e]{1,255}\z/', $this->idempotencyKey) !== 1)) {
+                throw LakeviewException::invalidArgument('An idempotency key is 1 to 255 printable ASCII characters, and not blank.');
+            }
             $pendingRequest->headers()->add('Idempotency-Key', $this->idempotencyKey ??= self::uuid());
         }
 

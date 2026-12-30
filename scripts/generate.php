@@ -202,11 +202,17 @@ function requestArguments(array $operation, array $schemas): array
         $one = $argument($parameter['type'], $parameter['name'], $parameter['default'], doc: $parameter['doc']);
         $parameter['default'] === null ? $required[] = $one : $optional[] = $one;
     }
-    if ($operation['idempotency_key']) {
+    if ($operation['http_method'] !== 'GET') {
         $optional[] = $argument('?string', 'idempotencyKey', 'null');
     }
 
-    return [...$required, ...$optional];
+    $arguments = [...$required, ...$optional];
+    $names = array_column($arguments, 'name');
+    if ($names !== array_unique($names)) {
+        throw new RuntimeException("generate: two arguments of {$operation['operation_id']} would both be $".implode(', $', array_diff_key($names, array_unique($names))));
+    }
+
+    return $arguments;
 }
 
 /**
@@ -475,7 +481,15 @@ function dataField(array $field, string $owner, array $schemas, array &$inline):
     };
     $field = $resolve($field);
     $items = $resolve($field['items'] ?? ['kind' => 'any']);
-    $read = fn (string $method, string $more = ''): string => '$attrs->'.($nullable ? 'nullable'.ucfirst($method) : $method)."('{$wire}'{$more})";
+    $read = function (string $method, string $more = '') use ($nullable, $wire, $owner): string {
+        $reader = $nullable ? 'nullable'.ucfirst($method) : $method;
+        // A shape the spec has not had before: the reader for it is written first, with its test.
+        if (! str_contains((string) file_get_contents(__DIR__.'/../src/Data/WireAttributes.php'), "public function {$reader}(")) {
+            throw new RuntimeException("generate: {$owner} reads `{$wire}` with WireAttributes::{$reader}(), which does not exist yet");
+        }
+
+        return "\$attrs->{$reader}('{$wire}'{$more})";
+    };
     $scalars = ['string' => 'string', 'integer' => 'int', 'number' => 'float', 'boolean' => 'bool'];
     $kind = $field['kind'];
 
@@ -496,8 +510,10 @@ function dataField(array $field, string $owner, array $schemas, array &$inline):
     } elseif ($kind === 'object' || $kind === 'map') {
         // An object the spec gives no fields for is one whose keys vary, so none is promised.
         [$type, $doc, $code] = ['array', $kind === 'object' ? 'array<string, mixed>' : phpDocType([...$field, 'nullable' => false], $schemas), $read('array')];
-    } else {
+    } elseif (in_array($kind, ['any', 'union'], true)) {
         [$type, $doc, $nullable, $code] = ['mixed', null, false, "\$attrs->raw('{$wire}')"];
+    } else {
+        throw new RuntimeException("generate: no rule for the {$kind} field `{$wire}` of {$owner}");
     }
 
     return [
@@ -646,9 +662,30 @@ function dataClasses(array $api, array $schemas): array
     return $files;
 }
 
+/**
+ * The error codes of the API, which `LakeviewException` reads to tell a code it knows from
+ * any other. They are the `code` words of the spec's `ApiError`.
+ *
+ * @param  array<string, array<string, mixed>>  $schemas
+ */
+function errorCodes(array $schemas): string
+{
+    $entry = array_column($schemas['ApiError']['fields'] ?? [], null, 'name')['errors']['items']['fields'] ?? [];
+    $codes = array_column($entry, null, 'name')['code']['enum'] ?? [];
+    if ($codes === []) {
+        throw new RuntimeException('generate: api.json has no list of error codes at ApiError.errors.code');
+    }
+    $rows = implode('', array_map(fn (string $code): string => '        '.var_export($code, true).",\n", $codes));
+
+    return HEADER.'namespace '.rtrim(SDK, '\\').";\n\n"
+        ."/**\n * Every error code the API sends. An error answer with any other code has the kind `unknown`.\n *\n * @internal\n */\n"
+        ."final class ApiErrorCodes\n{\n    public const array ALL = [\n{$rows}    ];\n}\n";
+}
+
 $root = dirname(__DIR__);
 /** @var array{schemas: list<array<string, mixed>>, operations: list<array<string, mixed>>} $api */
-$api = json_decode((string) file_get_contents($root.'/api.json'), true, flags: JSON_THROW_ON_ERROR);
+// A test gives a changed copy of api.json here, with --check, to see the script stop on it.
+$api = json_decode((string) file_get_contents(getenv('LAKEVIEW_API_JSON') ?: $root.'/api.json'), true, flags: JSON_THROW_ON_ERROR);
 $schemas = array_column($api['schemas'], null, 'name');
 
 $requests = [];
@@ -660,7 +697,7 @@ foreach ($api['operations'] as $operation) {
     }
 }
 
-$written = ['src/Requests/' => $requests, 'src/Data/' => dataClasses($api, $schemas), 'src/Resources/' => resourceClasses($api, $schemas)];
+$written = ['src/Requests/' => $requests, 'src/Data/' => dataClasses($api, $schemas), 'src/Resources/' => resourceClasses($api, $schemas), 'src/' => ['ApiErrorCodes' => errorCodes($schemas)]];
 
 $check = in_array('--check', $argv, true);
 $stale = false;

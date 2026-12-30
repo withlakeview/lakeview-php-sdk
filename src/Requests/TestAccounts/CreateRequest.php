@@ -20,6 +20,8 @@ final class CreateRequest extends ApiRequest
 {
     protected Method $method = Method::POST;
 
+    public function __construct(protected ?string $idempotencyKey = null) {}
+
     public function resolveEndpoint(): string
     {
         return '/test-accounts';
