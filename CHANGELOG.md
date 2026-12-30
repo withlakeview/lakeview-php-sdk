@@ -2,6 +2,7 @@
 
 ## [0.20.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.1...v0.20.0) (2026-12-30)
 
+The next release reads older Lakeview servers: a field they do not send yet reads as empty instead of throwing `missing_field`.
 
 ### ⚠ BREAKING CHANGES
 
@@ -24,7 +25,7 @@
 ### Features
 
 * an Export lists the Videos it skipped ([#308](https://github.com/withlakeview/lakeview-php-sdk/issues/308)) ([0ba052c](https://github.com/withlakeview/lakeview-php-sdk/commit/0ba052cf84f07c441d5def4b56be480457ba3f54))
-  From 0.19.1, `exports()->manifestForVideo()` and `exports()->get()` for a successful Export throw `LakeviewException` (`missing_field`) when the Manifest lacks `skipped`. Stay on 0.19.0 for exports until Lakeview sends it.
+  From 0.19.1, `exports()->manifestForVideo()` and `exports()->get()` for a successful Export throw `LakeviewException` (`missing_field`) when the Manifest lacks `skipped`. Stay on 0.19.0 for exports until Lakeview sends it. The next release after 0.20.0 reads `skipped` as an empty list when an older Lakeview leaves it out, so you can leave 0.19.0 without getting `missing_field`.
 * the error kind overage_limit_reached ([#306](https://github.com/withlakeview/lakeview-php-sdk/issues/306)) ([3fdd01c](https://github.com/withlakeview/lakeview-php-sdk/commit/3fdd01c8065b6bbdf8e4b5dd3344e37ad5237170))
 
 

@@ -200,7 +200,10 @@ final class LakeviewConnector extends Connector
             [$lastPage, $total] = $this->read($request, $response, static function (Response $response): array {
                 $meta = new WireAttributes((array) $response->json('meta'));
 
-                return [$meta->int('last_page'), $meta->int('total')];
+                return [
+                    $meta->nullableInt('last_page') ?? throw LakeviewException::missingField('last_page'),
+                    $meta->nullableInt('total') ?? throw LakeviewException::missingField('total'),
+                ];
             });
             $firstLastPage ??= $lastPage;
             if ($highestTotal !== null && $total < $highestTotal) {
@@ -244,7 +247,7 @@ final class LakeviewConnector extends Connector
     }
 
     /**
-     * Reads an answer; a field it lacks, or a body that is no JSON:API document, is reported with the answer's status.
+     * Keeps the HTTP status when the SDK cannot read a successful answer.
      *
      * @template T
      *

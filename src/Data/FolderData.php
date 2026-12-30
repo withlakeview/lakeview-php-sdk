@@ -43,7 +43,7 @@ final readonly class FolderData
      * @param  array<string, mixed>  $data  One JSON:API resource.
      * @param  array<int, array<string, mixed>>  $included  The answer's `included`.
      *
-     * @throws LakeviewException When a field the API always sends is missing.
+     * @throws LakeviewException When a resource has no id.
      */
     public static function fromJsonApi(#[SensitiveParameter] array $data, #[SensitiveParameter] array $included = []): self
     {

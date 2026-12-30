@@ -6,8 +6,6 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
-use Lakeview\Sdk\LakeviewException;
-
 final readonly class CapabilityActionsData
 {
     /**
@@ -27,8 +25,6 @@ final readonly class CapabilityActionsData
 
     /**
      * @param  array<array-key, mixed>  $data
-     *
-     * @throws LakeviewException When a field the API always sends is missing.
      */
     public static function fromArray(array $data): self
     {

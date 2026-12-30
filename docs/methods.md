@@ -23,7 +23,11 @@ How every method is shaped:
 
 ## Data classes
 
-An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the API spec gives its resource, in camelCase (`$video->createdAt`). A property is null only where the API can send no value. A related resource (`VideoData::$folder`) is null, and a related list (`VideoData::$renditions`) empty, unless the request asked for it with `include`. A field shown once, such as `WebhookEndpointData::$signingSecret` or a stream key, is set only on the answer that creates it: store it then. A field that holds a credential prints as `[secret]` in `var_dump()` and `print_r()` and is left out of stack-trace arguments. `dd()`, `dump()`, `json_encode()` and a log context still show it, so never pass such an object to them.
+An answer is a read-only object under `Lakeview\Sdk\Data\`, with the fields the API spec gives its resource, in camelCase (`$video->createdAt`).
+
+When Lakeview leaves out a field the spec always sends or sends it as `null`, the field reads as `false`, `0`, `''` or `[]`, according to its type. A missing nested object reads as an object with its own fields read the same way. This also applies to a resource's own `meta`.
+
+A property is null only where the API can send no value. A related resource (`VideoData::$folder`) is null, and a related list (`VideoData::$renditions`) empty, unless the request asked for it with `include`. A field shown once, such as `WebhookEndpointData::$signingSecret` or a stream key, is set only on the answer that creates it: store it then. A field that holds a credential prints as `[secret]` in `var_dump()` and `print_r()` and is left out of stack-trace arguments. `dd()`, `dump()`, `json_encode()` and a log context still show it, so never pass such an object to them.
 
 ## Uploading a file
 
@@ -67,7 +71,7 @@ The SDK throws one error, `Lakeview\Sdk\LakeviewException`. Tell errors apart by
 
 - an error code of the API, such as `resource_not_found`, `validation_failed` or `rate_limited`; `unknown` for an error answer with another code or none
 - `transport`: no answer arrived on any try
-- `missing_field`: a 2xx answer left out a field the API always sends (`$field`). The request may have done its work, so read the resource again before repeating a write
+- `missing_field`: a 2xx answer lacks required `data`, a resource lacks its `id` or a list page lacks `meta.last_page`, `meta.total` or the `meta.next_cursor` key. `$field` names the missing field. The SDK does not retry. The request may have done its work, so read the resource again before repeating a write
 - `list_paging`: a paged list could not be read whole
 - `storage`: a request to a presigned storage URL failed for good
 - `invalid_argument`: the input cannot work; nothing was sent

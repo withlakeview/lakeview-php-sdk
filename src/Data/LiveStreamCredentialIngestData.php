@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 namespace Lakeview\Sdk\Data;
 
-use Lakeview\Sdk\LakeviewException;
 use SensitiveParameter;
 
 final readonly class LiveStreamCredentialIngestData
@@ -32,8 +31,6 @@ final readonly class LiveStreamCredentialIngestData
 
     /**
      * @param  array<array-key, mixed>  $data
-     *
-     * @throws LakeviewException When a field the API always sends is missing.
      */
     public static function fromArray(#[SensitiveParameter] array $data): self
     {
