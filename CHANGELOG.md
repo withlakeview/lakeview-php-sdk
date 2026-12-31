@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.21.1](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.21.0...v0.21.1) (2026-12-31)
+
+### Features
+
+* pass replace_video_id to createSession() to replace a Video's Source ([#318](https://github.com/withlakeview/lakeview-php-sdk/issues/318)) ([34a7131](https://github.com/withlakeview/lakeview-php-sdk/commit/34a7131d16cd62630d61b6884d30f487c85cf61c))
+
 ## [0.21.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.20.0...v0.21.0) (2026-12-31)
 
 This release reads older Lakeview servers: a field they do not send yet reads as empty instead of throwing `missing_field`. A finished Export's `skipped` reads as an empty list, so `exports()->manifestForVideo()` and `exports()->get()` work again against a Lakeview that does not send it.
