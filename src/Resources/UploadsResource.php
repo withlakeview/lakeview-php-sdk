@@ -54,7 +54,7 @@ final readonly class UploadsResource
      * the cost estimate as a `cost-estimates` resource without creating anything. A refused upload
      * returns 402 with the same estimate in the error document's `meta.cost`.
      *
-     * @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string}  $payload
+     * @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string, replace_video_id?: ?string}  $payload
      *
      * @throws LakeviewException
      */
@@ -66,7 +66,7 @@ final readonly class UploadsResource
     /**
      * The dry run of createSession(): sends the same request with `Prefer: dry-run`, which starts nothing and answers with what the call would cost.
      *
-     * @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string}  $payload
+     * @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string, replace_video_id?: ?string}  $payload
      *
      * @throws LakeviewException
      */

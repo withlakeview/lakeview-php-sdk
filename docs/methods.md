@@ -56,12 +56,14 @@ If `multipartUpload()->start()` or `multipartUpload()->audioTrack()` fails while
 
 For a Video upload, pass the id and the same file to `multipartUpload()->resume()` only if the status is `uploading`. It sends only the missing parts. If the finalize answer was lost, the Video may already exist. For a `completed` session, `resume()` throws `LakeviewException` with HTTP status 409. It does not return the Video.
 
-You can also create the Upload Session yourself and keep its id.
+You can also create the Upload Session yourself and keep its id. To replace a Video's Source, add `'replace_video_id' => $videoId` to the array below. The session's `purpose` will be `replace_source`. Only the change in file size counts against your storage Quota.
 
 ```php
 $session = $lakeview->uploads()->createSession(['file_name' => 'video.mp4', 'file_size' => filesize('/path/to/video.mp4'), 'content_type' => 'video/mp4']);
 $result = $lakeview->multipartUpload()->resume($session->id, '/path/to/video.mp4'); // again after a failure, with the same id
 ```
+
+Lakeview ignores `declared_frame_rate`. It can use `declared_duration_seconds` to refuse an upload before you send the file.
 
 A part that storage fails is tried 3 times. Ask what an upload would cost first with `$lakeview->uploads()->createSessionDryRun([...])`.
 
@@ -181,6 +183,8 @@ $lakeview->capabilities()->list(); // List capabilities. Returns CapabilityData
 ```
 
 ### `exports()`
+
+If a Video in the manifest's `skipped` list has `reason` set to `trim_pending`, read the export again once the Video's cut plays.
 
 ```php
 $lakeview->exports()->create($payload); // Start a whole-library export. Returns ExportOperationData

@@ -11,7 +11,7 @@ final readonly class ExportOperationManifestSkippedData
     /**
      * @param  string  $videoId  The id of the Video.
      * @param  string  $title  The title of the Video.
-     * @param  string  $reason  Why Engine refused the files: the Video is archived, so its renditions are not exported (`video_archived`), has no processed version (`no_edition`) or is deleted (`video_deleted`).
+     * @param  string  $reason  An archived Video has no Renditions (`video_archived`). A Video can also have no processed version (`no_edition`) or be deleted (`video_deleted`). For `trim_pending`, read the export again once the cut plays.
      */
     public function __construct(
         public string $videoId,

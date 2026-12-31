@@ -10,7 +10,7 @@ final readonly class ExportOperationErrorData
 {
     /**
      * @param  ?string  $class  `rejected` when Lakeview turned the export down. Null when it failed for an unexpected reason.
-     * @param  ?string  $reason  Why it was turned down: `too_many_objects` when the library holds more files than one export may list. Export per Video, or in smaller batches. Null when it failed for an unexpected reason.
+     * @param  ?string  $reason  Why it was turned down: `too_many_objects` when the library holds more files than one export may list. Export without `renditions`, or export each Video by itself. Null when it failed for an unexpected reason.
      */
     public function __construct(
         public ?string $class,
