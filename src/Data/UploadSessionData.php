@@ -21,8 +21,8 @@ final readonly class UploadSessionData
      * @param  int  $totalParts  How many parts the file is split into.
      * @param  string  $status  `uploading` while parts can be sent, `finalizing` while the parts are joined, then `completed`, or `failed` or `cancelled`.
      * @param  ?string  $videoId  The Video this upload belongs to. For a new Video it is null until the upload is finalized.
-     * @param  string  $purpose  `video` for a new Video, or `audio_track` for an extra Audio Track on an existing one.
-     * @param  ?string  $targetVideoId  The existing Video an `audio_track` upload adds to. Null for a `video` upload.
+     * @param  string  $purpose  `video` for a new Video, `replace_source` for a new Source on an existing Video, or `audio_track` for an extra Audio Track.
+     * @param  ?string  $targetVideoId  The Video for a new Source or Audio Track. Null for a `video` upload.
      * @param  ?list<UploadSessionPresignedUrlsData>  $presignedUrls  Where to send each part that is not stored yet: `PUT` the part's bytes to its `url` and keep the `ETag` header of the answer for the finalize call. Set only on the answers that start or resume an upload; null everywhere else, including webhooks.
      * @param  ?list<UploadSessionCompletedPartsData>  $completedParts  The parts storage already holds, each with its `etag`. Empty on a new upload; a resume lists what was sent before the upload was interrupted. Set only on the answers that start or resume an upload; null everywhere else, including webhooks.
      * @param  string  $createdAt  When the Upload Session was started.

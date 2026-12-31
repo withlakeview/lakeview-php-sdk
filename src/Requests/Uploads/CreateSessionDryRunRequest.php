@@ -25,7 +25,7 @@ final class CreateSessionDryRunRequest extends ApiRequest implements HasBody
 
     protected Method $method = Method::POST;
 
-    /** @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string}  $payload */
+    /** @param  array{file_name: string, file_size: int, content_type: string, declared_frame_rate?: ?float, declared_duration_seconds?: ?int, content_hash?: ?string, replace_video_id?: ?string}  $payload */
     public function __construct(
         private readonly array $payload,
         protected ?string $idempotencyKey = null,

@@ -80,7 +80,7 @@ If `multipartUpload()->start()` or `multipartUpload()->audioTrack()` fails while
 
 For a Video upload, pass the id and the same file to `multipartUpload()->resume()` only if the status is `uploading`. It sends only the missing parts. If the finalize answer was lost, the Video may already exist. For a `completed` session, `resume()` throws `LakeviewException` with HTTP status 409. It does not return the Video.
 
-You can also create the Upload Session yourself and keep its id.
+You can also create the Upload Session yourself and keep its id. To replace a Video's Source, add `'replace_video_id' => $videoId` to the array below. The session's `purpose` will be `replace_source`. Only the change in file size counts against your storage Quota.
 
 ```php
 $session = $lakeview->uploads()->createSession([
