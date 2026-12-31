@@ -1,8 +1,24 @@
 # Changelog
 
-## [0.20.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.1...v0.20.0) (2026-12-30)
+## [0.21.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.20.0...v0.21.0) (2026-12-31)
 
-The next release reads older Lakeview servers: a field they do not send yet reads as empty instead of throwing `missing_field`.
+This release reads older Lakeview servers: a field they do not send yet reads as empty instead of throwing `missing_field`. A finished Export's `skipped` reads as an empty list, so `exports()->manifestForVideo()` and `exports()->get()` work again against a Lakeview that does not send it.
+
+### ⚠ BREAKING CHANGES
+
+* A server wait of more than 5 seconds (`meta.retry_after_seconds` or `Retry-After`) is no longer slept. The SDK throws `LakeviewException` at once with `retryAfterSeconds` set, so a queued job or command that relied on the SDK waiting must wait that long itself.
+
+### Features
+
+* a failed `multipartUpload()->start()` or audio track upload gives the Upload Session's id on the exception, to resume the file. A completed session cannot be resumed ([#314](https://github.com/withlakeview/lakeview-php-sdk/issues/314)) ([bb98c11](https://github.com/withlakeview/lakeview-php-sdk/commit/bb98c11))
+
+### Bug Fixes
+
+* a field an older Lakeview leaves out of an answer reads as empty instead of failing the call ([#315](https://github.com/withlakeview/lakeview-php-sdk/issues/315)) ([c922bd2](https://github.com/withlakeview/lakeview-php-sdk/commit/c922bd2))
+* writes and the two export reads get 26 seconds per try and 29 seconds in all, including retries, so a slow write is not cut and sent again. A write against a Lakeview that never answers takes up to 29 seconds to fail ([#314](https://github.com/withlakeview/lakeview-php-sdk/issues/314)) ([bb98c11](https://github.com/withlakeview/lakeview-php-sdk/commit/bb98c11))
+* an export read that got no answer is not tried again with too little time to finish ([#314](https://github.com/withlakeview/lakeview-php-sdk/issues/314)) ([bb98c11](https://github.com/withlakeview/lakeview-php-sdk/commit/bb98c11))
+
+## [0.20.0](https://github.com/withlakeview/lakeview-php-sdk/compare/v0.19.1...v0.20.0) (2026-12-30)
 
 ### ⚠ BREAKING CHANGES
 
